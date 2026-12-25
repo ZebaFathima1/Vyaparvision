@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, CheckCircle2, Copy, PackageCheck, Printer, FileDown, Users, Truck, Crown } from 'lucide-react';
+import { Plus, CheckCircle2, Copy, PackageCheck, Printer, FileDown, Users, Truck, Crown, MessageSquareText } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { useAppStore } from '../store/useAppStore';
 import { computeRestockingRecommendations } from '../lib/businessEngine';
@@ -241,17 +241,35 @@ export function CustomersPage() {
                       + Add / edit udhaar
                     </button>
                     {c.creditBalancePaise > 0 && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setEditCreditId(null);
-                          setSettleId(c.id);
-                          setSettleAmount(String(c.creditBalancePaise / 100));
-                        }}
-                        className="text-xs font-semibold text-[#059669] hover:underline"
-                      >
-                        Settle credit balance
-                      </button>
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditCreditId(null);
+                            setSettleId(c.id);
+                            setSettleAmount(String(c.creditBalancePaise / 100));
+                          }}
+                          className="text-xs font-semibold text-[#059669] hover:underline"
+                        >
+                          Settle credit balance
+                        </button>
+                        <a
+                          href={`sms:${(c.phone || '').replace(/[^\d+]/g, '')}?body=${encodeURIComponent(
+                            `Namaste ${c.name} ji! Friendly payment reminder from ${workspace.business.name}: your pending balance is Rs.${Math.round(c.creditBalancePaise / 100).toLocaleString('en-IN')}. Please pay via Cash or UPI. Thank you!`
+                          )}`}
+                          onClick={() =>
+                            pushToast({
+                              variant: 'success',
+                              title: 'SMS reminder ready',
+                              description: `Opened payment reminder SMS for ${c.name}.`,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#073C32] text-white text-[11px] font-bold hover:bg-[#059669]"
+                        >
+                          <MessageSquareText className="h-3 w-3 text-[#D8F69B]" />
+                          <span>Send SMS</span>
+                        </a>
+                      </>
                     )}
                   </div>
                 )}
@@ -269,15 +287,50 @@ export function SuppliersPage() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [gst, setGst] = useState('');
+  const [openingDue, setOpeningDue] = useState('');
+  const [editDueId, setEditDueId] = useState<string | null>(null);
+  const [editDueAmount, setEditDueAmount] = useState('');
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    upsertSupplier({ name: name.trim(), phone: phone.trim() || undefined, gstNumber: gst.trim() || undefined, outstandingPaise: 0 });
+    upsertSupplier({
+      name: name.trim(),
+      phone: phone.trim() || undefined,
+      gstNumber: gst.trim() || undefined,
+      outstandingPaise: rupeesToPaise(Math.max(0, Number(openingDue) || 0)),
+    });
     setName('');
     setPhone('');
     setGst('');
+    setOpeningDue('');
     pushToast({ variant: 'success', title: 'Supplier added' });
+  };
+
+  const handleUpdateDue = (s: (typeof workspace.suppliers)[number], mode: 'add' | 'set') => {
+    const raw = Number(editDueAmount);
+    if (!Number.isFinite(raw) || raw < 0) {
+      pushToast({ variant: 'warning', title: 'Enter a valid amount (₹)' });
+      return;
+    }
+    const delta = rupeesToPaise(raw);
+    const nextPaise = mode === 'add' ? s.outstandingPaise + delta : delta;
+    upsertSupplier({
+      id: s.id,
+      name: s.name,
+      phone: s.phone,
+      email: s.email,
+      address: s.address,
+      gstNumber: s.gstNumber,
+      outstandingPaise: Math.max(0, nextPaise),
+    });
+    setEditDueId(null);
+    setEditDueAmount('');
+    pushToast({
+      variant: 'success',
+      title: 'Supplier balance updated',
+      description: `${s.name} payable is now ${formatINRFromPaise(Math.max(0, nextPaise))}.`,
+    });
   };
 
   return (
@@ -286,6 +339,10 @@ export function SuppliersPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 no-print">
           <p className="text-xs text-[#64748B]">
             Active suppliers: <strong className="font-mono text-[#073C32] dark:text-white">{workspace.suppliers.length}</strong>
+            {' · '}Total payable:{' '}
+            <strong className="font-mono text-amber-700 dark:text-amber-300">
+              {formatINRFromPaise(workspace.suppliers.reduce((a, s) => a + s.outstandingPaise, 0))}
+            </strong>
           </p>
           <div className="flex items-center gap-2">
             <button
@@ -332,7 +389,17 @@ export function SuppliersPage() {
         <form onSubmit={handleAdd} className="flex flex-wrap gap-2.5 p-4 rounded-2xl vv-card no-print">
           <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Supplier name" className="flex-1 min-w-[160px] px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs" />
           <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" className="flex-1 min-w-[120px] sm:flex-none sm:w-36 px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs" />
-          <input value={gst} onChange={(e) => setGst(e.target.value)} placeholder="GST (optional)" className="flex-1 min-w-[140px] sm:flex-none sm:w-40 px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs font-mono" />
+          <input value={gst} onChange={(e) => setGst(e.target.value)} placeholder="GST (optional)" className="flex-1 min-w-[140px] sm:flex-none sm:w-36 px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs font-mono" />
+          <input
+            type="number"
+            min={0}
+            step="0.01"
+            value={openingDue}
+            onChange={(e) => setOpeningDue(e.target.value)}
+            placeholder="Payable due (₹)"
+            aria-label="Supplier outstanding payable in rupees"
+            className="w-36 px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs font-mono"
+          />
           <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#073C32] text-white text-xs font-semibold hover:bg-[#059669]">
             <Plus className="h-4 w-4" />
             <span>Add Supplier</span>
@@ -350,19 +417,80 @@ export function SuppliersPage() {
               const invCount = workspace.invoices.filter((i) => i.supplierName.toLowerCase() === s.name.toLowerCase()).length;
               return (
                 <div key={s.id} className="p-5 rounded-2xl vv-card vv-card-hover space-y-3">
-                  <div className="flex items-center gap-3">
-                    <span className="h-10 w-10 rounded-xl bg-[#D1FAE5] dark:bg-[#0D3D31] text-[#073C32] dark:text-[#D8F69B] flex items-center justify-center shrink-0">
-                      <Truck className="h-5 w-5" />
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="font-display font-bold text-base truncate">{s.name}</h3>
-                      <p className="text-xs text-[#64748B] truncate">{s.phone || 'No phone'} · {s.email || 'No email'}</p>
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <span className="h-10 w-10 rounded-xl bg-[#D1FAE5] dark:bg-[#0D3D31] text-[#073C32] dark:text-[#D8F69B] flex items-center justify-center shrink-0">
+                        <Truck className="h-5 w-5" />
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="font-display font-bold text-base truncate">{s.name}</h3>
+                        <p className="text-xs text-[#64748B] truncate">{s.phone || 'No phone'} · {s.email || 'No email'}</p>
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="text-[11px] text-[#64748B]">Payable due</p>
+                      <p className={`font-mono font-bold text-lg tabular-nums ${s.outstandingPaise > 0 ? 'text-[#F59E0B]' : 'text-[#059669]'}`}>
+                        {formatINRFromPaise(s.outstandingPaise)}
+                      </p>
                     </div>
                   </div>
                   {s.gstNumber && <p className="text-xs font-mono text-[#64748B]">GST: {s.gstNumber}</p>}
-                  <p className="text-xs pt-2 border-t border-[#E4E9E4] dark:border-[#243D35]">
-                    Confirmed invoices: <strong>{invCount}</strong>
-                  </p>
+                  <div className="pt-2 border-t border-[#E4E9E4] dark:border-[#243D35] space-y-2">
+                    <p className="text-xs">
+                      Confirmed invoices: <strong>{invCount}</strong>
+                    </p>
+                    {editDueId === s.id ? (
+                      <div className="flex flex-wrap items-center gap-2 no-print">
+                        <input
+                          type="number"
+                          min={0}
+                          step="0.01"
+                          value={editDueAmount}
+                          onChange={(e) => setEditDueAmount(e.target.value)}
+                          placeholder="Amount (₹)"
+                          className="w-28 px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs font-mono"
+                        />
+                        <button type="button" onClick={() => handleUpdateDue(s, 'add')} className="px-3 py-1.5 rounded-lg bg-[#073C32] text-white text-xs font-semibold hover:bg-[#059669]">
+                          + Add due
+                        </button>
+                        <button type="button" onClick={() => handleUpdateDue(s, 'set')} className="px-3 py-1.5 rounded-lg border border-[#073C32] dark:border-[#D8F69B] text-[#073C32] dark:text-[#D8F69B] text-xs font-semibold">
+                          Set exact
+                        </button>
+                        <button type="button" onClick={() => setEditDueId(null)} className="text-xs text-[#64748B]">Cancel</button>
+                      </div>
+                    ) : (
+                      <div className="flex flex-wrap items-center gap-3 no-print">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setEditDueId(s.id);
+                            setEditDueAmount(s.outstandingPaise > 0 ? String(s.outstandingPaise / 100) : '');
+                          }}
+                          className="text-xs font-semibold text-[#073C32] dark:text-[#D8F69B] hover:underline"
+                        >
+                          + Add / edit due
+                        </button>
+                        {s.outstandingPaise > 0 && (
+                          <a
+                            href={`sms:${(s.phone || '').replace(/[^\d+]/g, '')}?body=${encodeURIComponent(
+                              `Namaste ${s.name} ji, update from ${workspace.business.name}: our ledger shows Rs.${Math.round(s.outstandingPaise / 100).toLocaleString('en-IN')} pending payable to your account. Please share payment details/confirmation. Thank you!`
+                            )}`}
+                            onClick={() =>
+                              pushToast({
+                                variant: 'success',
+                                title: 'SMS reminder ready',
+                                description: `Opened payable SMS draft for ${s.name}.`,
+                              })
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#073C32] text-white text-[11px] font-bold hover:bg-[#059669]"
+                          >
+                            <MessageSquareText className="h-3 w-3 text-[#D8F69B]" />
+                            <span>Send SMS</span>
+                          </a>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 </div>
               );
             })

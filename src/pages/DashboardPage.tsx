@@ -31,6 +31,7 @@ import {
 import { AppShell } from '../components/AppShell';
 import { AudioWaveform } from '../components/AudioWaveform';
 import { MorningBriefingCard } from '../components/MorningBriefingCard';
+import { OutstandingDuesCard } from '../components/OutstandingDuesCard';
 import { Reveal3D, Tilt3D } from '../components/Motion3D';
 import { useAppStore } from '../store/useAppStore';
 import { buildContextualAIInsights, computeBusinessMetrics } from '../lib/businessEngine';
@@ -273,6 +274,9 @@ export function DashboardPage() {
 
         {/* Radio-Style Morning Audio Shop Briefing */}
         <MorningBriefingCard />
+
+        {/* Customer & Supplier Outstanding Dues with One-Click SMS Reminders */}
+        <OutstandingDuesCard />
 
         {/* Date Filter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
