@@ -28,6 +28,7 @@ import {
   UserCircle2,
   Globe,
   TrendingUp,
+  Box,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { useAppStore } from '../store/useAppStore';
@@ -87,6 +88,7 @@ export function AppShell({ children, title }: AppShellProps) {
       label: 'Intelligence',
       items: [
         { to: '/profit-loss', label: t('nav.profitLoss'), icon: TrendingUp },
+        { to: '/visual-3d', label: t('nav.visual3d'), icon: Box },
         { to: '/assistant', label: t('nav.assistant'), icon: Sparkles },
         { to: '/analytics', label: t('nav.analytics'), icon: BarChart3 },
         { to: '/reports', label: t('nav.reports'), icon: FileText },

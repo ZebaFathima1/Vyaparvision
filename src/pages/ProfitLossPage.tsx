@@ -18,6 +18,7 @@ import {
   Layers,
   Award,
   AlertTriangle,
+  Box,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -390,29 +391,38 @@ export function ProfitLossPage() {
                     : `${report.periodLabel} · All values in INR`}
                 </p>
               </div>
-              <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#F6F7F2] dark:bg-white/5 border border-[#E5E7EB] dark:border-[#243D35] no-print">
-                {([
-                  { id: 'grouped', label: 'Comparison', icon: BarChart3 },
-                  { id: 'net_pnl', label: 'Net P&L', icon: Activity },
-                  { id: 'cumulative', label: 'Cumulative', icon: Layers },
-                ] as const).map((m) => {
-                  const Icon = m.icon;
-                  return (
-                    <button
-                      key={m.id}
-                      type="button"
-                      onClick={() => setChartMode(m.id)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
-                        chartMode === m.id
-                          ? 'bg-[#073C32] text-[#D8F69B]'
-                          : 'text-[#64748B] hover:text-[#073C32] dark:hover:text-white'
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                      <span className="hidden sm:inline">{m.label}</span>
-                    </button>
-                  );
-                })}
+              <div className="flex flex-wrap items-center gap-2 no-print">
+                <Link
+                  to="/visual-3d"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#073C32] text-[#D8F69B] hover:bg-[#059669] hover:text-white text-xs font-bold transition-colors whitespace-nowrap"
+                >
+                  <Box className="h-3.5 w-3.5" />
+                  <span>3D View</span>
+                </Link>
+                <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#F6F7F2] dark:bg-white/5 border border-[#E5E7EB] dark:border-[#243D35]">
+                  {([
+                    { id: 'grouped', label: 'Comparison', icon: BarChart3 },
+                    { id: 'net_pnl', label: 'Net P&L', icon: Activity },
+                    { id: 'cumulative', label: 'Cumulative', icon: Layers },
+                  ] as const).map((m) => {
+                    const Icon = m.icon;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setChartMode(m.id)}
+                        className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
+                          chartMode === m.id
+                            ? 'bg-[#073C32] text-[#D8F69B]'
+                            : 'text-[#64748B] hover:text-[#073C32] dark:hover:text-white'
+                        }`}
+                      >
+                        <Icon className="h-3.5 w-3.5" />
+                        <span className="hidden sm:inline">{m.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 

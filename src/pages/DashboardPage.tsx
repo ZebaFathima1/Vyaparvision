@@ -252,6 +252,7 @@ export function DashboardPage() {
             </Link>
             {[
               { label: "Profit & Loss Dashboard", route: '/profit-loss' },
+              { label: '3D Visual Studio', route: '/visual-3d' },
               { label: 'Check low stock', route: '/orders' },
               { label: 'Prepare a supplier order', route: '/orders' },
             ].map((s) => (

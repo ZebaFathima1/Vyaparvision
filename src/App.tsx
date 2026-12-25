@@ -36,6 +36,7 @@ import {
   SettingsPage,
 } from './pages/AnalyticsAndReportsPages';
 import { ProfitLossPage } from './pages/ProfitLossPage';
+import { Visual3DPage } from './pages/Visual3DPage';
 
 // Admin Console
 import {
@@ -140,6 +141,7 @@ export default function App() {
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/assistant" element={<AssistantPage />} />
           <Route path="/profit-loss" element={<ProfitLossPage />} />
+          <Route path="/visual-3d" element={<Visual3DPage />} />
           <Route path="/analytics" element={<AnalyticsPage />} />
           <Route path="/reports" element={<ReportsPage />} />
           <Route path="/notifications" element={<NotificationsPage />} />
