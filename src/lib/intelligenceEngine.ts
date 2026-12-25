@@ -586,3 +586,137 @@ export function buildLocalMorningBriefing(
     },
   };
 }
+
+export type AgingBucketKey = '0-7' | '8-30' | '31-60' | '60+';
+
+export interface DuesAgingEntry {
+  id: string;
+  kind: 'customers' | 'suppliers';
+  name: string;
+  phone?: string;
+  amountPaise: number;
+  ageDays: number;
+  bucket: AgingBucketKey;
+  referenceDateIso: string;
+}
+
+export interface DuesAgingBucketSummary {
+  key: AgingBucketKey;
+  label: string;
+  customersPaise: number;
+  customersCount: number;
+  suppliersPaise: number;
+  suppliersCount: number;
+  totalPaise: number;
+  totalCount: number;
+}
+
+export interface DuesAgingReport {
+  entries: DuesAgingEntry[];
+  buckets: DuesAgingBucketSummary[];
+  totalReceivablePaise: number;
+  totalPayablePaise: number;
+  overdue30PlusPaise: number;
+  overdue30PlusCount: number;
+  avgAgeDays: number;
+}
+
+function getBucketForDays(days: number): AgingBucketKey {
+  if (days <= 7) return '0-7';
+  if (days <= 30) return '8-30';
+  if (days <= 60) return '31-60';
+  return '60+';
+}
+
+function daysSince(iso?: string, nowMs = Date.now()): number {
+  if (!iso) return 0;
+  const ts = new Date(iso).getTime();
+  if (!Number.isFinite(ts)) return 0;
+  return Math.max(0, Math.floor((nowMs - ts) / (1000 * 60 * 60 * 24)));
+}
+
+export function computeDuesAgingReport(workspace: BusinessWorkspaceState): DuesAgingReport {
+  const nowMs = Date.now();
+  const entries: DuesAgingEntry[] = [];
+
+  for (const c of workspace.customers) {
+    if (c.creditBalancePaise <= 0) continue;
+    const creditSales = workspace.sales
+      .filter((s) => s.status === 'confirmed' && s.paymentMethod === 'credit' && (s.customerId === c.id || s.customerName?.toLowerCase() === c.name.toLowerCase()))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+    // Oldest credit sale represents start of pending balance aging; fallback to createdAt
+    const refIso = creditSales[0]?.createdAt || c.createdAt;
+    const ageDays = daysSince(refIso, nowMs);
+    entries.push({
+      id: c.id,
+      kind: 'customers',
+      name: c.name,
+      phone: c.phone,
+      amountPaise: c.creditBalancePaise,
+      ageDays,
+      bucket: getBucketForDays(ageDays),
+      referenceDateIso: refIso,
+    });
+  }
+
+  for (const s of workspace.suppliers) {
+    if (s.outstandingPaise <= 0) continue;
+    const invs = workspace.invoices
+      .filter((i) => i.status === 'confirmed' && (i.supplierId === s.id || i.supplierName.toLowerCase() === s.name.toLowerCase()))
+      .sort((a, b) => a.invoiceDate.localeCompare(b.invoiceDate));
+    const refIso = invs[0]?.invoiceDate || s.createdAt;
+    const ageDays = daysSince(refIso, nowMs);
+    entries.push({
+      id: s.id,
+      kind: 'suppliers',
+      name: s.name,
+      phone: s.phone,
+      amountPaise: s.outstandingPaise,
+      ageDays,
+      bucket: getBucketForDays(ageDays),
+      referenceDateIso: refIso,
+    });
+  }
+
+  const bucketDefs: { key: AgingBucketKey; label: string }[] = [
+    { key: '0-7', label: '0–7 days' },
+    { key: '8-30', label: '8–30 days' },
+    { key: '31-60', label: '31–60 days' },
+    { key: '60+', label: '60+ days' },
+  ];
+
+  const buckets: DuesAgingBucketSummary[] = bucketDefs.map((def) => {
+    const cust = entries.filter((e) => e.kind === 'customers' && e.bucket === def.key);
+    const supp = entries.filter((e) => e.kind === 'suppliers' && e.bucket === def.key);
+    const customersPaise = cust.reduce((a, e) => a + e.amountPaise, 0);
+    const suppliersPaise = supp.reduce((a, e) => a + e.amountPaise, 0);
+    return {
+      key: def.key,
+      label: def.label,
+      customersPaise,
+      customersCount: cust.length,
+      suppliersPaise,
+      suppliersCount: supp.length,
+      totalPaise: customersPaise + suppliersPaise,
+      totalCount: cust.length + supp.length,
+    };
+  });
+
+  const totalReceivablePaise = entries.filter((e) => e.kind === 'customers').reduce((a, e) => a + e.amountPaise, 0);
+  const totalPayablePaise = entries.filter((e) => e.kind === 'suppliers').reduce((a, e) => a + e.amountPaise, 0);
+  const overdue30 = entries.filter((e) => e.ageDays > 30);
+  const avgAgeDays = entries.length
+    ? Math.round(entries.reduce((a, e) => a + e.ageDays, 0) / entries.length)
+    : 0;
+
+  return {
+    entries: entries.sort((a, b) => b.ageDays - a.ageDays || b.amountPaise - a.amountPaise),
+    buckets,
+    totalReceivablePaise,
+    totalPayablePaise,
+    overdue30PlusPaise: overdue30.reduce((a, e) => a + e.amountPaise, 0),
+    overdue30PlusCount: overdue30.length,
+    avgAgeDays,
+  };
+}
+
