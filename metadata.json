@@ -1,0 +1,11 @@
+{
+  "name": "VyaparVision AI",
+  "description": "Your Shop. Your Language. Your AI Business Partner. Multilingual, multimodal business management platform for Indian kirana stores and retailers.",
+  "requestFramePermissions": [
+    "microphone",
+    "camera"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

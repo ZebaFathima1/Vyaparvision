@@ -1,0 +1,1078 @@
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import {
+  Mic,
+  MicOff,
+  Search,
+  Plus,
+  Minus,
+  Trash2,
+  AlertTriangle,
+  Monitor,
+  Printer,
+  CheckCircle2,
+  ArrowLeft,
+  Sparkles,
+  ScanBarcode,
+  FileDown,
+  X,
+} from 'lucide-react';
+import { AppShell } from '../components/AppShell';
+import { AudioWaveform } from '../components/AudioWaveform';
+import { useAppStore } from '../store/useAppStore';
+import { computeSaleTotals, detectSaleMistakes, generateId } from '../lib/businessEngine';
+import { exportGSTInvoicePDF } from '../lib/pdfExport';
+import { formatINRFromPaise, formatISTDate, formatISTTime, rupeesToPaise } from '../lib/utils';
+import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
+import type { MistakeWarning, PaymentMethod, SaleLineInput } from '../types/domain';
+
+export function SmartCounterPage() {
+  const [searchParams] = useSearchParams();
+  const { workspace, language, confirmSale, pushToast } = useAppStore();
+
+  const [query, setQuery] = useState('');
+  const [category, setCategory] = useState('All');
+  const [command, setCommand] = useState('');
+  const [parsing, setParsing] = useState(false);
+  const [parseFeedback, setParseFeedback] = useState<string | null>(null);
+  const [parseError, setParseError] = useState<string | null>(null);
+
+  const [cart, setCart] = useState<SaleLineInput[]>([]);
+  const [discountRupees, setDiscountRupees] = useState(0);
+  const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('cash');
+  const [customerId, setCustomerId] = useState('');
+  const [customerDisplayMode, setCustomerDisplayMode] = useState(false);
+  const [pendingLossWarnings, setPendingLossWarnings] = useState<MistakeWarning[] | null>(null);
+  const [lastReceipt, setLastReceipt] = useState<{ receiptNumber: string; totalPaise: number } | null>(null);
+  const [lastInvoiceSnapshot, setLastInvoiceSnapshot] = useState<{
+    invoiceNumber: string;
+    invoiceDateIso: string;
+    customerName?: string;
+    paymentMethod: PaymentMethod;
+    discountPaise: number;
+    items: { name: string; quantity: number; unitPricePaise: number }[];
+  } | null>(null);
+  const [draftSource, setDraftSource] = useState<'manual' | 'voice' | 'text_ai'>('manual');
+  const [gstRatePct, setGstRatePct] = useState<0 | 5 | 12 | 18>(0);
+  const [barcodeModalOpen, setBarcodeModalOpen] = useState(false);
+  const [barcodeInput, setBarcodeInput] = useState('');
+
+  const activeProducts = useMemo(() => workspace.products.filter((p) => !p.isArchived), [workspace.products]);
+  const categories = useMemo(
+    () => ['All', ...Array.from(new Set(activeProducts.map((p) => p.category)))],
+    [activeProducts]
+  );
+
+  const filteredProducts = useMemo(
+    () =>
+      activeProducts.filter(
+        (p) =>
+          (category === 'All' || p.category === category) &&
+          p.name.toLowerCase().includes(query.toLowerCase())
+      ),
+    [activeProducts, category, query]
+  );
+
+  const discountPaise = rupeesToPaise(discountRupees);
+  const totals = useMemo(
+    () => computeSaleTotals(activeProducts, cart, discountPaise),
+    [activeProducts, cart, discountPaise]
+  );
+  const liveWarnings = useMemo(
+    () => detectSaleMistakes(activeProducts, cart, discountPaise),
+    [activeProducts, cart, discountPaise]
+  );
+
+  useEffect(() => {
+    const prefill = searchParams.get('cmd');
+    if (prefill) {
+      setCommand(prefill);
+    }
+  }, [searchParams]);
+
+  const applyParsedItemsToCart = (
+    items: Array<{
+      productId?: string;
+      productName: string;
+      quantity: number;
+      unitPriceRupees?: number;
+      isTotalPrice?: boolean;
+      operation: 'set' | 'add' | 'remove';
+    }>
+  ) => {
+    setCart((prev) => {
+      const next = [...prev];
+      for (const item of items) {
+        const matched = activeProducts.find(
+          (p) => (item.productId && p.id === item.productId) || p.name.toLowerCase().includes(item.productName.toLowerCase())
+        );
+        if (!matched) continue;
+
+        const qty = Math.max(0, Math.round(Number(item.quantity) || 0));
+        const rawRupees = Number(item.unitPriceRupees) || matched.sellingPricePaise / 100;
+        const unitPricePaise = item.isTotalPrice && qty > 0
+          ? Math.round((rawRupees * 100) / qty)
+          : Math.round(rawRupees * 100);
+
+        const existingIdx = next.findIndex((c) => c.productId === matched.id);
+        if (item.operation === 'remove') {
+          if (existingIdx !== -1) next.splice(existingIdx, 1);
+          continue;
+        }
+        if (existingIdx !== -1) {
+          // Conversational correction updates existing draft instead of duplicating!
+          next[existingIdx] = {
+            ...next[existingIdx],
+            quantity: item.operation === 'add' ? next[existingIdx].quantity + qty : qty,
+            unitPricePaise: item.unitPriceRupees ? unitPricePaise : next[existingIdx].unitPricePaise,
+            enteredAsTotal: Boolean(item.isTotalPrice),
+          };
+        } else {
+          next.push({
+            productId: matched.id,
+            productName: matched.name,
+            quantity: qty || 1,
+            unitPricePaise,
+            enteredAsTotal: Boolean(item.isTotalPrice),
+          });
+        }
+      }
+      return next;
+    });
+  };
+
+  const runAICommand = async (payload: { text?: string; audioBase64?: string; audioMimeType?: string; source: 'voice' | 'text_ai' }) => {
+    setParsing(true);
+    setParseError(null);
+    setParseFeedback(null);
+    try {
+      const res = await fetch('/api/gemini/parse-command', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text: payload.text,
+          audioBase64: payload.audioBase64,
+          audioMimeType: payload.audioMimeType,
+          language,
+          products: activeProducts.map((p) => ({
+            id: p.id,
+            name: p.name,
+            unit: p.unit,
+            sellingPricePaise: p.sellingPricePaise,
+            purchaseCostPaise: p.purchaseCostPaise,
+            currentStock: p.currentStock,
+          })),
+          currentDraft: cart.map((c) => ({
+            productId: c.productId,
+            productName: c.productName,
+            quantity: c.quantity,
+            unitPricePaise: c.unitPricePaise,
+          })),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setParseError(data.error || 'Could not process command.');
+        return;
+      }
+      if (data.transcript) setCommand(data.transcript);
+      if (Array.isArray(data.items) && data.items.length > 0) {
+        applyParsedItemsToCart(data.items);
+        setDraftSource(payload.source);
+        setParseFeedback(data.explanation || 'Draft updated. Please review and confirm before saving.');
+      } else {
+        setParseFeedback(data.explanation || 'No matching inventory items were found in that command.');
+      }
+    } catch {
+      setParseError('Network error while contacting Gemini parser. You can add items manually.');
+    } finally {
+      setParsing(false);
+    }
+  };
+
+  const recorder = useVoiceRecorder({
+    language,
+    onTranscript: (text) => setCommand(text),
+    onAudioCaptured: (audioBase64, audioMimeType) => {
+      runAICommand({ audioBase64, audioMimeType, source: 'voice' });
+    },
+    onError: (msg) => pushToast({ variant: 'warning', title: 'Microphone unavailable', description: msg }),
+  });
+
+  const addManualProduct = (productId: string) => {
+    const prod = activeProducts.find((p) => p.id === productId);
+    if (!prod) return;
+    setDraftSource('manual');
+    setCart((prev) => {
+      const idx = prev.findIndex((c) => c.productId === prod.id);
+      if (idx !== -1) {
+        const next = [...prev];
+        next[idx] = { ...next[idx], quantity: next[idx].quantity + 1 };
+        return next;
+      }
+      return [...prev, { productId: prod.id, productName: prod.name, quantity: 1, unitPricePaise: prod.sellingPricePaise }];
+    });
+  };
+
+  const updateCartItem = (productId: string, patch: Partial<SaleLineInput>) => {
+    setCart((prev) => prev.map((c) => (c.productId === productId ? { ...c, ...patch } : c)));
+  };
+
+  const removeCartItem = (productId: string) => {
+    setCart((prev) => prev.filter((c) => c.productId !== productId));
+  };
+
+  const handleConfirm = (allowIntentionalLoss = false) => {
+    if (cart.length === 0) return;
+    if (paymentMethod === 'credit' && !customerId) {
+      pushToast({ variant: 'error', title: 'Select a customer', description: 'Credit sales require selecting a customer.' });
+      return;
+    }
+
+    const blocking = liveWarnings.filter((w) => w.severity === 'error');
+    if (blocking.length > 0) {
+      pushToast({ variant: 'error', title: 'Fix bill issue first', description: blocking[0].message });
+      return;
+    }
+
+    const lossWarnings = liveWarnings.filter((w) => w.code === 'BELOW_COST_LOSS');
+    if (lossWarnings.length > 0 && !allowIntentionalLoss) {
+      setPendingLossWarnings(lossWarnings);
+      return;
+    }
+
+    const res = confirmSale({
+      lines: cart,
+      discountPaise,
+      paymentMethod,
+      customerId: customerId || undefined,
+      source: draftSource,
+      allowIntentionalLoss,
+      idempotencyKey: generateId('sale-key'),
+    });
+
+    if (!res.ok) {
+      pushToast({ variant: 'error', title: 'Could not confirm sale', description: res.error });
+      return;
+    }
+
+    const selectedCustomer = workspace.customers.find((c) => c.id === customerId);
+    setLastInvoiceSnapshot({
+      invoiceNumber: res.receiptNumber,
+      invoiceDateIso: new Date().toISOString(),
+      customerName: selectedCustomer?.name,
+      paymentMethod,
+      discountPaise,
+      items: cart.map((c) => ({
+        name: c.productName,
+        quantity: c.quantity,
+        unitPricePaise: c.unitPricePaise,
+      })),
+    });
+    setLastReceipt({ receiptNumber: res.receiptNumber, totalPaise: totals.totalPaise });
+    setPendingLossWarnings(null);
+    setCart([]);
+    setDiscountRupees(0);
+    setCommand('');
+    setParseFeedback(null);
+    pushToast({
+      variant: 'success',
+      title: `Sale ${res.receiptNumber} confirmed`,
+      description: `Revenue ${formatINRFromPaise(totals.totalPaise)} · Gross profit ${formatINRFromPaise(totals.grossProfitPaise)}`,
+    });
+  };
+
+  const handleBarcodeAdd = (rawCode: string) => {
+    const code = rawCode.trim().toLowerCase();
+    if (!code) return;
+    const matched =
+      activeProducts.find((p) => (p.sku || '').toLowerCase() === code) ||
+      activeProducts.find((p) => p.id.toLowerCase() === code) ||
+      activeProducts.find((p) => (p.sku || '').toLowerCase().includes(code)) ||
+      activeProducts.find((p) => p.name.toLowerCase().includes(code));
+
+    if (!matched) {
+      pushToast({
+        variant: 'warning',
+        title: 'Barcode / SKU not found',
+        description: `No active product matches "${rawCode.trim()}". Try clicking a quick product chip below.`,
+      });
+      return;
+    }
+
+    addManualProduct(matched.id);
+    setBarcodeInput('');
+    pushToast({
+      variant: 'success',
+      title: `Added ${matched.name}`,
+      description: `1 × ${formatINRFromPaise(matched.sellingPricePaise)} added to bill`,
+    });
+  };
+
+  const handleExportGSTInvoice = () => {
+    const selectedCustomer = workspace.customers.find((c) => c.id === customerId);
+    if (cart.length > 0) {
+      const draftNumber = `DRAFT-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(workspace.sales.length + 1).padStart(3, '0')}`;
+      exportGSTInvoicePDF({
+        businessName: workspace.business.name,
+        businessCity: workspace.business.city,
+        gstNumber: workspace.business.gstNumber,
+        invoiceNumber: draftNumber,
+        invoiceDateIso: new Date().toISOString(),
+        customerName: selectedCustomer?.name,
+        paymentMethod,
+        discountPaise,
+        gstRatePct,
+        items: cart.map((c) => ({
+          name: c.productName,
+          quantity: c.quantity,
+          unitPricePaise: c.unitPricePaise,
+        })),
+      });
+      pushToast({
+        variant: 'success',
+        title: 'GST Invoice PDF downloaded',
+        description: `${draftNumber} (${gstRatePct > 0 ? `${gstRatePct}% GST` : 'Retail Bill'})`,
+      });
+      return;
+    }
+
+    if (lastInvoiceSnapshot) {
+      exportGSTInvoicePDF({
+        businessName: workspace.business.name,
+        businessCity: workspace.business.city,
+        gstNumber: workspace.business.gstNumber,
+        invoiceNumber: lastInvoiceSnapshot.invoiceNumber,
+        invoiceDateIso: lastInvoiceSnapshot.invoiceDateIso,
+        customerName: lastInvoiceSnapshot.customerName,
+        paymentMethod: lastInvoiceSnapshot.paymentMethod,
+        discountPaise: lastInvoiceSnapshot.discountPaise,
+        gstRatePct,
+        items: lastInvoiceSnapshot.items,
+      });
+      pushToast({
+        variant: 'success',
+        title: 'GST Invoice PDF downloaded',
+        description: `Exported receipt ${lastInvoiceSnapshot.invoiceNumber}`,
+      });
+      return;
+    }
+
+    pushToast({
+      variant: 'info',
+      title: 'No items to export yet',
+      description: 'Add items to the cart or scan a barcode to export a GST Invoice PDF.',
+    });
+  };
+
+  // Explicit interactive local draft helpers for quick demonstration of acceptance flows
+  const applyDemoCorrectionFlow = (scenario: '5_biscuits' | 'correct_7' | 'mistake_20_total') => {
+    const biscuits = activeProducts.find((p) => p.name.toLowerCase().includes('biscuit'));
+    if (!biscuits) {
+      pushToast({ variant: 'warning', title: 'Load sample invoice VV-028 first', description: 'Go to AI Scanner and click Try sample invoice.' });
+      return;
+    }
+    setDraftSource('voice');
+    if (scenario === '5_biscuits') {
+      setCommand('I sold five biscuit packets at twenty rupees each.');
+      applyParsedItemsToCart([{ productId: biscuits.id, productName: biscuits.name, quantity: 5, unitPriceRupees: 20, operation: 'set' }]);
+      setParseFeedback('Draft set: 5 biscuit packets at ₹20 each. Review and confirm.');
+    } else if (scenario === 'correct_7') {
+      setCommand('Sorry, seven packets.');
+      applyParsedItemsToCart([{ productId: biscuits.id, productName: biscuits.name, quantity: 7, unitPriceRupees: 20, operation: 'set' }]);
+      setParseFeedback('Updated existing draft to 7 biscuit packets (no duplicate bill created).');
+    } else {
+      setCommand('5 biscuit packets for ₹20 total.');
+      applyParsedItemsToCart([{ productId: biscuits.id, productName: biscuits.name, quantity: 5, unitPriceRupees: 20, isTotalPrice: true, operation: 'set' }]);
+      setParseFeedback('Smart Mistake Detection flagged a potential total-vs-unit price error.');
+    }
+  };
+
+  // Customer-Facing Display Mode (Strictly hides purchase costs, profit margins, suppliers, analytics, internal AI!)
+  if (customerDisplayMode) {
+    return (
+      <div className="min-h-screen bg-[#073C32] text-white p-6 flex flex-col justify-between">
+        <div className="max-w-xl mx-auto w-full space-y-6">
+          <div className="flex items-center justify-between no-print">
+            <button
+              type="button"
+              onClick={() => setCustomerDisplayMode(false)}
+              className="inline-flex items-center gap-2 text-xs font-semibold text-[#D8F69B] hover:underline"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              <span>Return to counter</span>
+            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportGSTInvoice}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#D8F69B] text-[#052C25] text-xs font-bold hover:bg-[#c8ee7a]"
+              >
+                <FileDown className="h-3.5 w-3.5" />
+                <span>Export GST Invoice PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/15 text-xs font-semibold hover:bg-white/25"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                <span>Print receipt</span>
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-3xl bg-white text-[#102D25] p-8 shadow-2xl space-y-6">
+            <div className="text-center border-b border-dashed border-[#CBD5D0] pb-4">
+              <h1 className="font-display font-extrabold text-2xl text-[#073C32]">{workspace.business.name}</h1>
+              <p className="text-xs text-[#64748B] mt-1">
+                {workspace.business.city || 'Hyderabad'} · {formatISTDate(new Date().toISOString())} · {formatISTTime(new Date().toISOString())}
+              </p>
+            </div>
+
+            {cart.length === 0 ? (
+              <p className="text-center py-8 text-sm text-[#64748B]">
+                {lastReceipt
+                  ? `Thank you! Last receipt ${lastReceipt.receiptNumber} · Total ${formatINRFromPaise(lastReceipt.totalPaise)}`
+                  : 'Welcome! Your items will appear here.'}
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {cart.map((item) => (
+                  <div key={item.productId} className="flex items-center justify-between text-sm">
+                    <div>
+                      <p className="font-semibold">{item.productName}</p>
+                      <p className="text-xs text-[#64748B] tabular-nums">
+                        {item.quantity} × {formatINRFromPaise(item.unitPricePaise)}
+                      </p>
+                    </div>
+                    <p className="font-mono font-semibold tabular-nums">
+                      {formatINRFromPaise(item.quantity * item.unitPricePaise)}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            <div className="border-t border-[#E5E7EB] pt-4 space-y-1.5 text-sm">
+              {discountPaise > 0 && (
+                <div className="flex justify-between text-[#64748B]">
+                  <span>Discount</span>
+                  <span className="font-mono tabular-nums">−{formatINRFromPaise(discountPaise)}</span>
+                </div>
+              )}
+              <div className="flex justify-between items-center text-xl font-display font-extrabold text-[#073C32] pt-2">
+                <span>Total Payable</span>
+                <span className="tabular-nums">{formatINRFromPaise(totals.totalPaise)}</span>
+              </div>
+              <p className="text-xs text-[#64748B] pt-1">
+                Selected method: <strong className="uppercase">{paymentMethod}</strong> (recorded at counter)
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <AppShell title="Smart AI Counter">
+      <div className="space-y-5">
+        {/* Voice & Natural Language Command Bar */}
+        <section className="rounded-3xl vv-hero-surface text-white p-5 lg:p-6 space-y-4 shadow-lg border border-[#0D5245]">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display font-bold text-lg">Voice &amp; AI Billing</h2>
+              <p className="text-xs text-[#DCEBE6]">Speak in English, Telugu, or Hindi — or type corrections like “Sorry, seven packets.”</p>
+            </div>
+            <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => setBarcodeModalOpen(true)}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-[#D8F69B] text-[#052C25] hover:bg-[#c8ee7a] text-xs font-bold transition-colors no-print whitespace-nowrap"
+              >
+                <ScanBarcode className="h-4 w-4 shrink-0" />
+                <span className="truncate">Quick Barcode</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleExportGSTInvoice}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-white/12 border border-white/20 hover:bg-white/22 text-xs font-semibold transition-colors no-print whitespace-nowrap"
+              >
+                <FileDown className="h-4 w-4 shrink-0" />
+                <span className="truncate">GST PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold transition-colors no-print whitespace-nowrap"
+              >
+                <Printer className="h-4 w-4 shrink-0" />
+                <span>Print</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setCustomerDisplayMode(true)}
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold transition-colors no-print whitespace-nowrap"
+              >
+                <Monitor className="h-4 w-4 shrink-0" />
+                <span className="truncate">Customer View</span>
+              </button>
+            </div>
+          </div>
+
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (command.trim()) runAICommand({ text: command.trim(), source: 'text_ai' });
+            }}
+            className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center"
+          >
+            <button
+              type="button"
+              onClick={recorder.toggleRecording}
+              aria-label={recorder.isRecording ? 'Stop voice recording' : 'Start voice recording'}
+              className={`h-11 px-4 rounded-xl inline-flex items-center justify-center gap-2 text-xs font-bold transition-colors shrink-0 ${
+                recorder.isRecording ? 'bg-[#EF4444] text-white' : 'bg-[#D8F69B] text-[#073C32]'
+              }`}
+            >
+              {recorder.isRecording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              <span>{recorder.isRecording ? 'Stop' : 'Speak'}</span>
+            </button>
+            {recorder.isRecording && <AudioWaveform active light bars={8} />}
+            <input
+              type="text"
+              value={command}
+              onChange={(e) => setCommand(e.target.value)}
+              placeholder='e.g. "I sold five biscuit packets at twenty rupees each"'
+              className="flex-1 px-4 py-2.5 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder:text-[#A7C4BB] focus:outline-none focus:ring-2 focus:ring-[#D8F69B]"
+            />
+            <button
+              type="submit"
+              disabled={parsing || !command.trim()}
+              className="px-5 py-2.5 rounded-xl bg-[#10B981] text-[#052C25] text-sm font-bold disabled:opacity-60 whitespace-nowrap"
+            >
+              {parsing ? 'Parsing...' : 'Parse with Gemini'}
+            </button>
+          </form>
+
+          {/* Transparent interactive test scenarios */}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <span className="text-[#A7C4BB]">Try quick draft scenarios:</span>
+            <button type="button" onClick={() => applyDemoCorrectionFlow('5_biscuits')} className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20">
+              5 biscuits @ ₹20
+            </button>
+            <button type="button" onClick={() => applyDemoCorrectionFlow('correct_7')} className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20">
+              Correction: 7 packets
+            </button>
+            <button type="button" onClick={() => applyDemoCorrectionFlow('mistake_20_total')} className="px-2.5 py-1 rounded-md bg-amber-500/25 text-[#FDE68A] hover:bg-amber-500/35">
+              Test ₹20 total mistake
+            </button>
+          </div>
+
+          {parseFeedback && (
+            <p className="text-xs text-[#D8F69B] flex items-center gap-1.5">
+              <Sparkles className="h-3.5 w-3.5 shrink-0" />
+              <span>{parseFeedback}</span>
+            </p>
+          )}
+          {parseError && <p className="text-xs text-[#FCA5A5]">{parseError}</p>}
+        </section>
+
+        {/* Main Split Counter Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+          {/* Left: Product Grid */}
+          <div className="lg:col-span-7 space-y-4">
+            <div className="flex flex-col sm:flex-row gap-3">
+              <div className="relative flex-1">
+                <Search className="h-4 w-4 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="search"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Search products..."
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-sm"
+                />
+              </div>
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                {categories.map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategory(cat)}
+                    className={`px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap ${
+                      category === cat
+                        ? 'bg-[#073C32] text-white dark:bg-[#10B981] dark:text-[#052C25]'
+                        : 'bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {filteredProducts.length === 0 ? (
+              <div className="p-10 rounded-2xl border border-dashed border-[#CBD5D0] bg-white dark:bg-[#13241F] text-center text-sm text-[#64748B]">
+                No products match your search. Import invoice VV-028 in AI Scanner or add products in Inventory.
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5">
+                {filteredProducts.map((p) => {
+                  const isLow = p.currentStock <= p.reorderThreshold;
+                  return (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => addManualProduct(p.id)}
+                      className="group p-4 rounded-2xl vv-card vv-card-hover text-left flex flex-col justify-between gap-3"
+                    >
+                      <div>
+                        <div className="flex items-center justify-between gap-2">
+                          <p className="text-[11px] font-medium text-[#64748B] truncate">{p.category}</p>
+                          <span
+                            className={`h-2 w-2 rounded-full shrink-0 ${isLow ? 'bg-[#F59E0B]' : 'bg-[#10B981]'}`}
+                            aria-hidden="true"
+                          />
+                        </div>
+                        <p className="font-display font-bold text-[15px] text-[#073C32] dark:text-white mt-1 truncate">
+                          {p.name}
+                        </p>
+                      </div>
+                      <div className="flex items-end justify-between gap-2 pt-2 border-t border-[#F0F3F0] dark:border-[#1E352E]">
+                        <span className="font-mono font-extrabold text-[15px] text-[#059669] tabular-nums">
+                          {formatINRFromPaise(p.sellingPricePaise)}
+                        </span>
+                        <span className={`text-[11px] tabular-nums ${isLow ? 'text-[#D97706] font-bold' : 'text-[#64748B]'}`}>
+                          {p.currentStock} left
+                        </span>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Right: Cart & Confirmation */}
+          <div className="lg:col-span-5 rounded-3xl vv-card p-4 sm:p-5 lg:p-6 space-y-4 lg:sticky lg:top-20">
+            <div className="flex items-center justify-between pb-3 border-b border-dashed border-[#CBD5D0] dark:border-[#243D35]">
+              <div>
+                <h3 className="font-display font-extrabold text-base text-[#073C32] dark:text-white">Bill Preview</h3>
+                <p className="text-[11px] text-[#64748B]">Confirm to deduct stock &amp; save receipt</p>
+              </div>
+              {cart.length > 0 && (
+                <button type="button" onClick={() => setCart([])} className="text-xs font-semibold text-[#EF4444] hover:underline">
+                  Clear cart
+                </button>
+              )}
+            </div>
+
+            {liveWarnings.length > 0 && (
+              <div className="space-y-2">
+                {liveWarnings.map((w, i) => (
+                  <div
+                    key={i}
+                    className={`rounded-xl p-3 text-xs flex items-start gap-2 ${
+                      w.severity === 'error'
+                        ? 'bg-red-50 text-red-800 border border-red-200 dark:bg-red-950/30 dark:text-red-200'
+                        : 'bg-amber-50 text-amber-900 border border-amber-200 dark:bg-amber-950/30 dark:text-amber-100'
+                    }`}
+                  >
+                    <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                    <div className="space-y-1.5">
+                      <p>{w.message}</p>
+                      {w.code === 'BELOW_COST_LOSS' && w.suggestedUnitPricePaise && w.productId && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            updateCartItem(w.productId!, {
+                              unitPricePaise: w.suggestedUnitPricePaise,
+                              enteredAsTotal: false,
+                            })
+                          }
+                          className="font-bold underline"
+                        >
+                          Correct to {formatINRFromPaise(w.suggestedUnitPricePaise)} each
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {cart.length === 0 ? (
+              <div className="py-10 text-center text-xs text-[#64748B] border border-dashed border-[#E5E7EB] dark:border-[#243D35] rounded-xl">
+                {lastReceipt ? (
+                  <div className="space-y-1">
+                    <CheckCircle2 className="h-6 w-6 text-[#059669] mx-auto" />
+                    <p className="font-semibold text-[#073C32] dark:text-white">Last sale confirmed: {lastReceipt.receiptNumber}</p>
+                    <p>{formatINRFromPaise(lastReceipt.totalPaise)}</p>
+                  </div>
+                ) : (
+                  'Add products from the grid or speak a command to begin.'
+                )}
+              </div>
+            ) : (
+              <div className="divide-y divide-[#E5E7EB] dark:divide-[#243D35]">
+                {cart.map((item) => {
+                  const prod = activeProducts.find((p) => p.id === item.productId);
+                  return (
+                    <div key={item.productId} className="py-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="font-semibold text-sm">{item.productName}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeCartItem(item.productId)}
+                          aria-label={`Remove ${item.productName}`}
+                          className="text-[#64748B] hover:text-[#EF4444]"
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </button>
+                      </div>
+                      <div className="flex items-center justify-between gap-3">
+                        <div className="inline-flex items-center border border-[#E5E7EB] dark:border-[#243D35] rounded-lg">
+                          <button
+                            type="button"
+                            onClick={() => updateCartItem(item.productId, { quantity: Math.max(1, item.quantity - 1) })}
+                            aria-label="Decrease quantity"
+                            className="p-1.5 hover:bg-[#F6F7F2] dark:hover:bg-white/10"
+                          >
+                            <Minus className="h-3.5 w-3.5" />
+                          </button>
+                          <input
+                            type="number"
+                            min={1}
+                            value={item.quantity}
+                            onChange={(e) => updateCartItem(item.productId, { quantity: Math.max(1, Number(e.target.value) || 1) })}
+                            className="w-12 text-center text-xs font-mono font-semibold bg-transparent focus:outline-none tabular-nums"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => updateCartItem(item.productId, { quantity: item.quantity + 1 })}
+                            aria-label="Increase quantity"
+                            className="p-1.5 hover:bg-[#F6F7F2] dark:hover:bg-white/10"
+                          >
+                            <Plus className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+
+                        <label className="flex items-center gap-1 text-xs text-[#64748B]">
+                          <span>₹</span>
+                          <input
+                            type="number"
+                            min={0}
+                            value={item.unitPricePaise / 100}
+                            onChange={(e) =>
+                              updateCartItem(item.productId, {
+                                unitPricePaise: rupeesToPaise(Number(e.target.value) || 0),
+                                enteredAsTotal: false,
+                              })
+                            }
+                            aria-label={`${item.productName} unit price`}
+                            className="w-16 px-2 py-1 rounded-md border border-[#E5E7EB] dark:border-[#243D35] bg-transparent font-mono text-xs text-[#102D25] dark:text-white tabular-nums"
+                          />
+                        </label>
+
+                        <span className="font-mono font-semibold text-sm tabular-nums min-w-[64px] text-right">
+                          {formatINRFromPaise(item.quantity * item.unitPricePaise)}
+                        </span>
+                      </div>
+                      {prod && (
+                        <p className="text-[11px] text-[#64748B] tabular-nums">
+                          Unit cost: {formatINRFromPaise(prod.purchaseCostPaise)} · Line profit:{' '}
+                          <span className={item.unitPricePaise >= prod.purchaseCostPaise ? 'text-[#059669]' : 'text-[#EF4444]'}>
+                            {formatINRFromPaise((item.unitPricePaise - prod.purchaseCostPaise) * item.quantity)}
+                          </span>
+                        </p>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Payment & Discount */}
+            <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#243D35] space-y-3">
+              <div className="flex items-center justify-between text-xs">
+                <label htmlFor="discount-input" className="text-[#64748B]">Discount (₹)</label>
+                <input
+                  id="discount-input"
+                  type="number"
+                  min={0}
+                  value={discountRupees}
+                  onChange={(e) => setDiscountRupees(Math.max(0, Number(e.target.value) || 0))}
+                  className="w-24 px-2 py-1 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-right font-mono tabular-nums"
+                />
+              </div>
+
+              <div className="grid grid-cols-4 gap-1.5">
+                {(['cash', 'upi', 'card', 'credit'] as PaymentMethod[]).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setPaymentMethod(m)}
+                    className={`py-1.5 rounded-lg text-xs font-semibold uppercase ${
+                      paymentMethod === m
+                        ? 'bg-[#073C32] text-white dark:bg-[#10B981] dark:text-[#052C25]'
+                        : 'bg-[#F6F7F2] dark:bg-white/5 text-[#64748B]'
+                    }`}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+
+              {paymentMethod === 'credit' && (
+                <select
+                  value={customerId}
+                  onChange={(e) => setCustomerId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+                >
+                  <option value="">Select customer for udhaar...</option>
+                  {workspace.customers.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.name} (Pending: {formatINRFromPaise(c.creditBalancePaise)})
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-[#64748B]">GST Rate (for PDF Invoice)</span>
+                <div className="inline-flex items-center gap-1">
+                  {([0, 5, 12, 18] as const).map((rate) => (
+                    <button
+                      key={rate}
+                      type="button"
+                      onClick={() => setGstRatePct(rate)}
+                      className={`px-2 py-1 rounded-md text-[11px] font-bold transition-colors ${
+                        gstRatePct === rate
+                          ? 'bg-[#073C32] text-[#D8F69B]'
+                          : 'bg-[#F6F7F2] dark:bg-white/5 text-[#64748B] hover:text-[#073C32]'
+                      }`}
+                    >
+                      {rate === 0 ? 'None' : `${rate}%`}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="space-y-1 text-xs pt-1">
+                <div className="flex justify-between text-[#64748B]">
+                  <span>Estimated COGS</span>
+                  <span className="font-mono tabular-nums">{formatINRFromPaise(totals.cogsPaise)}</span>
+                </div>
+                <div className="flex justify-between text-[#059669] font-semibold">
+                  <span>Estimated Gross Profit</span>
+                  <span className="font-mono tabular-nums">{formatINRFromPaise(totals.grossProfitPaise)}</span>
+                </div>
+                {gstRatePct > 0 && (
+                  <div className="flex justify-between text-[#64748B]">
+                    <span>GST ({gstRatePct}% · CGST+SGST for PDF)</span>
+                    <span className="font-mono tabular-nums">
+                      {formatINRFromPaise(Math.round((totals.totalPaise * gstRatePct) / 100))}
+                    </span>
+                  </div>
+                )}
+                <div className="flex justify-between items-center text-lg font-display font-extrabold text-[#073C32] dark:text-white pt-1.5">
+                  <span>Total Payable</span>
+                  <span className="tabular-nums">
+                    {formatINRFromPaise(
+                      gstRatePct > 0
+                        ? totals.totalPaise + Math.round((totals.totalPaise * gstRatePct) / 100)
+                        : totals.totalPaise
+                    )}
+                  </span>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={cart.length === 0}
+                onClick={() => handleConfirm(false)}
+                className="w-full py-3 rounded-xl bg-[#059669] text-white text-sm font-bold hover:bg-[#073C32] disabled:opacity-50 transition-colors"
+              >
+                Confirm Sale
+              </button>
+
+              <div className="grid grid-cols-2 gap-2 no-print">
+                <button
+                  type="button"
+                  onClick={handleExportGSTInvoice}
+                  className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[#073C32]/20 dark:border-[#243D35] bg-[#F6F7F2] dark:bg-white/5 text-xs font-semibold text-[#073C32] dark:text-white hover:border-[#059669] transition-colors"
+                >
+                  <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+                  <span>GST Invoice PDF</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[#073C32]/20 dark:border-[#243D35] bg-[#F6F7F2] dark:bg-white/5 text-xs font-semibold text-[#073C32] dark:text-white hover:border-[#059669] transition-colors"
+                >
+                  <Printer className="h-3.5 w-3.5 text-[#059669]" />
+                  <span>Print Bill</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Smart Mistake Detection Confirmation Dialog */}
+      {pendingLossWarnings && (
+        <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+          <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl bg-white dark:bg-[#13241F] border border-amber-300 dark:border-amber-700 p-6 space-y-4 shadow-2xl">
+            <div className="flex items-start gap-3">
+              <AlertTriangle className="h-6 w-6 text-[#F59E0B] shrink-0" />
+              <div>
+                <h4 className="font-display font-bold text-lg">Smart Mistake Detection</h4>
+                <p className="text-sm text-[#476058] dark:text-[#DCEBE6] mt-1">{pendingLossWarnings[0].message}</p>
+              </div>
+            </div>
+            <div className="flex flex-col gap-2 pt-2">
+              {pendingLossWarnings[0].suggestedUnitPricePaise && pendingLossWarnings[0].productId && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    updateCartItem(pendingLossWarnings[0].productId!, {
+                      unitPricePaise: pendingLossWarnings[0].suggestedUnitPricePaise,
+                      enteredAsTotal: false,
+                    });
+                    setPendingLossWarnings(null);
+                  }}
+                  className="w-full py-2.5 rounded-xl bg-[#059669] text-white text-xs font-bold"
+                >
+                  Correct to {formatINRFromPaise(pendingLossWarnings[0].suggestedUnitPricePaise)} each
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => setPendingLossWarnings(null)}
+                className="w-full py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold"
+              >
+                Edit transaction
+              </button>
+              <button
+                type="button"
+                onClick={() => handleConfirm(true)}
+                className="w-full py-2.5 rounded-xl bg-amber-100 text-amber-900 dark:bg-amber-900/40 dark:text-amber-100 text-xs font-semibold"
+              >
+                Confirm intentional loss
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setPendingLossWarnings(null);
+                  setCart([]);
+                }}
+                className="w-full py-2 text-xs text-[#EF4444] font-semibold"
+              >
+                Cancel sale
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Quick Sale Barcode Modal */}
+      {barcodeModalOpen && (
+        <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4 no-print">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="barcode-modal-title"
+            className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] p-6 space-y-4 shadow-2xl"
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-2.5">
+                <span className="h-10 w-10 rounded-xl bg-[#D8F69B] text-[#052C25] flex items-center justify-center shrink-0">
+                  <ScanBarcode className="h-5 w-5" />
+                </span>
+                <div>
+                  <h4 id="barcode-modal-title" className="font-display font-extrabold text-lg text-[#073C32] dark:text-white">
+                    Add Quick Sale Barcode
+                  </h4>
+                  <p className="text-xs text-[#64748B]">Scan a USB barcode, type a SKU/product name, or tap a chip below.</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setBarcodeModalOpen(false)}
+                aria-label="Close barcode scanner"
+                className="p-1.5 rounded-lg hover:bg-[#F6F7F2] dark:hover:bg-white/10"
+              >
+                <X className="h-5 w-5 text-[#64748B]" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                handleBarcodeAdd(barcodeInput);
+              }}
+              className="flex gap-2"
+            >
+              <input
+                autoFocus
+                type="text"
+                value={barcodeInput}
+                onChange={(e) => setBarcodeInput(e.target.value)}
+                placeholder="Scan barcode or enter SKU / name (e.g. Biscuits)"
+                className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#CBD5D0] dark:border-[#243D35] bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-[#059669]"
+              />
+              <button
+                type="submit"
+                className="px-4 py-2.5 rounded-xl bg-[#073C32] text-[#D8F69B] text-xs font-bold hover:bg-[#059669] hover:text-white transition-colors"
+              >
+                Add Item
+              </button>
+            </form>
+
+            <div className="space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#64748B]">
+                Quick-Tap Active Products ({activeProducts.length})
+              </p>
+              {activeProducts.length === 0 ? (
+                <p className="text-xs text-[#64748B] py-4 text-center border border-dashed rounded-xl">
+                  No products yet. Import invoice VV-028 in AI Scanner or add products in Inventory.
+                </p>
+              ) : (
+                <div className="flex flex-wrap gap-2 max-h-52 overflow-y-auto pr-1">
+                  {activeProducts.map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => handleBarcodeAdd(p.sku || p.id)}
+                      className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-[#F6F7F2] dark:bg-white/5 hover:border-[#059669] text-left transition-colors"
+                    >
+                      <span className="font-semibold text-xs text-[#073C32] dark:text-white">{p.name}</span>
+                      <span className="font-mono text-[11px] text-[#059669] font-bold">
+                        {formatINRFromPaise(p.sellingPricePaise)}
+                      </span>
+                      {p.sku && (
+                        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-[#0E1C18] text-[#64748B]">
+                          {p.sku}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="flex justify-end pt-2 border-t border-[#E5E7EB] dark:border-[#243D35]">
+              <button
+                type="button"
+                onClick={() => setBarcodeModalOpen(false)}
+                className="px-4 py-2 rounded-xl bg-[#059669] text-white text-xs font-bold"
+              >
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </AppShell>
+  );
+}

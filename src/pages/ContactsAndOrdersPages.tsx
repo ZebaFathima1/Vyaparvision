@@ -1,0 +1,498 @@
+import { useMemo, useState } from 'react';
+import { Plus, CheckCircle2, Copy, PackageCheck, Printer, FileDown, Users, Truck } from 'lucide-react';
+import { AppShell } from '../components/AppShell';
+import { useAppStore } from '../store/useAppStore';
+import { computeRestockingRecommendations } from '../lib/businessEngine';
+import { exportTablePDF, formatPdfMoney } from '../lib/pdfExport';
+import { formatINRFromPaise, formatISTDate, rupeesToPaise } from '../lib/utils';
+import type { PaymentMethod } from '../types/domain';
+
+export function CustomersPage() {
+  const { workspace, upsertCustomer, settleCredit, pushToast } = useAppStore();
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [settleId, setSettleId] = useState<string | null>(null);
+  const [settleAmount, setSettleAmount] = useState('');
+  const [settleMethod, setSettleMethod] = useState<PaymentMethod>('upi');
+
+  const handleAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    upsertCustomer({ name: name.trim(), phone: phone.trim() || undefined, creditBalancePaise: 0 });
+    setName('');
+    setPhone('');
+    pushToast({ variant: 'success', title: 'Customer added' });
+  };
+
+  const handleSettle = (customerId: string) => {
+    const res = settleCredit(customerId, rupeesToPaise(Number(settleAmount)), settleMethod, 'Confirmed settlement');
+    if (!res.ok) {
+      pushToast({ variant: 'error', title: 'Settlement failed', description: res.error });
+      return;
+    }
+    setSettleId(null);
+    setSettleAmount('');
+    pushToast({ variant: 'success', title: 'Credit balance updated' });
+  };
+
+  return (
+    <AppShell title="Customers & Credit Ledger">
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 no-print">
+          <p className="text-xs text-[#64748B]">
+            Total outstanding udhaar:{' '}
+            <strong className="font-mono text-[#073C32] dark:text-white">
+              {formatINRFromPaise(workspace.customers.reduce((a, c) => a + c.creditBalancePaise, 0))}
+            </strong>
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const totalUdhaar = workspace.customers.reduce((a, c) => a + c.creditBalancePaise, 0);
+                exportTablePDF({
+                  filename: 'vyaparvision-customers-credit.pdf',
+                  title: 'Customers & Credit (Udhaar) Ledger',
+                  businessName: workspace.business.name,
+                  businessCity: workspace.business.city,
+                  gstNumber: workspace.business.gstNumber,
+                  summary: [
+                    { label: 'Total Customers', value: String(workspace.customers.length) },
+                    { label: 'Total Outstanding Udhaar', value: formatPdfMoney(totalUdhaar) },
+                  ],
+                  headers: ['Customer Name', 'Phone', 'Outstanding Credit', 'Status'],
+                  rightAlignCols: [2],
+                  rows: workspace.customers.map((c) => [
+                    c.name,
+                    c.phone || '—',
+                    formatPdfMoney(c.creditBalancePaise),
+                    c.creditBalancePaise > 0 ? 'Pending' : 'Settled',
+                  ]),
+                });
+                pushToast({ variant: 'success', title: 'Customers PDF downloaded' });
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+            >
+              <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+              <span>Export PDF</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+            >
+              <Printer className="h-3.5 w-3.5 text-[#059669]" />
+              <span>Print</span>
+            </button>
+          </div>
+        </div>
+
+        <form onSubmit={handleAdd} className="flex flex-wrap gap-2.5 p-4 rounded-2xl vv-card no-print">
+          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Customer name" className="flex-1 min-w-[160px] px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs" />
+          <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone number" className="flex-1 min-w-[140px] px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs" />
+          <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#073C32] text-white text-xs font-semibold hover:bg-[#059669]">
+            <Plus className="h-4 w-4" />
+            <span>Add Customer</span>
+          </button>
+        </form>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {workspace.customers.length === 0 ? (
+            <div className="md:col-span-2 p-10 text-center text-xs text-[#64748B] border border-dashed rounded-2xl">
+              <Users className="h-7 w-7 mx-auto mb-2 text-[#059669]" />
+              No customers yet. Add regular buyers to track udhaar balances.
+            </div>
+          ) : (
+            workspace.customers.map((c) => (
+              <div key={c.id} className="p-5 rounded-2xl vv-card vv-card-hover space-y-3">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3 min-w-0">
+                    <span className="h-10 w-10 rounded-full bg-[#073C32] text-[#D8F69B] font-bold text-xs flex items-center justify-center shrink-0">
+                      {c.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-display font-bold text-base truncate">{c.name}</h3>
+                      <p className="text-xs text-[#64748B]">{c.phone || 'No phone recorded'}</p>
+                    </div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-[11px] text-[#64748B]">Outstanding credit</p>
+                    <p className={`font-mono font-bold text-lg tabular-nums ${c.creditBalancePaise > 0 ? 'text-[#F59E0B]' : 'text-[#059669]'}`}>
+                      {formatINRFromPaise(c.creditBalancePaise)}
+                    </p>
+                  </div>
+                </div>
+
+                {c.creditBalancePaise > 0 && (
+                  settleId === c.id ? (
+                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#243D35]">
+                      <input
+                        type="number"
+                        min={1}
+                        max={c.creditBalancePaise / 100}
+                        value={settleAmount}
+                        onChange={(e) => setSettleAmount(e.target.value)}
+                        placeholder={`Max ₹${c.creditBalancePaise / 100}`}
+                        className="w-28 px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] bg-transparent text-xs font-mono"
+                      />
+                      <select value={settleMethod} onChange={(e) => setSettleMethod(e.target.value as PaymentMethod)} className="px-2 py-1.5 rounded-lg border border-[#E5E7EB] bg-white dark:bg-[#13241F] text-xs">
+                        <option value="upi">UPI</option>
+                        <option value="cash">Cash</option>
+                        <option value="card">Card</option>
+                      </select>
+                      <button type="button" onClick={() => handleSettle(c.id)} className="px-3 py-1.5 rounded-lg bg-[#059669] text-white text-xs font-semibold">
+                        Confirm payment
+                      </button>
+                      <button type="button" onClick={() => setSettleId(null)} className="text-xs text-[#64748B]">Cancel</button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSettleId(c.id);
+                        setSettleAmount(String(c.creditBalancePaise / 100));
+                      }}
+                      className="text-xs font-semibold text-[#059669] hover:underline"
+                    >
+                      Settle credit balance
+                    </button>
+                  )
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </AppShell>
+  );
+}
+
+export function SuppliersPage() {
+  const { workspace, upsertSupplier, pushToast } = useAppStore();
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
+  const [gst, setGst] = useState('');
+
+  const handleAdd = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    upsertSupplier({ name: name.trim(), phone: phone.trim() || undefined, gstNumber: gst.trim() || undefined, outstandingPaise: 0 });
+    setName('');
+    setPhone('');
+    setGst('');
+    pushToast({ variant: 'success', title: 'Supplier added' });
+  };
+
+  return (
+    <AppShell title="Suppliers">
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 no-print">
+          <p className="text-xs text-[#64748B]">
+            Active suppliers: <strong className="font-mono text-[#073C32] dark:text-white">{workspace.suppliers.length}</strong>
+          </p>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                exportTablePDF({
+                  filename: 'vyaparvision-suppliers.pdf',
+                  title: 'Supplier Directory',
+                  businessName: workspace.business.name,
+                  businessCity: workspace.business.city,
+                  gstNumber: workspace.business.gstNumber,
+                  summary: [
+                    { label: 'Total Suppliers', value: String(workspace.suppliers.length) },
+                    { label: 'Confirmed Invoices', value: String(workspace.invoices.length) },
+                  ],
+                  headers: ['Supplier Name', 'Phone', 'Email', 'GSTIN', 'Invoices'],
+                  rightAlignCols: [4],
+                  rows: workspace.suppliers.map((s) => [
+                    s.name,
+                    s.phone || '—',
+                    s.email || '—',
+                    s.gstNumber || '—',
+                    workspace.invoices.filter((i) => i.supplierName.toLowerCase() === s.name.toLowerCase()).length,
+                  ]),
+                });
+                pushToast({ variant: 'success', title: 'Suppliers PDF downloaded' });
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+            >
+              <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+              <span>Export PDF</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => window.print()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+            >
+              <Printer className="h-3.5 w-3.5 text-[#059669]" />
+              <span>Print</span>
+            </button>
+          </div>
+        </div>
+
+        <form onSubmit={handleAdd} className="flex flex-wrap gap-2.5 p-4 rounded-2xl vv-card no-print">
+          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Supplier name" className="flex-1 min-w-[160px] px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs" />
+          <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" className="flex-1 min-w-[120px] sm:flex-none sm:w-36 px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs" />
+          <input value={gst} onChange={(e) => setGst(e.target.value)} placeholder="GST (optional)" className="flex-1 min-w-[140px] sm:flex-none sm:w-40 px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs font-mono" />
+          <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#073C32] text-white text-xs font-semibold hover:bg-[#059669]">
+            <Plus className="h-4 w-4" />
+            <span>Add Supplier</span>
+          </button>
+        </form>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {workspace.suppliers.length === 0 ? (
+            <div className="md:col-span-2 p-10 text-center text-xs text-[#64748B] border border-dashed rounded-2xl">
+              <Truck className="h-7 w-7 mx-auto mb-2 text-[#059669]" />
+              No suppliers added yet.
+            </div>
+          ) : (
+            workspace.suppliers.map((s) => {
+              const invCount = workspace.invoices.filter((i) => i.supplierName.toLowerCase() === s.name.toLowerCase()).length;
+              return (
+                <div key={s.id} className="p-5 rounded-2xl vv-card vv-card-hover space-y-3">
+                  <div className="flex items-center gap-3">
+                    <span className="h-10 w-10 rounded-xl bg-[#D1FAE5] dark:bg-[#0D3D31] text-[#073C32] dark:text-[#D8F69B] flex items-center justify-center shrink-0">
+                      <Truck className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <h3 className="font-display font-bold text-base truncate">{s.name}</h3>
+                      <p className="text-xs text-[#64748B] truncate">{s.phone || 'No phone'} · {s.email || 'No email'}</p>
+                    </div>
+                  </div>
+                  {s.gstNumber && <p className="text-xs font-mono text-[#64748B]">GST: {s.gstNumber}</p>}
+                  <p className="text-xs pt-2 border-t border-[#E4E9E4] dark:border-[#243D35]">
+                    Confirmed invoices: <strong>{invCount}</strong>
+                  </p>
+                </div>
+              );
+            })
+          )}
+        </div>
+      </div>
+    </AppShell>
+  );
+}
+
+export function OrdersPage() {
+  const { workspace, createPO, markPOReceived, pushToast } = useAppStore();
+  const recommendations = useMemo(() => computeRestockingRecommendations(workspace.products), [workspace.products]);
+
+  const handleGenerateDraft = (rec: (typeof recommendations)[number]) => {
+    createPO({
+      supplierName: rec.supplierName,
+      items: [
+        {
+          productId: rec.productId,
+          productName: rec.productName,
+          quantity: rec.recommendedQty,
+          unit: rec.unit,
+          unitCostPaise: rec.unitCostPaise,
+        },
+      ],
+      notes: rec.explanation,
+    });
+    pushToast({
+      variant: 'success',
+      title: `Draft PO created for ${rec.productName}`,
+      description: 'Inventory will increase only after you confirm receipt.',
+    });
+  };
+
+  const copySupplierMessage = (poId: string) => {
+    const po = workspace.purchaseOrders.find((p) => p.id === poId);
+    if (!po) return;
+    const lines = po.items.map((i) => `- ${i.productName}: ${i.quantity} ${i.unit} @ ₹${i.unitCostPaise / 100}`).join('\n');
+    const msg = `Namaste ${po.supplierName},\nPlease arrange purchase order ${po.poNumber} for ${workspace.business.name}:\n${lines}\nEstimated Total: ₹${po.totalEstimatedPaise / 100}`;
+    navigator.clipboard?.writeText(msg);
+    pushToast({ variant: 'info', title: 'Supplier message copied to clipboard' });
+  };
+
+  return (
+    <AppShell title="Smart Purchase Orders">
+      <div className="space-y-6">
+        {/* AI Restocking Agent Recommendations */}
+        <section className="space-y-3">
+          <div>
+            <h2 className="font-display font-bold text-lg">Smart Restocking Recommendations</h2>
+            <p className="text-xs text-[#64748B]">
+              Formula: if current stock ≤ reorder threshold, order max(0, target stock − current stock).
+            </p>
+          </div>
+          {recommendations.length === 0 ? (
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] text-sm text-[#64748B]">
+              All products are currently above their reorder threshold. Sell items or lower stock to see automatic suggestions.
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {recommendations.map((rec) => (
+                <div key={rec.productId} className="p-5 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] space-y-3">
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <h3 className="font-display font-bold text-base">{rec.productName}</h3>
+                      <p className="text-xs text-[#64748B]">Supplier: {rec.supplierName}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[11px] text-[#64748B]">Estimated cost</p>
+                      <p className="font-mono font-bold text-lg text-[#059669] tabular-nums">
+                        {formatINRFromPaise(rec.estimatedCostPaise)}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="text-xs text-[#476058] dark:text-[#9CB3AA] leading-relaxed">{rec.explanation}</p>
+                  <div className="flex items-center justify-between pt-2 border-t border-[#E5E7EB] dark:border-[#243D35]">
+                    <span className="text-xs font-mono font-semibold tabular-nums">
+                      Order {rec.recommendedQty} {rec.unit}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleGenerateDraft(rec)}
+                      className="px-4 py-2 rounded-lg bg-[#073C32] text-white text-xs font-semibold hover:bg-[#059669]"
+                    >
+                      Generate PO Draft
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
+        {/* Purchase Order Ledger */}
+        <section className="rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display font-bold text-base">Purchase Orders</h2>
+            <div className="flex items-center gap-2 no-print">
+              <button
+                type="button"
+                onClick={() => {
+                  const totalPO = workspace.purchaseOrders.reduce((a, p) => a + p.totalEstimatedPaise, 0);
+                  exportTablePDF({
+                    filename: 'vyaparvision-purchase-orders.pdf',
+                    title: 'Purchase Orders Summary',
+                    businessName: workspace.business.name,
+                    businessCity: workspace.business.city,
+                    gstNumber: workspace.business.gstNumber,
+                    summary: [
+                      { label: 'Total Purchase Orders', value: String(workspace.purchaseOrders.length) },
+                      { label: 'Estimated Total Value', value: formatPdfMoney(totalPO) },
+                    ],
+                    headers: ['PO #', 'Supplier', 'Date', 'Items', 'Status', 'Estimated Total'],
+                    rightAlignCols: [5],
+                    rows: workspace.purchaseOrders.map((po) => [
+                      po.poNumber,
+                      po.supplierName,
+                      formatISTDate(po.createdAt),
+                      po.items.map((i) => `${i.productName}: ${i.quantity} ${i.unit}`).join(', '),
+                      po.status,
+                      formatPdfMoney(po.totalEstimatedPaise),
+                    ]),
+                  });
+                  pushToast({ variant: 'success', title: 'Purchase Orders PDF downloaded' });
+                }}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+              >
+                <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+                <span>Export PDF</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+              >
+                <Printer className="h-3.5 w-3.5 text-[#059669]" />
+                <span>Print</span>
+              </button>
+            </div>
+          </div>
+          {workspace.purchaseOrders.length === 0 ? (
+            <p className="text-xs text-[#64748B] py-4">No purchase order drafts yet. Creating a draft does not increase inventory until you mark it received.</p>
+          ) : (
+            <div className="divide-y divide-[#E5E7EB] dark:divide-[#243D35]">
+              {workspace.purchaseOrders.map((po) => (
+                <div key={po.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="flex items-center gap-2">
+                      <span className="font-mono font-bold text-sm">{po.poNumber}</span>
+                      <span className="text-xs text-[#64748B]">· {po.supplierName}</span>
+                      <span className={`text-xs font-semibold capitalize ${po.status === 'received' ? 'text-[#059669]' : 'text-[#D97706]'}`}>
+                        · {po.status}
+                      </span>
+                    </div>
+                    <p className="text-xs text-[#64748B]">
+                      {po.items.map((i) => `${i.productName}: ${i.quantity} ${i.unit}`).join(', ')} · {formatISTDate(po.createdAt)}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-mono font-bold text-sm tabular-nums mr-2">{formatINRFromPaise(po.totalEstimatedPaise)}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        exportTablePDF({
+                          filename: `${po.poNumber}.pdf`,
+                          title: `Purchase Order — ${po.poNumber}`,
+                          subtitle: `Supplier: ${po.supplierName} | Date: ${formatISTDate(po.createdAt)} | Status: ${po.status.toUpperCase()}`,
+                          businessName: workspace.business.name,
+                          businessCity: workspace.business.city,
+                          gstNumber: workspace.business.gstNumber,
+                          summary: [
+                            { label: 'Line Items', value: String(po.items.length) },
+                            { label: 'Estimated Total', value: formatPdfMoney(po.totalEstimatedPaise) },
+                          ],
+                          headers: ['Product', 'Quantity', 'Unit', 'Unit Cost', 'Estimated Amount'],
+                          rightAlignCols: [1, 3, 4],
+                          rows: po.items.map((i) => [
+                            i.productName,
+                            i.quantity,
+                            i.unit,
+                            formatPdfMoney(i.unitCostPaise),
+                            formatPdfMoney(i.quantity * i.unitCostPaise),
+                          ]),
+                        });
+                        pushToast({ variant: 'success', title: `${po.poNumber} PDF downloaded` });
+                      }}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold hover:border-[#059669] no-print"
+                    >
+                      <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+                      <span>PDF</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => copySupplierMessage(po.id)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold no-print"
+                    >
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>Copy msg</span>
+                    </button>
+                    {po.status !== 'received' ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const res = markPOReceived(po.id);
+                          if (res.ok && !res.alreadyReceived) {
+                            pushToast({ variant: 'success', title: `${po.poNumber} received`, description: 'Inventory updated with weighted-average cost.' });
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-[#059669] text-white text-xs font-semibold hover:bg-[#073C32]"
+                      >
+                        <PackageCheck className="h-3.5 w-3.5" />
+                        <span>Mark Received</span>
+                      </button>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#059669]">
+                        <CheckCircle2 className="h-4 w-4" />
+                        <span>Received</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </AppShell>
+  );
+}

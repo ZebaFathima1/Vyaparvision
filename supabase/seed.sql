@@ -1,0 +1,27 @@
+-- ============================================================================
+-- VyaparVision AI — Optional Sample Seed Reference (Do NOT run in production)
+-- Replaces <BUSINESS_UUID> with a test business ID created via onboarding.
+-- ============================================================================
+
+-- Sample invoice VV-028 items (represented in paise: ₹1 = 100 paise):
+-- Rice: 20 units x ₹50 (5000 paise) = ₹1,000 (100000 paise)
+-- Biscuits: 30 units x ₹16 (1600 paise) = ₹480 (48000 paise)
+-- Cooking oil: 10 units x ₹120 (12000 paise) = ₹1,200 (120000 paise)
+-- Grand Total: ₹2,680 (268000 paise)
+
+-- Example call inside an authenticated SQL session for a test business:
+-- SELECT public.confirm_invoice(
+--   '<BUSINESS_UUID>'::UUID,
+--   'Deccan Sample Wholesale',
+--   'VV-028',
+--   CURRENT_DATE,
+--   '[
+--     {"product_name": "Rice", "quantity": 20, "unit": "kg", "unit_cost_paise": 5000},
+--     {"product_name": "Biscuits", "quantity": 30, "unit": "packets", "unit_cost_paise": 1600},
+--     {"product_name": "Cooking oil", "quantity": 10, "unit": "liters", "unit_cost_paise": 12000}
+--   ]'::JSONB,
+--   0,
+--   0,
+--   'seed-vv-028-demo',
+--   'sample_demo'
+-- );
