@@ -89,6 +89,7 @@ function SupabaseConfigBanner() {
 
 export function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { setSupabaseUser, pushToast, config } = useAppStore();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -96,6 +97,9 @@ export function LoginPage() {
   const [remember, setRemember] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const rawNext = new URLSearchParams(location.search).get('next');
+  const safeNext = rawNext && rawNext.startsWith('/') && !rawNext.startsWith('//') ? rawNext : null;
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -124,7 +128,13 @@ export function LoginPage() {
           createdAt: data.user.created_at,
         });
         pushToast({ variant: 'success', title: 'Signed in successfully' });
-        navigate(res.needsOnboarding ? '/onboarding' : '/dashboard');
+        if (safeNext === '/admin/dashboard') {
+          navigate(useAppStore.getState().user?.role === 'platform_admin' ? '/admin/dashboard' : '/admin/login');
+        } else if (safeNext) {
+          navigate(safeNext);
+        } else {
+          navigate(res.needsOnboarding ? '/onboarding' : '/dashboard');
+        }
       }
     } catch (err: any) {
       setError(err?.message || 'Unable to sign in. Check your credentials and try again.');
@@ -146,7 +156,14 @@ export function LoginPage() {
   };
 
   return (
-    <AuthSplitLayout title="Welcome Back" subtitle="Sign in to manage your shop inventory, bills, and profits.">
+    <AuthSplitLayout
+      title={safeNext === '/admin/dashboard' ? 'Admin Sign In' : 'Welcome Back'}
+      subtitle={
+        safeNext === '/admin/dashboard'
+          ? 'Sign in with your Supabase administrator email and password to open the Platform Admin Console.'
+          : 'Sign in to manage your shop inventory, bills, and profits.'
+      }
+    >
       <SupabaseConfigBanner />
 
       {error && (

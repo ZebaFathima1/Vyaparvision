@@ -37,6 +37,9 @@ import {
 } from './pages/AnalyticsAndReportsPages';
 import { ProfitLossPage } from './pages/ProfitLossPage';
 import { Visual3DPage } from './pages/Visual3DPage';
+import { ShelfAuditPage } from './pages/ShelfAuditPage';
+import { ProfitLeaksPage } from './pages/ProfitLeaksPage';
+import { CustomerMemoryPage } from './pages/CustomerMemoryPage';
 
 // Admin Console
 import {
@@ -148,6 +151,10 @@ export default function App() {
           <Route path="/orders" element={<OrdersPage />} />
           <Route path="/assistant" element={<AssistantPage />} />
           <Route path="/profit-loss" element={<ProfitLossPage />} />
+          <Route path="/shelf-audit" element={<ShelfAuditPage />} />
+          <Route path="/profit-leaks" element={<ProfitLeaksPage initialTab="leaks" />} />
+          <Route path="/simulator" element={<ProfitLeaksPage initialTab="simulator" />} />
+          <Route path="/customer-memory" element={<CustomerMemoryPage />} />
           <Route path="/visual-3d" element={<Visual3DPage />} />
           <Route path="/analytics" element={<AnalyticsPage />} />
           <Route path="/reports" element={<ReportsPage />} />

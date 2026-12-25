@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Plus, CheckCircle2, Copy, PackageCheck, Printer, FileDown, Users, Truck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Plus, CheckCircle2, Copy, PackageCheck, Printer, FileDown, Users, Truck, Crown } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { useAppStore } from '../store/useAppStore';
 import { computeRestockingRecommendations } from '../lib/businessEngine';
@@ -45,7 +46,14 @@ export function CustomersPage() {
               {formatINRFromPaise(workspace.customers.reduce((a, c) => a + c.creditBalancePaise, 0))}
             </strong>
           </p>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/customer-memory"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#073C32] text-[#D8F69B] text-xs font-bold hover:bg-[#059669] hover:text-white transition-colors"
+            >
+              <Crown className="h-3.5 w-3.5" />
+              <span>VIP Memory Cards</span>
+            </Link>
             <button
               type="button"
               onClick={() => {

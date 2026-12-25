@@ -4,7 +4,7 @@ import type { SupportedLanguage } from '../i18n';
 interface UseVoiceRecorderOptions {
   language: SupportedLanguage;
   onTranscript?: (text: string) => void;
-  onAudioCaptured?: (base64: string, mimeType: string) => void;
+  onAudioCaptured?: (base64: string, mimeType: string, transcript?: string) => void;
   onError?: (message: string) => void;
 }
 
@@ -25,6 +25,7 @@ export function useVoiceRecorder({
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const recognitionRef = useRef<any>(null);
+  const transcriptRef = useRef<string>('');
 
   const stopRecording = useCallback(() => {
     setIsRecording(false);
@@ -40,6 +41,7 @@ export function useVoiceRecorder({
 
   const startRecording = useCallback(async () => {
     setPermissionDenied(false);
+    transcriptRef.current = '';
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       onError?.('Microphone capture is not supported in this browser. Type your command below instead.');
       return;
@@ -63,14 +65,22 @@ export function useVoiceRecorder({
       recorder.onstop = () => {
         stream.getTracks().forEach((t) => t.stop());
         const blob = new Blob(chunksRef.current, { type: mimeType });
+        const emit = (audioBase64: string) => {
+          setTimeout(() => {
+            const capturedTranscript = transcriptRef.current.trim();
+            if (onAudioCaptured && (audioBase64 || capturedTranscript)) {
+              onAudioCaptured(audioBase64, mimeType, capturedTranscript || undefined);
+            }
+          }, 200);
+        };
         if (blob.size > 0 && onAudioCaptured) {
           const reader = new FileReader();
           reader.onloadend = () => {
-            if (typeof reader.result === 'string') {
-              onAudioCaptured(reader.result, mimeType);
-            }
+            emit(typeof reader.result === 'string' ? reader.result : '');
           };
           reader.readAsDataURL(blob);
+        } else if (onAudioCaptured) {
+          emit('');
         }
       };
 
@@ -87,7 +97,10 @@ export function useVoiceRecorder({
           recognition.maxAlternatives = 1;
           recognition.onresult = (event: any) => {
             const transcript = event.results?.[0]?.[0]?.transcript;
-            if (transcript) onTranscript(transcript);
+            if (transcript) {
+              transcriptRef.current = transcript;
+              onTranscript(transcript);
+            }
           };
           recognition.onerror = () => {
             // Audio blob will still be sent to Gemini for transcription

@@ -221,7 +221,9 @@ const ParseCommandSchema = z.object({
 });
 
 const AssistantSchema = z.object({
-  message: z.string().min(1).max(2000),
+  message: z.string().max(2000).optional(),
+  audioBase64: z.string().max(8_000_000).optional(),
+  audioMimeType: z.string().max(60).optional(),
   language: z.enum(['en', 'te', 'hi']).default('en'),
   history: z
     .array(
@@ -240,6 +242,41 @@ const AssistantSchema = z.object({
     customers: z.array(z.any()).max(250),
     suppliers: z.array(z.any()).max(100),
     purchaseOrders: z.array(z.any()).max(100),
+  }),
+});
+
+const ShelfAuditSchema = z.object({
+  imageBase64: z.string().min(40).max(12_000_000),
+  mimeType: z.enum(['image/jpeg', 'image/png', 'image/webp', 'image/heic']).default('image/jpeg'),
+  language: z.enum(['en', 'te', 'hi']).default('en'),
+  products: z
+    .array(
+      z.object({
+        id: z.string(),
+        name: z.string(),
+        category: z.string().optional(),
+        unit: z.string(),
+        currentStock: z.number(),
+      })
+    )
+    .max(250),
+});
+
+const MorningBriefingSchema = z.object({
+  businessName: z.string().max(160),
+  language: z.enum(['en', 'te', 'hi']).default('en'),
+  stats: z.object({
+    revenueRupees: z.number(),
+    profitRupees: z.number(),
+    expensesRupees: z.number(),
+    transactions: z.number(),
+    lowStockNames: z.array(z.string()).max(10),
+    topProductName: z.string().optional(),
+    pendingCreditRupees: z.number(),
+    topDebtorName: z.string().optional(),
+    topDebtorRupees: z.number().optional(),
+    leakCount: z.number(),
+    totalLeakRupees: z.number(),
   }),
 });
 
@@ -494,7 +531,7 @@ async function createApp() {
       const interaction = await ai.interactions.create({
         model: GEMINI_MODEL,
         system_instruction:
-          'You are VyaparVision AI Smart Counter parser supporting English, Telugu, and Hindi. Parse the user\'s sale command or conversational correction (e.g., "Sorry, seven packets" updates the matching item in Current draft cart instead of duplicating it). Match product names against the Catalog and return exact productId. Detect whether a mentioned price is per unit (isTotalPrice: false) or a total for all units (isTotalPrice: true). Never invent products. Always set requiresConfirmation: true.',
+          'You are VyaparVision AI Smart Counter parser supporting English, Telugu, and Hindi. Parse the user\'s sale command or conversational correction (e.g., "Sorry, seven packets" updates the matching item in Current draft cart instead of duplicating it). If the user is asking a question about sales, profit, loss, expenses, customers, or stock instead of creating a bill, set intent to "query". Match product names against the Catalog and return exact productId. Detect whether a mentioned price is per unit (isTotalPrice: false) or a total for all units (isTotalPrice: true). Write "explanation" directly to the shopkeeper in second person ("you" / "आप" / "మీరు") in the EXACT SAME language they spoke or typed — never say "The user is asking". Always set detectedLanguage to "en", "hi", or "te" matching the user\'s message. Always set requiresConfirmation: true.',
         input: inputBlocks,
         response_format: {
           type: 'text',
@@ -503,6 +540,7 @@ async function createApp() {
             type: 'object',
             properties: {
               intent: { type: 'string', enum: ['record_sale', 'update_draft', 'remove_item', 'query', 'unknown'] },
+              detectedLanguage: { type: 'string', enum: ['en', 'te', 'hi'] },
               transcript: { type: 'string' },
               explanation: { type: 'string' },
               requiresConfirmation: { type: 'boolean' },
@@ -522,7 +560,7 @@ async function createApp() {
                 },
               },
             },
-            required: ['intent', 'transcript', 'explanation', 'requiresConfirmation', 'items'],
+            required: ['intent', 'detectedLanguage', 'transcript', 'explanation', 'requiresConfirmation', 'items'],
           },
         },
         store: false,
@@ -571,7 +609,64 @@ async function createApp() {
       return;
     }
 
-    const { message, language, history, context } = parsed.data;
+    const { message: rawMessage, audioBase64, audioMimeType, language, history, context } = parsed.data;
+    if (!rawMessage?.trim() && !audioBase64) {
+      res.status(400).json({ error: 'Provide either a text message or spoken audio.' });
+      return;
+    }
+
+    const detectLang = (txt: string, fallback: 'en' | 'te' | 'hi'): 'en' | 'te' | 'hi' => {
+      if (/[\u0C00-\u0C7F]/.test(txt)) return 'te';
+      if (/[\u0900-\u097F]/.test(txt)) return 'hi';
+      if (/\b(kitna|kitne|mera|meri|mujhe|batao|bataiye|kaise|kya|abhi|hua|hui|becha|kharida|nuksan|faida|munafa)\b/i.test(txt)) return 'hi';
+      if (/\b(entha|enni|naaku|cheppandi|ela|emi|ippudu|ammanu|konnanu|labham|nashtam|karchu)\b/i.test(txt)) return 'te';
+      return fallback;
+    };
+
+    let message = rawMessage?.trim() || '';
+    let spokenLang: 'en' | 'te' | 'hi' = language;
+    if (!message && audioBase64 && audioMimeType) {
+      try {
+        const transTurn = await ai.interactions.create({
+          model: GEMINI_MODEL,
+          system_instruction:
+            'Transcribe the user audio accurately in its original spoken language and script (Hindi in Devanagari, Telugu in Telugu script, English in English). Also return detectedLanguage ("en", "te", or "hi").',
+          input: [
+            {
+              type: 'audio',
+              mime_type: audioMimeType,
+              data: audioBase64.replace(/^data:[^;]+;base64,/, ''),
+            },
+            { type: 'text', text: 'Transcribe this audio clip exactly as spoken.' },
+          ],
+          response_format: {
+            type: 'text',
+            mime_type: 'application/json',
+            schema: {
+              type: 'object',
+              properties: {
+                transcript: { type: 'string' },
+                detectedLanguage: { type: 'string', enum: ['en', 'te', 'hi'] },
+              },
+              required: ['transcript', 'detectedLanguage'],
+            },
+          },
+          store: false,
+        });
+        const tJson = safeJsonParse<{ transcript?: string; detectedLanguage?: 'en' | 'te' | 'hi' }>(transTurn.output_text);
+        if (tJson?.transcript) message = tJson.transcript.trim();
+        if (tJson?.detectedLanguage) spokenLang = tJson.detectedLanguage;
+      } catch (err) {
+        const formatted = formatGeminiError(err);
+        res.status(formatted.status).json({ error: formatted.message, code: formatted.code });
+        return;
+      }
+    }
+    if (!message) {
+      res.status(400).json({ error: 'Could not hear a clear question. Please try speaking again or type your message.' });
+      return;
+    }
+    const effectiveLang = detectLang(message, spokenLang);
     const tools = [
       {
         type: 'function' as const,
@@ -766,7 +861,8 @@ async function createApp() {
     }
 
     try {
-      const sysPrompt = `You are Vyapar Assistant, a multilingual AI business partner for "${context.businessName}". Respond in language code "${language}" (en = English, te = Telugu, hi = Hindi). Always call the provided functions to retrieve actual numbers — NEVER invent sales, inventory, profit, or customer balances. Format amounts in Indian Rupees (₹). Never claim to have mutated the database without explicit user confirmation.`;
+      const langLabel = effectiveLang === 'hi' ? 'Hindi (Devanagari script)' : effectiveLang === 'te' ? 'Telugu (Telugu script)' : 'English';
+      const sysPrompt = `You are Vyapar Assistant, a warm, helpful multilingual AI business partner for "${context.businessName}". CRITICAL: Always reply in ${langLabel}, matching the EXACT language and script the shopkeeper asked in (even if earlier messages were in another language). Speak directly to the shopkeeper ("you" / "आप" / "మీరు") in natural, short sentences that sound great when read aloud — avoid heavy markdown tables or symbols. Always call the provided functions to retrieve actual numbers — NEVER invent sales, inventory, profit, loss, or customer balances. Format amounts in Indian Rupees (₹). Note that there is no hard product limit in the shop catalog if asked how many products they can add. Never claim to have mutated the database without explicit user confirmation.`;
 
       const transcript = history
         .slice(-6)
@@ -810,6 +906,8 @@ async function createApp() {
         finalText = turn2.output_text || finalText || 'Here is your business summary based on your current records.';
       }
 
+      const replyLang = detectLang(finalText, effectiveLang);
+
       recordUsage({
         feature: 'business_assistant',
         model: GEMINI_MODEL,
@@ -819,10 +917,202 @@ async function createApp() {
 
       res.json({
         reply: finalText,
+        transcript: message,
+        detectedLanguage: replyLang,
         toolsUsed,
         chartData,
         actionCard,
       });
+    } catch (err) {
+      const formatted = formatGeminiError(err);
+      recordUsage({
+        feature: 'business_assistant',
+        model: GEMINI_MODEL,
+        status: 'error',
+        latencyMs: Date.now() - start,
+        errorCode: formatted.code,
+      });
+      res.status(formatted.status).json({ error: formatted.message, code: formatted.code });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // 4b. Photo-to-Shelf Audit ("Point & Count") via Gemini Vision
+  // ---------------------------------------------------------------------------
+  app.post('/api/gemini/shelf-audit', rateLimit(20), async (req, res) => {
+    const start = Date.now();
+    const parsed = ShelfAuditSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid shelf audit payload.' });
+      return;
+    }
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({
+        error: 'Gemini API key is not configured. Add GEMINI_API_KEY in Settings > Secrets for live shelf photo audits.',
+        code: 'MISSING_KEY',
+      });
+      return;
+    }
+
+    const { imageBase64, mimeType, language, products } = parsed.data;
+    const cleanData = imageBase64.replace(/^data:[^;]+;base64,/, '');
+    const langLabel =
+      language === 'hi' ? 'Hindi (Devanagari script)' : language === 'te' ? 'Telugu (Telugu script)' : 'English';
+    const catalogLines = products
+      .map((p) => `- ${p.name} (id:${p.id}, category:${p.category || 'General'}, unit:${p.unit}, appStock:${p.currentStock})`)
+      .join('\n');
+
+    try {
+      const interaction = await ai.interactions.create({
+        model: GEMINI_MODEL,
+        system_instruction: `You are VyaparVision AI's retail shelf auditor. Carefully inspect the uploaded shop shelf photo. Match visible retail items against the provided Catalog whenever confident, estimate how many units are visibly facing/stacked on the shelf, identify empty shelf gaps or low-facing spots, and note any misplaced or unrecognized items. Respond with JSON only. Write "summary", "notes", "emptyGaps", and "misplacedNotes" directly to the shopkeeper in ${langLabel}. Never invent product IDs — leave matchedProductId empty if no catalog item matches.`,
+        input: [
+          { type: 'image', mime_type: mimeType, data: cleanData },
+          {
+            type: 'text',
+            text: `Shop Catalog:\n${catalogLines || '(empty catalog)'}\n\nCount visible items, match them to the catalog, spot empty gaps, and note misplaced stock.`,
+          },
+        ],
+        response_format: {
+          type: 'text',
+          mime_type: 'application/json',
+          schema: {
+            type: 'object',
+            properties: {
+              summary: { type: 'string' },
+              items: {
+                type: 'array',
+                items: {
+                  type: 'object',
+                  properties: {
+                    detectedName: { type: 'string' },
+                    matchedProductId: { type: 'string' },
+                    visualCount: { type: 'number' },
+                    confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+                    shelfZone: { type: 'string' },
+                    notes: { type: 'string' },
+                  },
+                  required: ['detectedName', 'visualCount', 'confidence'],
+                },
+              },
+              emptyGaps: { type: 'array', items: { type: 'string' } },
+              misplacedNotes: { type: 'array', items: { type: 'string' } },
+            },
+            required: ['summary', 'items', 'emptyGaps', 'misplacedNotes'],
+          },
+        },
+        store: false,
+      });
+
+      const result = safeJsonParse<{
+        summary: string;
+        items: Array<{
+          detectedName: string;
+          matchedProductId?: string;
+          visualCount: number;
+          confidence: 'high' | 'medium' | 'low';
+          shelfZone?: string;
+          notes?: string;
+        }>;
+        emptyGaps: string[];
+        misplacedNotes: string[];
+      }>(interaction.output_text);
+
+      if (!result || !Array.isArray(result.items)) {
+        throw new Error('Could not parse shelf audit response.');
+      }
+
+      const productMap = new Map(products.map((p) => [p.id, p]));
+      const enrichedItems = result.items.map((item) => {
+        const matched = item.matchedProductId ? productMap.get(item.matchedProductId) : undefined;
+        const visualCount = Math.max(0, Math.round(Number(item.visualCount) || 0));
+        return {
+          detectedName: String(item.detectedName || '').trim(),
+          matchedProductId: matched?.id,
+          matchedProductName: matched?.name,
+          unit: matched?.unit || 'units',
+          visualCount,
+          appStock: matched?.currentStock,
+          variance: matched ? visualCount - matched.currentStock : undefined,
+          confidence: item.confidence || 'medium',
+          shelfZone: item.shelfZone || '',
+          notes: item.notes || '',
+        };
+      });
+
+      recordUsage({
+        feature: 'invoice_extract',
+        model: GEMINI_MODEL,
+        status: 'success',
+        latencyMs: Date.now() - start,
+      });
+
+      res.json({
+        summary: result.summary,
+        items: enrichedItems,
+        emptyGaps: Array.isArray(result.emptyGaps) ? result.emptyGaps : [],
+        misplacedNotes: Array.isArray(result.misplacedNotes) ? result.misplacedNotes : [],
+      });
+    } catch (err) {
+      const formatted = formatGeminiError(err);
+      recordUsage({
+        feature: 'invoice_extract',
+        model: GEMINI_MODEL,
+        status: 'error',
+        latencyMs: Date.now() - start,
+        errorCode: formatted.code,
+      });
+      res.status(formatted.status).json({ error: formatted.message, code: formatted.code });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // 4c. Radio-Style Morning Audio Shop Briefing via Gemini
+  // ---------------------------------------------------------------------------
+  app.post('/api/gemini/morning-briefing', rateLimit(25), async (req, res) => {
+    const start = Date.now();
+    const parsed = MorningBriefingSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid briefing payload.' });
+      return;
+    }
+
+    const ai = getGeminiClient();
+    if (!ai) {
+      res.status(503).json({ error: 'Gemini API key is not configured.', code: 'MISSING_KEY' });
+      return;
+    }
+
+    const { businessName, language, stats } = parsed.data;
+    const langLabel =
+      language === 'hi' ? 'Hindi (Devanagari script)' : language === 'te' ? 'Telugu (Telugu script)' : 'English';
+
+    try {
+      const interaction = await ai.interactions.create({
+        model: GEMINI_MODEL,
+        system_instruction: `You are a cheerful, sharp morning radio host for an Indian shopkeeper at "${businessName}". Write a crisp 30-second spoken morning shop briefing (60-85 words max) strictly in ${langLabel}. Use plain conversational sentences with no markdown, no bullet points, and no emojis so it sounds great read aloud. Mention ONLY the exact numbers given.`,
+        input: [
+          {
+            type: 'text',
+            text: `Shop data: Revenue ₹${stats.revenueRupees}, Gross Profit ₹${stats.profitRupees}, Expenses ₹${stats.expensesRupees}, Bills ${stats.transactions}, Top item: ${stats.topProductName || 'none yet'}, Low stock items: ${stats.lowStockNames.join(', ') || 'none'}, Pending credit: ₹${stats.pendingCreditRupees}${stats.topDebtorName ? ` (highest: ${stats.topDebtorName} ₹${stats.topDebtorRupees})` : ''}, Profit leaks found: ${stats.leakCount} (estimated ₹${stats.totalLeakRupees}).`,
+          },
+        ],
+        store: false,
+      });
+
+      const script = String(interaction.output_text || '').trim();
+      if (!script) throw new Error('Empty briefing output.');
+
+      recordUsage({
+        feature: 'business_assistant',
+        model: GEMINI_MODEL,
+        status: 'success',
+        latencyMs: Date.now() - start,
+      });
+
+      res.json({ script, language });
     } catch (err) {
       const formatted = formatGeminiError(err);
       recordUsage({

@@ -29,6 +29,10 @@ import {
   Globe,
   TrendingUp,
   Box,
+  Camera,
+  ShieldAlert,
+  SlidersHorizontal,
+  Crown,
 } from 'lucide-react';
 import { BrandLogo } from './BrandLogo';
 import { useAppStore } from '../store/useAppStore';
@@ -81,6 +85,7 @@ export function AppShell({ children, title }: AppShellProps) {
       label: 'Relationships',
       items: [
         { to: '/customers', label: t('nav.customers'), icon: Users },
+        { to: '/customer-memory', label: 'VIP Memory', icon: Crown },
         { to: '/suppliers', label: t('nav.suppliers'), icon: Truck },
         { to: '/orders', label: t('nav.orders'), icon: ClipboardList },
       ],
@@ -88,6 +93,9 @@ export function AppShell({ children, title }: AppShellProps) {
     {
       label: 'Intelligence',
       items: [
+        { to: '/shelf-audit', label: 'Shelf Audit', icon: Camera },
+        { to: '/profit-leaks', label: 'Leak Detective', icon: ShieldAlert },
+        { to: '/simulator', label: 'Profit Simulator', icon: SlidersHorizontal },
         { to: '/profit-loss', label: t('nav.profitLoss'), icon: TrendingUp },
         { to: '/visual-3d', label: t('nav.visual3d'), icon: Box },
         { to: '/assistant', label: t('nav.assistant'), icon: Sparkles },

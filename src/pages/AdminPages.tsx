@@ -145,7 +145,8 @@ const SAMPLE_AUDIT_LOGS = [
 
 export function AdminLoginPage() {
   const navigate = useNavigate();
-  const { user, config, setAdminPreviewMode, enterDemoWorkspace } = useAppStore();
+  const { user, authMode, config, setAdminPreviewMode, enterDemoWorkspace } = useAppStore();
+  const isLiveAdmin = authMode === 'supabase' && user?.role === 'platform_admin';
 
   const handleOpenDemoAdmin = () => {
     enterDemoWorkspace(true);
@@ -160,7 +161,7 @@ export function AdminLoginPage() {
           <BrandLogo inverted size="lg" />
           <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-semibold text-[#D8F69B]">
             <Lock className="h-3 w-3" />
-            Restricted
+            {isLiveAdmin ? 'Admin Verified' : 'Restricted'}
           </span>
         </div>
 
@@ -176,12 +177,23 @@ export function AdminLoginPage() {
         {/* Clear security status box */}
         <div className="rounded-2xl bg-white/8 border border-white/12 p-4 text-xs space-y-2">
           <div className="flex items-start gap-2.5 text-[#FDE68A]">
-            <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
-            <p className="font-semibold">Live admin access requires verified Supabase role</p>
+            {isLiveAdmin ? (
+              <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-[#10B981]" />
+            ) : (
+              <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
+            )}
+            <p className={`font-semibold ${isLiveAdmin ? 'text-[#D1FAE5]' : ''}`}>
+              {isLiveAdmin
+                ? 'Your account is verified as a Platform Administrator'
+                : 'Live admin access requires verified Supabase role'}
+            </p>
           </div>
           <p className="text-[#DCEBE6] leading-relaxed">
-            No hardcoded admin passwords exist in VyaparVision AI. For live production access, assign your first administrator using the SQL steps in{' '}
-            <code className="font-mono text-[#D8F69B]">supabase/README.md</code>.
+            {isLiveAdmin
+              ? 'You can now open the live Admin Console with full real-time Supabase metrics, stores, users, and AI usage logs.'
+              : 'For security, nobody can self-create an admin account on this page. Sign up normally first, then promote your email in Supabase using the SQL steps in '}
+            {!isLiveAdmin && <code className="font-mono text-[#D8F69B]">supabase/README.md</code>}
+            {!isLiveAdmin && '.'}
           </p>
           <p className="text-[#8EB3A8] font-mono text-[11px]">
             Account: {user?.email || 'unauthenticated'} ({user?.role || 'none'}) · Supabase: {config?.supabaseConfigured ? 'configured' : 'not configured'}
@@ -190,22 +202,36 @@ export function AdminLoginPage() {
 
         {/* Clear action choices */}
         <div className="flex flex-col gap-2.5">
-          <button
-            type="button"
-            onClick={handleOpenDemoAdmin}
-            className="w-full py-3 px-4 rounded-xl bg-[#D8F69B] text-[#052C25] text-sm font-extrabold flex items-center justify-center gap-2 hover:bg-[#c8ee7a] transition-colors shadow-lg"
-          >
-            <Eye className="h-4 w-4" />
-            <span>Preview Admin Console (Demo UI)</span>
-            <ArrowRight className="h-4 w-4" />
-          </button>
+          {isLiveAdmin ? (
+            <button
+              type="button"
+              onClick={() => navigate('/admin/dashboard')}
+              className="w-full py-3 px-4 rounded-xl bg-[#10B981] text-[#052C25] text-sm font-extrabold flex items-center justify-center gap-2 hover:bg-[#34D399] transition-colors shadow-lg"
+            >
+              <ShieldCheck className="h-4 w-4" />
+              <span>Open Live Admin Console</span>
+              <ArrowRight className="h-4 w-4" />
+            </button>
+          ) : (
+            <>
+              <Link
+                to="/login?next=/admin/dashboard"
+                className="w-full py-3 px-4 rounded-xl bg-[#D8F69B] text-[#052C25] text-sm font-extrabold flex items-center justify-center gap-2 hover:bg-[#c8ee7a] transition-colors shadow-lg"
+              >
+                <span>Sign in with Supabase</span>
+                <ArrowRight className="h-4 w-4" />
+              </Link>
 
-          <Link
-            to="/login"
-            className="w-full py-2.5 px-4 rounded-xl bg-white/10 border border-white/15 text-white text-sm font-semibold text-center hover:bg-white/18 transition-colors"
-          >
-            Sign in with Supabase
-          </Link>
+              <button
+                type="button"
+                onClick={handleOpenDemoAdmin}
+                className="w-full py-2.5 px-4 rounded-xl bg-white/10 border border-white/15 text-white text-sm font-semibold flex items-center justify-center gap-2 hover:bg-white/18 transition-colors"
+              >
+                <Eye className="h-4 w-4" />
+                <span>Preview Admin Console (Demo UI)</span>
+              </button>
+            </>
+          )}
 
           <Link
             to="/dashboard"

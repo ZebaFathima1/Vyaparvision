@@ -30,6 +30,7 @@ import {
 } from 'recharts';
 import { AppShell } from '../components/AppShell';
 import { AudioWaveform } from '../components/AudioWaveform';
+import { MorningBriefingCard } from '../components/MorningBriefingCard';
 import { Reveal3D, Tilt3D } from '../components/Motion3D';
 import { useAppStore } from '../store/useAppStore';
 import { buildContextualAIInsights, computeBusinessMetrics } from '../lib/businessEngine';
@@ -251,10 +252,11 @@ export function DashboardPage() {
               <span>{t('dashboard.scanInvoice')}</span>
             </Link>
             {[
-              { label: "Profit & Loss Dashboard", route: '/profit-loss' },
+              { label: 'Photo-to-Shelf Audit', route: '/shelf-audit' },
+              { label: 'Leak Detective', route: '/profit-leaks' },
+              { label: 'What-If Simulator', route: '/simulator' },
+              { label: 'VIP Memory Cards', route: '/customer-memory' },
               { label: '3D Visual Studio', route: '/visual-3d' },
-              { label: 'Check low stock', route: '/orders' },
-              { label: 'Prepare a supplier order', route: '/orders' },
             ].map((s) => (
               <Link
                 key={s.label}
@@ -268,6 +270,9 @@ export function DashboardPage() {
         </section>
           </Tilt3D>
         </Reveal3D>
+
+        {/* Radio-Style Morning Audio Shop Briefing */}
+        <MorningBriefingCard />
 
         {/* Date Filter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">

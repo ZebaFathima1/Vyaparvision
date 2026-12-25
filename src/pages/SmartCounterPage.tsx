@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Mic,
   MicOff,
@@ -12,9 +12,12 @@ import {
   Printer,
   CheckCircle2,
   ArrowLeft,
+  ArrowRight,
   Sparkles,
   ScanBarcode,
   FileDown,
+  Volume2,
+  VolumeX,
   X,
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
@@ -22,6 +25,7 @@ import { AudioWaveform } from '../components/AudioWaveform';
 import { useAppStore } from '../store/useAppStore';
 import { computeSaleTotals, detectSaleMistakes, generateId } from '../lib/businessEngine';
 import { exportGSTInvoicePDF } from '../lib/pdfExport';
+import { detectLanguageFromText, speakText, stopSpeaking, type SpeechLang } from '../lib/speech';
 import { formatINRFromPaise, formatISTDate, formatISTTime, rupeesToPaise } from '../lib/utils';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import type { MistakeWarning, PaymentMethod, SaleLineInput } from '../types/domain';
@@ -35,7 +39,12 @@ export function SmartCounterPage() {
   const [command, setCommand] = useState('');
   const [parsing, setParsing] = useState(false);
   const [parseFeedback, setParseFeedback] = useState<string | null>(null);
+  const [parseFeedbackLang, setParseFeedbackLang] = useState<SpeechLang>('en');
+  const [assistantQueryUsed, setAssistantQueryUsed] = useState<string | null>(null);
+  const [isSpeaking, setIsSpeaking] = useState(false);
   const [parseError, setParseError] = useState<string | null>(null);
+
+  useEffect(() => () => stopSpeaking(), []);
 
   const [cart, setCart] = useState<SaleLineInput[]>([]);
   const [discountRupees, setDiscountRupees] = useState(0);
@@ -141,10 +150,22 @@ export function SmartCounterPage() {
     });
   };
 
+  const speakReply = (text: string, lang?: SpeechLang) => {
+    const chosen = lang || detectLanguageFromText(text, language);
+    speakText(text, chosen, {
+      onStart: () => setIsSpeaking(true),
+      onEnd: () => setIsSpeaking(false),
+      onError: () => setIsSpeaking(false),
+    });
+  };
+
   const runAICommand = async (payload: { text?: string; audioBase64?: string; audioMimeType?: string; source: 'voice' | 'text_ai' }) => {
+    stopSpeaking();
+    setIsSpeaking(false);
     setParsing(true);
     setParseError(null);
     setParseFeedback(null);
+    setAssistantQueryUsed(null);
     try {
       const res = await fetch('/api/gemini/parse-command', {
         method: 'POST',
@@ -175,13 +196,57 @@ export function SmartCounterPage() {
         setParseError(data.error || 'Could not process command.');
         return;
       }
-      if (data.transcript) setCommand(data.transcript);
+
+      const transcriptText = (data.transcript || payload.text || '').trim();
+      if (transcriptText) setCommand(transcriptText);
+      const replyLang: SpeechLang = data.detectedLanguage || detectLanguageFromText(transcriptText, language);
+
       if (Array.isArray(data.items) && data.items.length > 0) {
         applyParsedItemsToCart(data.items);
         setDraftSource(payload.source);
-        setParseFeedback(data.explanation || 'Draft updated. Please review and confirm before saving.');
+        const msg = data.explanation || 'Draft updated. Please review and confirm before saving.';
+        setParseFeedback(msg);
+        setParseFeedbackLang(replyLang);
+        if (payload.source === 'voice') speakReply(msg, replyLang);
+      } else if (data.intent === 'query' && transcriptText) {
+        // Automatically answer business questions directly using Vyapar Assistant with full store data!
+        const aRes = await fetch('/api/gemini/assistant', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            message: transcriptText,
+            language: replyLang,
+            history: [],
+            context: {
+              businessName: workspace.business.name,
+              products: workspace.products,
+              sales: workspace.sales,
+              expenses: workspace.expenses,
+              customers: workspace.customers,
+              suppliers: workspace.suppliers,
+              purchaseOrders: workspace.purchaseOrders,
+            },
+          }),
+        });
+        const aData = await aRes.json();
+        if (!aRes.ok) {
+          setParseError(aData.error || 'Could not answer that question right now.');
+          if (data.explanation) {
+            setParseFeedback(data.explanation);
+            setParseFeedbackLang(replyLang);
+          }
+          return;
+        }
+        const answerLang: SpeechLang = aData.detectedLanguage || replyLang;
+        setAssistantQueryUsed(transcriptText);
+        setParseFeedback(aData.reply);
+        setParseFeedbackLang(answerLang);
+        speakReply(aData.reply, answerLang);
       } else {
-        setParseFeedback(data.explanation || 'No matching inventory items were found in that command.');
+        const msg = data.explanation || 'No matching inventory items were found in that command.';
+        setParseFeedback(msg);
+        setParseFeedbackLang(replyLang);
+        if (payload.source === 'voice') speakReply(msg, replyLang);
       }
     } catch {
       setParseError('Network error while contacting Gemini parser. You can add items manually.');
@@ -193,8 +258,13 @@ export function SmartCounterPage() {
   const recorder = useVoiceRecorder({
     language,
     onTranscript: (text) => setCommand(text),
-    onAudioCaptured: (audioBase64, audioMimeType) => {
-      runAICommand({ audioBase64, audioMimeType, source: 'voice' });
+    onAudioCaptured: (audioBase64, audioMimeType, transcript) => {
+      if (transcript?.trim()) {
+        // Use the clear browser transcript directly instead of sending raw audio that may be quiet/noisy
+        runAICommand({ text: transcript.trim(), source: 'voice' });
+      } else if (audioBase64) {
+        runAICommand({ audioBase64, audioMimeType, source: 'voice' });
+      }
     },
     onError: (msg) => pushToast({ variant: 'warning', title: 'Microphone unavailable', description: msg }),
   });
@@ -571,10 +641,38 @@ export function SmartCounterPage() {
           </div>
 
           {parseFeedback && (
-            <p className="text-xs text-[#D8F69B] flex items-center gap-1.5">
-              <Sparkles className="h-3.5 w-3.5 shrink-0" />
-              <span>{parseFeedback}</span>
-            </p>
+            <div className="rounded-2xl bg-white/10 border border-white/15 p-3.5 text-xs text-[#F0FDF4] space-y-2.5">
+              <div className="flex items-start gap-2 leading-relaxed">
+                <Sparkles className="h-4 w-4 text-[#D8F69B] shrink-0 mt-0.5" />
+                <p className="whitespace-pre-wrap flex-1">{parseFeedback}</p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2 pl-6">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (isSpeaking) {
+                      stopSpeaking();
+                      setIsSpeaking(false);
+                    } else {
+                      speakReply(parseFeedback, parseFeedbackLang);
+                    }
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#D8F69B] text-[#052C25] text-[11px] font-bold hover:bg-[#c8ee7a] transition-colors"
+                >
+                  {isSpeaking ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+                  <span>{isSpeaking ? 'Stop audio' : 'Listen again'}</span>
+                </button>
+                {assistantQueryUsed && (
+                  <Link
+                    to={`/assistant?q=${encodeURIComponent(assistantQueryUsed)}`}
+                    className="inline-flex items-center gap-1 px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-white text-[11px] font-semibold transition-colors"
+                  >
+                    <span>Open full AI Assistant</span>
+                    <ArrowRight className="h-3 w-3" />
+                  </Link>
+                )}
+              </div>
+            </div>
           )}
           {parseError && <p className="text-xs text-[#FCA5A5]">{parseError}</p>}
         </section>

@@ -1,14 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { Send, Mic, MicOff, Sparkles, PlusCircle, ArrowRight } from 'lucide-react';
+import { Send, Mic, MicOff, Sparkles, PlusCircle, ArrowRight, Volume2, VolumeX } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
 import { AppShell } from '../components/AppShell';
 import { useAppStore } from '../store/useAppStore';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import { AudioWaveform } from '../components/AudioWaveform';
+import { detectLanguageFromText, speakText, stopSpeaking, type SpeechLang } from '../lib/speech';
 
 const SUGGESTED_PROMPTS = [
   'How much profit did I make today?',
+  'आज मेरी कितनी बिक्री और मुनाफ़ा हुआ?',
   'Which products should I order tomorrow?',
   'Which customers have pending payments?',
   'What are my expenses this month?',
@@ -22,32 +24,47 @@ export function AssistantPage() {
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  const recorder = useVoiceRecorder({
-    language,
-    onTranscript: (text) => setInput(text),
-    onError: (msg) => pushToast({ variant: 'warning', title: 'Voice input', description: msg }),
-  });
+  const [voiceReplyOn, setVoiceReplyOn] = useState(true);
+  const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
 
   useEffect(() => {
-    const q = searchParams.get('q');
-    if (q) setInput(q);
-  }, [searchParams]);
+    return () => stopSpeaking();
+  }, []);
 
-  const sendMessage = async (textToSend?: string) => {
-    const msg = (textToSend ?? input).trim();
-    if (!msg || loading) return;
+  const playVoice = (text: string, lang: SpeechLang, msgId: string) => {
+    if (speakingMsgId === msgId) {
+      stopSpeaking();
+      setSpeakingMsgId(null);
+      return;
+    }
+    const ok = speakText(text, lang, {
+      onStart: () => setSpeakingMsgId(msgId),
+      onEnd: () => setSpeakingMsgId(null),
+      onError: () => setSpeakingMsgId(null),
+    });
+    if (!ok) setSpeakingMsgId(null);
+  };
+
+  const sendMessage = async (opts?: { text?: string; audioBase64?: string; audioMimeType?: string }) => {
+    const hasAudio = Boolean(opts?.audioBase64);
+    const msg = (opts?.text ?? input).trim();
+    if ((!msg && !hasAudio) || loading) return;
     setError(null);
-    setInput('');
-    addAIMessage({ role: 'user', content: msg, language });
+    if (!hasAudio) setInput('');
+    const detectedLang = msg ? detectLanguageFromText(msg, language) : language;
+    if (!hasAudio) {
+      addAIMessage({ role: 'user', content: msg, language: detectedLang });
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/gemini/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          message: msg,
-          language,
+          message: msg || undefined,
+          audioBase64: opts?.audioBase64,
+          audioMimeType: opts?.audioMimeType,
+          language: detectedLang,
           history: workspace.aiMessages.slice(-8).map((m) => ({ role: m.role, content: m.content })),
           context: {
             businessName: workspace.business.name,
@@ -66,24 +83,52 @@ export function AssistantPage() {
         addAIMessage({
           role: 'assistant',
           content: data.error || 'Gemini API is currently unavailable. Please configure GEMINI_API_KEY in Settings > Secrets.',
-          language,
+          language: detectedLang,
         });
         return;
+      }
+      const replyLang: SpeechLang =
+        data.detectedLanguage === 'hi' || data.detectedLanguage === 'te' || data.detectedLanguage === 'en'
+          ? data.detectedLanguage
+          : detectLanguageFromText(data.reply || '', detectedLang);
+      if (hasAudio && data.transcript) {
+        addAIMessage({ role: 'user', content: data.transcript, language: replyLang });
       }
       addAIMessage({
         role: 'assistant',
         content: data.reply,
-        language,
+        language: replyLang,
         toolUsed: data.toolsUsed,
         chartData: data.chartData,
         actionCard: data.actionCard,
       });
+      if (voiceReplyOn && data.reply) {
+        playVoice(data.reply, replyLang, 'latest');
+      }
     } catch {
       setError('Network error while contacting Vyapar Assistant.');
     } finally {
       setLoading(false);
     }
   };
+
+  const recorder = useVoiceRecorder({
+    language,
+    onTranscript: (text) => setInput(text),
+    onAudioCaptured: (audioBase64, audioMimeType, transcript) => {
+      if (transcript?.trim()) {
+        void sendMessage({ text: transcript.trim() });
+      } else if (audioBase64) {
+        void sendMessage({ audioBase64, audioMimeType });
+      }
+    },
+    onError: (msg) => pushToast({ variant: 'warning', title: 'Voice input', description: msg }),
+  });
+
+  useEffect(() => {
+    const q = searchParams.get('q');
+    if (q) setInput(q);
+  }, [searchParams]);
 
   return (
     <AppShell title="Vyapar Assistant">
@@ -99,14 +144,38 @@ export function AssistantPage() {
               <p className="text-[11px] text-[#DCEBE6]">Grounded Gemini function calling · Read-only until you confirm</p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={clearAIConversation}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-[#D8F69B] transition-colors"
-          >
-            <PlusCircle className="h-3.5 w-3.5" />
-            <span>New chat</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const next = !voiceReplyOn;
+                setVoiceReplyOn(next);
+                if (!next) {
+                  stopSpeaking();
+                  setSpeakingMsgId(null);
+                }
+              }}
+              aria-label={voiceReplyOn ? 'Turn off spoken replies' : 'Turn on spoken replies'}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
+                voiceReplyOn ? 'bg-[#D8F69B] text-[#073C32]' : 'bg-white/10 text-white/80 hover:bg-white/20'
+              }`}
+            >
+              {voiceReplyOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
+              <span>{voiceReplyOn ? 'Voice On' : 'Voice Off'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                stopSpeaking();
+                setSpeakingMsgId(null);
+                clearAIConversation();
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-[#D8F69B] transition-colors"
+            >
+              <PlusCircle className="h-3.5 w-3.5" />
+              <span>New chat</span>
+            </button>
+          </div>
         </div>
 
         {/* Messages */}
@@ -124,7 +193,7 @@ export function AssistantPage() {
                   <button
                     key={p}
                     type="button"
-                    onClick={() => sendMessage(p)}
+                    onClick={() => sendMessage({ text: p })}
                     className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-[#F6F7F2] dark:bg-[#0E1C18] text-xs font-medium hover:border-[#059669] transition-colors"
                   >
                     {p}
@@ -133,7 +202,10 @@ export function AssistantPage() {
               </div>
             </div>
           ) : (
-            workspace.aiMessages.map((msg) => (
+            workspace.aiMessages.map((msg, idx) => {
+              const isLatest = idx === workspace.aiMessages.length - 1;
+              const isThisSpeaking = speakingMsgId === msg.id || (speakingMsgId === 'latest' && isLatest);
+              return (
               <div key={msg.id} className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}>
                 <div
                   className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed space-y-3 ${
@@ -143,8 +215,27 @@ export function AssistantPage() {
                   }`}
                 >
                   <p className="whitespace-pre-wrap">{msg.content}</p>
-                  {msg.toolUsed && msg.toolUsed.length > 0 && (
-                    <p className="text-[11px] text-[#64748B]">Tools queried: {msg.toolUsed.join(', ')}</p>
+                  {msg.role === 'assistant' && (
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      {msg.toolUsed && msg.toolUsed.length > 0 ? (
+                        <p className="text-[11px] text-[#64748B]">Tools queried: {msg.toolUsed.join(', ')}</p>
+                      ) : <span />}
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isThisSpeaking) {
+                            stopSpeaking();
+                            setSpeakingMsgId(null);
+                          } else {
+                            playVoice(msg.content, msg.language ?? language, msg.id);
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#073C32]/10 dark:bg-white/10 hover:bg-[#073C32]/20 dark:hover:bg-white/20 text-[11px] font-semibold text-[#073C32] dark:text-[#D8F69B] transition-colors"
+                      >
+                        {isThisSpeaking ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
+                        <span>{isThisSpeaking ? 'Stop' : 'Listen'}</span>
+                      </button>
+                    </div>
                   )}
                   {msg.chartData && msg.chartData.length > 0 && (
                     <div className="h-44 w-full min-w-[260px] pt-2">
@@ -175,7 +266,8 @@ export function AssistantPage() {
                   )}
                 </div>
               </div>
-            ))
+              );
+            })
           )}
           {loading && (
             <div className="flex justify-start">
