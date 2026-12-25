@@ -12,17 +12,53 @@ export function CustomersPage() {
   const { workspace, upsertCustomer, settleCredit, pushToast } = useAppStore();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
+  const [openingCredit, setOpeningCredit] = useState('');
   const [settleId, setSettleId] = useState<string | null>(null);
   const [settleAmount, setSettleAmount] = useState('');
   const [settleMethod, setSettleMethod] = useState<PaymentMethod>('upi');
+  const [editCreditId, setEditCreditId] = useState<string | null>(null);
+  const [editCreditAmount, setEditCreditAmount] = useState('');
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim()) return;
-    upsertCustomer({ name: name.trim(), phone: phone.trim() || undefined, creditBalancePaise: 0 });
+    const creditRupees = Math.max(0, Number(openingCredit) || 0);
+    upsertCustomer({
+      name: name.trim(),
+      phone: phone.trim() || undefined,
+      creditBalancePaise: rupeesToPaise(creditRupees),
+    });
     setName('');
     setPhone('');
+    setOpeningCredit('');
     pushToast({ variant: 'success', title: 'Customer added' });
+  };
+
+  const handleUpdateCredit = (
+    customer: (typeof workspace.customers)[number],
+    mode: 'add' | 'set'
+  ) => {
+    const raw = Number(editCreditAmount);
+    if (!Number.isFinite(raw) || raw < 0) {
+      pushToast({ variant: 'warning', title: 'Enter a valid amount (₹)' });
+      return;
+    }
+    const deltaPaise = rupeesToPaise(raw);
+    const nextPaise = mode === 'add' ? customer.creditBalancePaise + deltaPaise : deltaPaise;
+    upsertCustomer({
+      id: customer.id,
+      name: customer.name,
+      phone: customer.phone,
+      address: customer.address,
+      creditBalancePaise: Math.max(0, nextPaise),
+    });
+    setEditCreditId(null);
+    setEditCreditAmount('');
+    pushToast({
+      variant: 'success',
+      title: mode === 'add' ? 'Udhaar added' : 'Outstanding credit updated',
+      description: `${customer.name} now owes ${formatINRFromPaise(Math.max(0, nextPaise))}.`,
+    });
   };
 
   const handleSettle = async (customerId: string) => {
@@ -98,6 +134,16 @@ export function CustomersPage() {
         <form onSubmit={handleAdd} className="flex flex-wrap gap-2.5 p-4 rounded-2xl vv-card no-print">
           <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Customer name" className="flex-1 min-w-[160px] px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs" />
           <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone number" className="flex-1 min-w-[140px] px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs" />
+          <input
+            type="number"
+            min={0}
+            step="0.01"
+            value={openingCredit}
+            onChange={(e) => setOpeningCredit(e.target.value)}
+            placeholder="Outstanding udhaar (₹)"
+            aria-label="Outstanding credit amount in rupees"
+            className="w-48 px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs font-mono"
+          />
           <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#073C32] text-white text-xs font-semibold hover:bg-[#059669]">
             <Plus className="h-4 w-4" />
             <span>Add Customer</span>
@@ -131,40 +177,83 @@ export function CustomersPage() {
                   </div>
                 </div>
 
-                {c.creditBalancePaise > 0 && (
-                  settleId === c.id ? (
-                    <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#243D35]">
-                      <input
-                        type="number"
-                        min={1}
-                        max={c.creditBalancePaise / 100}
-                        value={settleAmount}
-                        onChange={(e) => setSettleAmount(e.target.value)}
-                        placeholder={`Max ₹${c.creditBalancePaise / 100}`}
-                        className="w-28 px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] bg-transparent text-xs font-mono"
-                      />
-                      <select value={settleMethod} onChange={(e) => setSettleMethod(e.target.value as PaymentMethod)} className="px-2 py-1.5 rounded-lg border border-[#E5E7EB] bg-white dark:bg-[#13241F] text-xs">
-                        <option value="upi">UPI</option>
-                        <option value="cash">Cash</option>
-                        <option value="card">Card</option>
-                      </select>
-                      <button type="button" onClick={() => handleSettle(c.id)} className="px-3 py-1.5 rounded-lg bg-[#059669] text-white text-xs font-semibold">
-                        Confirm payment
-                      </button>
-                      <button type="button" onClick={() => setSettleId(null)} className="text-xs text-[#64748B]">Cancel</button>
-                    </div>
-                  ) : (
+                {editCreditId === c.id ? (
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#243D35] no-print">
+                    <input
+                      type="number"
+                      min={0}
+                      step="0.01"
+                      value={editCreditAmount}
+                      onChange={(e) => setEditCreditAmount(e.target.value)}
+                      placeholder="Amount (₹)"
+                      className="w-28 px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs font-mono"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateCredit(c, 'add')}
+                      className="px-3 py-1.5 rounded-lg bg-[#073C32] text-white text-xs font-semibold hover:bg-[#059669]"
+                    >
+                      + Add udhaar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleUpdateCredit(c, 'set')}
+                      className="px-3 py-1.5 rounded-lg border border-[#073C32] dark:border-[#D8F69B] text-[#073C32] dark:text-[#D8F69B] text-xs font-semibold hover:bg-[#073C32]/10"
+                    >
+                      Set exact
+                    </button>
+                    <button type="button" onClick={() => setEditCreditId(null)} className="text-xs text-[#64748B]">
+                      Cancel
+                    </button>
+                  </div>
+                ) : settleId === c.id ? (
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#243D35] no-print">
+                    <input
+                      type="number"
+                      min={1}
+                      max={c.creditBalancePaise / 100}
+                      value={settleAmount}
+                      onChange={(e) => setSettleAmount(e.target.value)}
+                      placeholder={`Max ₹${c.creditBalancePaise / 100}`}
+                      className="w-28 px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] bg-transparent text-xs font-mono"
+                    />
+                    <select value={settleMethod} onChange={(e) => setSettleMethod(e.target.value as PaymentMethod)} className="px-2 py-1.5 rounded-lg border border-[#E5E7EB] bg-white dark:bg-[#13241F] text-xs">
+                      <option value="upi">UPI</option>
+                      <option value="cash">Cash</option>
+                      <option value="card">Card</option>
+                    </select>
+                    <button type="button" onClick={() => handleSettle(c.id)} className="px-3 py-1.5 rounded-lg bg-[#059669] text-white text-xs font-semibold">
+                      Confirm payment
+                    </button>
+                    <button type="button" onClick={() => setSettleId(null)} className="text-xs text-[#64748B]">Cancel</button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-4 pt-1 no-print">
                     <button
                       type="button"
                       onClick={() => {
-                        setSettleId(c.id);
-                        setSettleAmount(String(c.creditBalancePaise / 100));
+                        setSettleId(null);
+                        setEditCreditId(c.id);
+                        setEditCreditAmount(c.creditBalancePaise > 0 ? String(c.creditBalancePaise / 100) : '');
                       }}
-                      className="text-xs font-semibold text-[#059669] hover:underline"
+                      className="text-xs font-semibold text-[#073C32] dark:text-[#D8F69B] hover:underline"
                     >
-                      Settle credit balance
+                      + Add / edit udhaar
                     </button>
-                  )
+                    {c.creditBalancePaise > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditCreditId(null);
+                          setSettleId(c.id);
+                          setSettleAmount(String(c.creditBalancePaise / 100));
+                        }}
+                        className="text-xs font-semibold text-[#059669] hover:underline"
+                      >
+                        Settle credit balance
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             ))

@@ -1043,7 +1043,7 @@ async function createApp() {
       });
 
       recordUsage({
-        feature: 'invoice_extract',
+        feature: 'shelf_audit',
         model: GEMINI_MODEL,
         status: 'success',
         latencyMs: Date.now() - start,
@@ -1058,7 +1058,7 @@ async function createApp() {
     } catch (err) {
       const formatted = formatGeminiError(err);
       recordUsage({
-        feature: 'invoice_extract',
+        feature: 'shelf_audit',
         model: GEMINI_MODEL,
         status: 'error',
         latencyMs: Date.now() - start,
@@ -1106,7 +1106,7 @@ async function createApp() {
       if (!script) throw new Error('Empty briefing output.');
 
       recordUsage({
-        feature: 'business_assistant',
+        feature: 'morning_briefing',
         model: GEMINI_MODEL,
         status: 'success',
         latencyMs: Date.now() - start,
@@ -1116,7 +1116,7 @@ async function createApp() {
     } catch (err) {
       const formatted = formatGeminiError(err);
       recordUsage({
-        feature: 'business_assistant',
+        feature: 'morning_briefing',
         model: GEMINI_MODEL,
         status: 'error',
         latencyMs: Date.now() - start,
@@ -1511,6 +1511,182 @@ async function createApp() {
       totalBusinesses: businesses.length,
       totalUsers: users.length,
     });
+  });
+
+  // Live system health & 24h AI error telemetry (verified admin only)
+  app.get('/api/admin/health', async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      res.status(503).json({ error: 'Supabase server key not configured.' });
+      return;
+    }
+    const user = await getVerifiedUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    if (!(await isUserPlatformAdmin(admin, user.id))) {
+      res.status(403).json({ error: 'Platform administrator role required.' });
+      return;
+    }
+
+    const dbStart = Date.now();
+    const sinceIso = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+    const [bizCount, userCount, salesCount, productCount, recentAiRes] = await Promise.all([
+      admin.from('businesses').select('id', { count: 'exact', head: true }),
+      admin.from('profiles').select('id', { count: 'exact', head: true }),
+      admin.from('sales').select('id', { count: 'exact', head: true }),
+      admin.from('products').select('id', { count: 'exact', head: true }),
+      admin.from('ai_usage_logs').select('status, error_code').gte('created_at', sinceIso).limit(500),
+    ]);
+    const dbLatencyMs = Date.now() - dbStart;
+    const recentLogs = recentAiRes.data || [];
+    const errors24h = recentLogs.filter((l: any) => l.status === 'error').length;
+    const rateLimits24h = recentLogs.filter((l: any) => l.error_code === 'RATE_LIMIT').length;
+
+    res.json({
+      supabaseOk: !bizCount.error,
+      dbLatencyMs,
+      geminiConfigured: Boolean(process.env.GEMINI_API_KEY),
+      geminiModel: GEMINI_MODEL,
+      requests24h: recentLogs.length,
+      errors24h,
+      rateLimits24h,
+      counts: {
+        businesses: bizCount.count ?? 0,
+        users: userCount.count ?? 0,
+        sales: salesCount.count ?? 0,
+        products: productCount.count ?? 0,
+      },
+      checkedAt: new Date().toISOString(),
+    });
+  });
+
+  // Broadcast announcement to all active businesses (or a single store) + audit log
+  app.post('/api/admin/broadcast', rateLimit(15), async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      res.status(503).json({ error: 'Supabase server key not configured.' });
+      return;
+    }
+    const user = await getVerifiedUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    if (!(await isUserPlatformAdmin(admin, user.id))) {
+      res.status(403).json({ error: 'Platform administrator role required.' });
+      return;
+    }
+
+    const schema = z.object({
+      title: z.string().min(2).max(120),
+      message: z.string().min(4).max(600),
+      severity: z.enum(['info', 'warning', 'success', 'danger']).default('info'),
+      targetBusinessId: z.string().uuid().optional(),
+      actionUrl: z.string().max(200).optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Provide a valid title and message.' });
+      return;
+    }
+
+    const { title, message, severity, targetBusinessId, actionUrl } = parsed.data;
+    const bizQuery = targetBusinessId
+      ? admin.from('businesses').select('id').eq('id', targetBusinessId)
+      : admin.from('businesses').select('id').eq('status', 'active').limit(500);
+    const { data: bizRows, error: bizErr } = await bizQuery;
+    if (bizErr || !bizRows || bizRows.length === 0) {
+      res.status(404).json({ error: 'No matching businesses found.' });
+      return;
+    }
+
+    const safeUrl = actionUrl && actionUrl.startsWith('/') ? actionUrl : '/notifications';
+    const inserts = bizRows.map((b: any) => ({
+      business_id: b.id,
+      title: title.trim(),
+      message: message.trim(),
+      severity,
+      action_url: safeUrl,
+      is_read: false,
+    }));
+    const { error: insertErr } = await admin.from('notifications').insert(inserts);
+    if (insertErr) {
+      res.status(500).json({ error: insertErr.message });
+      return;
+    }
+
+    await admin.from('audit_logs').insert({
+      actor_user_id: user.id,
+      action: 'admin_broadcast',
+      target_type: targetBusinessId ? 'business' : 'platform',
+      target_id: targetBusinessId || 'all_active_businesses',
+      reason: `${title.trim()} (${bizRows.length} store${bizRows.length > 1 ? 's' : ''})`,
+    });
+
+    res.json({ ok: true, deliveredCount: bizRows.length });
+  });
+
+  // Suspend or reactivate a user profile or business + immutable audit log
+  app.post('/api/admin/entity-status', rateLimit(30), async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      res.status(503).json({ error: 'Supabase server key not configured.' });
+      return;
+    }
+    const user = await getVerifiedUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    if (!(await isUserPlatformAdmin(admin, user.id))) {
+      res.status(403).json({ error: 'Platform administrator role required.' });
+      return;
+    }
+
+    const schema = z.object({
+      targetType: z.enum(['user', 'business']),
+      targetId: z.string().uuid(),
+      status: z.enum(['active', 'suspended']),
+      reason: z.string().min(3).max(300),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid status update payload.' });
+      return;
+    }
+
+    const { targetType, targetId, status, reason } = parsed.data;
+    if (targetType === 'user' && targetId === user.id && status === 'suspended') {
+      res.status(400).json({ error: 'You cannot suspend your own admin account.' });
+      return;
+    }
+
+    const table = targetType === 'user' ? 'profiles' : 'businesses';
+    const { data: prev } = await admin.from(table).select('status').eq('id', targetId).maybeSingle();
+    if (!prev) {
+      res.status(404).json({ error: `${targetType} not found.` });
+      return;
+    }
+
+    const { error: updErr } = await admin.from(table).update({ status }).eq('id', targetId);
+    if (updErr) {
+      res.status(500).json({ error: updErr.message });
+      return;
+    }
+
+    await admin.from('audit_logs').insert({
+      actor_user_id: user.id,
+      action: `${targetType}_${status}`,
+      target_type: targetType,
+      target_id: targetId,
+      reason: reason.trim(),
+      previous_state: { status: prev.status },
+      next_state: { status },
+    });
+
+    res.json({ ok: true, targetType, targetId, status });
   });
 
   // ---------------------------------------------------------------------------
