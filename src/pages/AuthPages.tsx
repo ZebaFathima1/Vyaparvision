@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, ArrowRight, CheckCircle2, AlertCircle, ShieldAlert } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { getSupabaseClient } from '../lib/supabase';
@@ -114,7 +114,7 @@ export function LoginPage() {
       const { data, error: authErr } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       if (authErr) throw authErr;
       if (data.user) {
-        setSupabaseUser({
+        const res = await setSupabaseUser({
           id: data.user.id,
           fullName: (data.user.user_metadata?.full_name as string) || email.split('@')[0],
           email: data.user.email || email,
@@ -124,7 +124,7 @@ export function LoginPage() {
           createdAt: data.user.created_at,
         });
         pushToast({ variant: 'success', title: 'Signed in successfully' });
-        navigate('/dashboard');
+        navigate(res.needsOnboarding ? '/onboarding' : '/dashboard');
       }
     } catch (err: any) {
       setError(err?.message || 'Unable to sign in. Check your credentials and try again.');
@@ -238,6 +238,7 @@ export function LoginPage() {
 
 export function SignupPage() {
   const navigate = useNavigate();
+  const { setSupabaseUser } = useAppStore();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -278,7 +279,7 @@ export function SignupPage() {
         setError('Supabase is not configured yet. Add Supabase secrets in Settings > Secrets, or launch the Local Demo Workspace.');
         return;
       }
-      const { error: err } = await supabase.auth.signUp({
+      const { data, error: err } = await supabase.auth.signUp({
         email: email.trim(),
         password,
         options: {
@@ -287,6 +288,20 @@ export function SignupPage() {
         },
       });
       if (err) throw err;
+      if (data.session?.user) {
+        const u = data.session.user;
+        const res = await setSupabaseUser({
+          id: u.id,
+          fullName: fullName.trim(),
+          email: u.email || email.trim(),
+          preferredLanguage: 'en',
+          role: 'owner',
+          status: 'active',
+          createdAt: u.created_at,
+        });
+        navigate(res.needsOnboarding ? '/onboarding' : '/dashboard');
+        return;
+      }
       navigate('/verify-email', { state: { email: email.trim() } });
     } catch (err: any) {
       setError(err?.message || 'Registration failed.');
@@ -513,19 +528,44 @@ export function ResetPasswordPage() {
 }
 
 export function VerifyEmailPage() {
+  const location = useLocation();
+  const stateEmail = (location.state as { email?: string } | null)?.email || '';
   const [resent, setResent] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+
+  const handleResend = async () => {
+    setErr(null);
+    if (!stateEmail) {
+      setErr('Go back to signup and enter your email to resend.');
+      return;
+    }
+    const supabase = await getSupabaseClient();
+    if (!supabase) {
+      setErr('Supabase is not configured.');
+      return;
+    }
+    const { error } = await supabase.auth.resend({
+      type: 'signup',
+      email: stateEmail,
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+    });
+    if (error) setErr(error.message);
+    else setResent(true);
+  };
+
   return (
     <AuthSplitLayout title="Verify your email" subtitle="We sent a confirmation link to activate your VyaparVision AI account.">
       <div className="rounded-2xl border border-[#E5E7EB] bg-white dark:bg-[#13241F] p-5 text-sm space-y-3">
         <p className="text-[#476058] dark:text-[#9CB3AA]">
-          Open the link in your inbox, then continue to business onboarding.
+          Open the link in {stateEmail ? <strong>{stateEmail}</strong> : 'your inbox'}, then continue to business onboarding.
         </p>
+        {err && <p className="text-xs text-red-600">{err}</p>}
         <button
           type="button"
-          onClick={() => setResent(true)}
+          onClick={handleResend}
           className="px-4 py-2 rounded-lg border border-[#E5E7EB] text-xs font-semibold hover:bg-[#F6F7F2]"
         >
-          {resent ? 'Verification email queued' : 'Resend verification email'}
+          {resent ? 'Verification email sent again' : 'Resend verification email'}
         </button>
       </div>
       <Link to="/login" className="block text-center text-xs font-semibold text-[#059669] hover:underline">
@@ -551,7 +591,7 @@ export function AuthCallbackPage() {
       if (!active) return;
       if (data.session?.user) {
         const u = data.session.user;
-        setSupabaseUser({
+        const res = await setSupabaseUser({
           id: u.id,
           fullName: (u.user_metadata?.full_name as string) || u.email?.split('@')[0] || 'Owner',
           email: u.email || '',
@@ -560,7 +600,7 @@ export function AuthCallbackPage() {
           status: 'active',
           createdAt: u.created_at,
         });
-        navigate('/onboarding');
+        if (active) navigate(res.needsOnboarding ? '/onboarding' : '/dashboard');
       } else {
         navigate('/login');
       }

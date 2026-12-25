@@ -490,7 +490,7 @@ export function ProfilePage() {
 }
 
 export function SettingsPage() {
-  const { workspace, updateBusiness, config, resetDemoWorkspace, pushToast, theme, toggleTheme } = useAppStore();
+  const { workspace, updateBusiness, config, authMode, resetDemoWorkspace, pushToast, theme, toggleTheme } = useAppStore();
   const [name, setName] = useState(workspace.business.name);
   const [city, setCity] = useState(workspace.business.city || '');
   const [gst, setGst] = useState(workspace.business.gstNumber || '');
@@ -508,7 +508,11 @@ export function SettingsPage() {
             <div className="p-3 rounded-xl bg-[#F6F7F2] dark:bg-[#0E1C18]">
               <p className="text-[#64748B]">Supabase Cloud Backend</p>
               <p className={`font-semibold mt-0.5 ${config?.supabaseConfigured ? 'text-[#059669]' : 'text-[#D97706]'}`}>
-                {config?.supabaseConfigured ? 'Configured' : 'Not configured (using Local Demo Workspace)'}
+                {config?.supabaseConfigured
+                  ? authMode === 'supabase'
+                    ? 'Connected & Synced'
+                    : 'Ready (sign in to sync cloud workspace)'
+                  : 'Not configured (using Local Demo Workspace)'}
               </p>
             </div>
             <div className="p-3 rounded-xl bg-[#F6F7F2] dark:bg-[#0E1C18]">
@@ -557,35 +561,37 @@ export function SettingsPage() {
           </div>
         </section>
 
-        {/* Demo Reset Helpers */}
-        <section className="p-5 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] space-y-3">
-          <h2 className="font-display font-bold text-base">Local Demo Workspace Controls</h2>
-          <p className="text-xs text-[#64748B]">Reset your local browser preview to test fresh VV-028 invoice imports or start completely empty.</p>
-          <div className="flex flex-wrap gap-2.5">
-            <button
-              type="button"
-              onClick={() => {
-                resetDemoWorkspace(false);
-                pushToast({ variant: 'info', title: 'Workspace cleared to empty state' });
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              <span>Start empty</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                resetDemoWorkspace(true);
-                pushToast({ variant: 'success', title: 'Reset to sample invoice VV-028' });
-              }}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#073C32] text-white text-xs font-semibold"
-            >
-              <RefreshCw className="h-3.5 w-3.5" />
-              <span>Reload VV-028 Demo</span>
-            </button>
-          </div>
-        </section>
+        {/* Demo Reset Helpers (hidden during live Supabase sessions) */}
+        {authMode !== 'supabase' && (
+          <section className="p-5 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] space-y-3">
+            <h2 className="font-display font-bold text-base">Local Demo Workspace Controls</h2>
+            <p className="text-xs text-[#64748B]">Reset your local browser preview to test fresh VV-028 invoice imports or start completely empty.</p>
+            <div className="flex flex-wrap gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  resetDemoWorkspace(false);
+                  pushToast({ variant: 'info', title: 'Workspace cleared to empty state' });
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>Start empty</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  resetDemoWorkspace(true);
+                  pushToast({ variant: 'success', title: 'Reset to sample invoice VV-028' });
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#073C32] text-white text-xs font-semibold"
+              >
+                <RefreshCw className="h-3.5 w-3.5" />
+                <span>Reload VV-028 Demo</span>
+              </button>
+            </div>
+          </section>
+        )}
       </div>
     </AppShell>
   );

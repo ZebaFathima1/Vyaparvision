@@ -168,8 +168,8 @@ export function DaybookPage() {
                         {s.status === 'confirmed' && (
                           <button
                             type="button"
-                            onClick={() => {
-                              const r = reverseSale(s.id, 'Customer return');
+                            onClick={async () => {
+                              const r = await reverseSale(s.id, 'Customer return');
                               if (r.ok) pushToast({ variant: 'info', title: `Sale ${s.receiptNumber} reversed & stock restored` });
                             }}
                             className="inline-flex items-center gap-1 text-[#EF4444] hover:underline font-semibold"

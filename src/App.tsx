@@ -53,10 +53,11 @@ import {
 const queryClient = new QueryClient();
 
 function RuntimeBootstrap() {
-  const { setConfig, setSupabaseUser, authMode, enterDemoWorkspace } = useAppStore();
+  const { setConfig, setSupabaseUser, enterDemoWorkspace } = useAppStore();
 
   useEffect(() => {
     let active = true;
+    let unsubscribe: (() => void) | null = null;
     (async () => {
       const cfg = await fetchPublicRuntimeConfig();
       if (!active) return;
@@ -64,7 +65,7 @@ function RuntimeBootstrap() {
 
       // Support ?autostart=1 to jump cleanly into the demo workspace
       const params = new URLSearchParams(window.location.search);
-      if (params.get('autostart') === '1' && authMode === 'unauthenticated') {
+      if (params.get('autostart') === '1' && useAppStore.getState().authMode === 'unauthenticated') {
         enterDemoWorkspace(true);
       }
 
@@ -74,7 +75,7 @@ function RuntimeBootstrap() {
         const { data } = await supabase.auth.getSession();
         if (data.session?.user && active) {
           const u = data.session.user;
-          setSupabaseUser({
+          void setSupabaseUser({
             id: u.id,
             fullName: (u.user_metadata?.full_name as string) || u.email?.split('@')[0] || 'Owner',
             email: u.email || '',
@@ -84,13 +85,17 @@ function RuntimeBootstrap() {
             createdAt: u.created_at,
           });
         }
-        supabase.auth.onAuthStateChange((_event, session) => {
+        const { data: listener } = supabase.auth.onAuthStateChange((event, session) => {
+          if (event === 'INITIAL_SESSION') return;
           if (!session?.user) {
-            setSupabaseUser(null);
+            if (useAppStore.getState().authMode === 'supabase') {
+              void setSupabaseUser(null);
+            }
             return;
           }
           const u = session.user;
-          setSupabaseUser({
+          if (useAppStore.getState().user?.id === u.id && event === 'TOKEN_REFRESHED') return;
+          void setSupabaseUser({
             id: u.id,
             fullName: (u.user_metadata?.full_name as string) || u.email?.split('@')[0] || 'Owner',
             email: u.email || '',
@@ -100,12 +105,14 @@ function RuntimeBootstrap() {
             createdAt: u.created_at,
           });
         });
+        unsubscribe = () => listener.subscription.unsubscribe();
       }
     })();
     return () => {
       active = false;
+      unsubscribe?.();
     };
-  }, [setConfig, setSupabaseUser, enterDemoWorkspace, authMode]);
+  }, [setConfig, setSupabaseUser, enterDemoWorkspace]);
 
   return null;
 }

@@ -39,7 +39,62 @@ import { BrandLogo } from '../components/BrandLogo';
 import { useAppStore } from '../store/useAppStore';
 import { computeBusinessMetrics } from '../lib/businessEngine';
 import { exportTablePDF, formatPdfMoney } from '../lib/pdfExport';
+import { authedFetch } from '../lib/supabaseSync';
 import { formatINRFromPaise, formatISTDate, formatISTTime } from '../lib/utils';
+
+interface AdminOverviewData {
+  totalBusinesses: number;
+  totalUsers: number;
+  totalRevenuePaise: number;
+  businesses: Array<{
+    id: string;
+    name: string;
+    city: string;
+    status: string;
+    skus: number;
+    salesCount: number;
+    revenuePaise: number;
+    invValuePaise: number;
+  }>;
+  users: Array<{
+    id: string;
+    name: string;
+    email: string;
+    lang: string;
+    role: string;
+    store: string;
+    status: string;
+  }>;
+  auditLogs: Array<{
+    id: string;
+    action: string;
+    target_type: string;
+    target_id: string;
+    reason?: string;
+    created_at: string;
+  }>;
+}
+
+function useAdminOverview(isLiveAdmin: boolean) {
+  const [data, setData] = useState<AdminOverviewData | null>(null);
+  useEffect(() => {
+    if (!isLiveAdmin) {
+      setData(null);
+      return;
+    }
+    let active = true;
+    authedFetch('/api/admin/overview')
+      .then((res) => (res.ok ? res.json() : null))
+      .then((json) => {
+        if (active && json) setData(json);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [isLiveAdmin]);
+  return data;
+}
 
 interface AIUsageSummary {
   totalRequests: number;
@@ -208,27 +263,28 @@ function AdminAccessGuard({ title, children }: { title: string; children: React.
 export function AdminDashboardPage() {
   const { workspace, config, authMode, user } = useAppStore();
   const isLiveAdmin = authMode === 'supabase' && user?.role === 'platform_admin';
+  const overview = useAdminOverview(isLiveAdmin);
   const metrics = computeBusinessMetrics(workspace, workspace.sales, workspace.expenses);
 
   const kpis = [
     {
       label: 'Active Stores',
-      value: isLiveAdmin ? 'Live' : '1 Local + 3 Sample',
-      sub: workspace.business.name,
+      value: isLiveAdmin ? String(overview?.totalBusinesses ?? '—') : '1 Local + 3 Sample',
+      sub: isLiveAdmin ? 'Live Supabase tenants' : workspace.business.name,
       icon: Store,
       tone: 'bg-[#D1FAE5] text-[#073C32] dark:bg-[#0D3D31] dark:text-[#D8F69B]',
     },
     {
       label: 'Registered Users',
-      value: isLiveAdmin ? 'Live' : '4 Preview Profiles',
+      value: isLiveAdmin ? String(overview?.totalUsers ?? '—') : '4 Preview Profiles',
       sub: 'Owners & cashiers isolated via RLS',
       icon: Users,
       tone: 'bg-indigo-50 text-indigo-700 dark:bg-indigo-950/50 dark:text-indigo-300',
     },
     {
-      label: 'Local Store Revenue',
-      value: formatINRFromPaise(metrics.revenuePaise),
-      sub: `${metrics.totalTransactions} confirmed local bill(s)`,
+      label: isLiveAdmin ? 'Platform Revenue' : 'Local Store Revenue',
+      value: formatINRFromPaise(isLiveAdmin ? (overview?.totalRevenuePaise ?? 0) : metrics.revenuePaise),
+      sub: isLiveAdmin ? 'Across all active stores' : `${metrics.totalTransactions} confirmed local bill(s)`,
       icon: IndianRupee,
       tone: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
     },
@@ -406,8 +462,12 @@ export function AdminDashboardPage() {
 }
 
 export function AdminUsersPage() {
+  const { authMode, user } = useAppStore();
+  const isLiveAdmin = authMode === 'supabase' && user?.role === 'platform_admin';
+  const overview = useAdminOverview(isLiveAdmin);
   const [search, setSearch] = useState('');
-  const filtered = SAMPLE_USERS.filter(
+  const sourceUsers = isLiveAdmin && overview ? overview.users : SAMPLE_USERS;
+  const filtered = sourceUsers.filter(
     (u) =>
       u.name.toLowerCase().includes(search.toLowerCase()) ||
       u.email.toLowerCase().includes(search.toLowerCase()) ||
@@ -506,24 +566,37 @@ export function AdminUsersPage() {
 }
 
 export function AdminBusinessesPage() {
-  const { workspace, authMode } = useAppStore();
+  const { workspace, authMode, user } = useAppStore();
+  const isLiveAdmin = authMode === 'supabase' && user?.role === 'platform_admin';
+  const overview = useAdminOverview(isLiveAdmin);
   const invValue = workspace.products
     .filter((p) => !p.isArchived)
     .reduce((sum, p) => sum + p.currentStock * p.purchaseCostPaise, 0);
 
-  const stores = [
-    {
-      name: workspace.business.name,
-      city: workspace.business.city || 'Hyderabad',
-      skus: workspace.products.filter((p) => !p.isArchived).length,
-      sales: workspace.sales.length,
-      invValue,
-      mode: authMode === 'supabase' ? 'Supabase Cloud' : 'Local Demo Workspace',
-      isCurrent: true,
-    },
-    { name: 'Sri Lakshmi General (Sample)', city: 'Secunderabad', skus: 42, sales: 118, invValue: 4820000, mode: 'Sample Preview', isCurrent: false },
-    { name: 'Verma Daily Mart (Sample)', city: 'Hyderabad', skus: 68, sales: 204, invValue: 9150000, mode: 'Sample Preview', isCurrent: false },
-  ];
+  const stores =
+    isLiveAdmin && overview
+      ? overview.businesses.map((b) => ({
+          name: b.name,
+          city: b.city,
+          skus: b.skus,
+          sales: b.salesCount,
+          invValue: b.invValuePaise,
+          mode: 'Supabase Cloud',
+          isCurrent: b.id === workspace.business.id,
+        }))
+      : [
+          {
+            name: workspace.business.name,
+            city: workspace.business.city || 'Hyderabad',
+            skus: workspace.products.filter((p) => !p.isArchived).length,
+            sales: workspace.sales.length,
+            invValue,
+            mode: authMode === 'supabase' ? 'Supabase Cloud' : 'Local Demo Workspace',
+            isCurrent: true,
+          },
+          { name: 'Sri Lakshmi General (Sample)', city: 'Secunderabad', skus: 42, sales: 118, invValue: 4820000, mode: 'Sample Preview', isCurrent: false },
+          { name: 'Verma Daily Mart (Sample)', city: 'Hyderabad', skus: 68, sales: 204, invValue: 9150000, mode: 'Sample Preview', isCurrent: false },
+        ];
 
   return (
     <AdminAccessGuard title="Business Management">
@@ -666,7 +739,7 @@ export function AdminAIUsagePage() {
     setError(null);
     if (!isLiveAdmin) return;
     try {
-      const res = await fetch('/api/admin/ai-usage');
+      const res = await authedFetch('/api/admin/ai-usage');
       if (!res.ok) {
         const d = await res.json();
         setError(d.error || 'Unauthorized');

@@ -3,14 +3,27 @@ import { useNavigate } from 'react-router-dom';
 import { Check, ArrowRight, Store, Globe, Package, Sparkles } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { useAppStore } from '../store/useAppStore';
+import { generateId, SAMPLE_INVOICE_VV028 } from '../lib/businessEngine';
 import type { SupportedLanguage } from '../i18n';
 
 export function OnboardingPage() {
   const navigate = useNavigate();
-  const { workspace, updateBusiness, resetDemoWorkspace, enterDemoWorkspace, setLanguage, pushToast } = useAppStore();
+  const {
+    authMode,
+    user,
+    workspace,
+    updateBusiness,
+    createCloudBusiness,
+    confirmInvoice,
+    resetDemoWorkspace,
+    enterDemoWorkspace,
+    setLanguage,
+    pushToast,
+  } = useAppStore();
   const [step, setStep] = useState(1);
+  const [saving, setSaving] = useState(false);
 
-  const [ownerName, setOwnerName] = useState('Siri Reddy');
+  const [ownerName, setOwnerName] = useState(user?.fullName || 'Siri Reddy');
   const [shopName, setShopName] = useState(workspace.business.name);
   const [category, setCategory] = useState(workspace.business.category);
   const [phone, setPhone] = useState(workspace.business.phone || '');
@@ -29,27 +42,60 @@ export function OnboardingPage() {
     { num: 4, title: 'Ready', icon: Sparkles },
   ];
 
-  const handleFinish = () => {
-    enterDemoWorkspace(setupChoice === 'demo');
-    if (setupChoice === 'empty') resetDemoWorkspace(false);
-    if (setupChoice === 'demo') resetDemoWorkspace(true);
-    setLanguage(prefLang);
-    updateBusiness({
-      name: shopName.trim() || 'My Kirana Store',
-      category,
-      phone,
-      city,
-      state: stateName,
-      pinCode,
-      gstNumber: gst || undefined,
-      preferredLanguage: prefLang,
-      businessType: bizType,
-      onboardingCompleted: true,
-    });
-    pushToast({ variant: 'success', title: `Welcome to VyaparVision AI, ${ownerName}!` });
-    if (setupChoice === 'scan') navigate('/scanner');
-    else if (setupChoice === 'manual') navigate('/inventory');
-    else navigate('/dashboard');
+  const handleFinish = async () => {
+    setSaving(true);
+    try {
+      setLanguage(prefLang);
+      if (authMode === 'supabase') {
+        await createCloudBusiness({
+          name: shopName.trim() || 'My Kirana Store',
+          category,
+          businessType: bizType,
+          phone: phone || undefined,
+          city: city || undefined,
+          state: stateName || undefined,
+          pinCode: pinCode || undefined,
+          gstNumber: gst || undefined,
+          preferredLanguage: prefLang,
+        });
+        if (setupChoice === 'demo') {
+          await confirmInvoice({
+            supplierName: SAMPLE_INVOICE_VV028.supplierName,
+            invoiceNumber: SAMPLE_INVOICE_VV028.invoiceNumber,
+            invoiceDate: SAMPLE_INVOICE_VV028.invoiceDate,
+            items: SAMPLE_INVOICE_VV028.items,
+            discountPaise: 0,
+            taxPaise: 0,
+            source: 'sample_demo',
+            idempotencyKey: `onboarding-vv028-${generateId('k')}`,
+          });
+        }
+      } else {
+        enterDemoWorkspace(setupChoice === 'demo');
+        if (setupChoice === 'empty') resetDemoWorkspace(false);
+        if (setupChoice === 'demo') resetDemoWorkspace(true);
+        updateBusiness({
+          name: shopName.trim() || 'My Kirana Store',
+          category,
+          phone,
+          city,
+          state: stateName,
+          pinCode,
+          gstNumber: gst || undefined,
+          preferredLanguage: prefLang,
+          businessType: bizType,
+          onboardingCompleted: true,
+        });
+      }
+      pushToast({ variant: 'success', title: `Welcome to VyaparVision AI, ${ownerName}!` });
+      if (setupChoice === 'scan') navigate('/scanner');
+      else if (setupChoice === 'manual') navigate('/inventory');
+      else navigate('/dashboard');
+    } catch (err: any) {
+      pushToast({ variant: 'error', title: 'Setup failed', description: err?.message || 'Please try again.' });
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -229,10 +275,11 @@ export function OnboardingPage() {
             ) : (
               <button
                 type="button"
-                onClick={handleFinish}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#059669] text-white text-sm font-semibold hover:bg-[#073C32]"
+                disabled={saving}
+                onClick={() => void handleFinish()}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#059669] text-white text-sm font-semibold hover:bg-[#073C32] disabled:opacity-60"
               >
-                <span>Open Dashboard</span>
+                <span>{saving ? 'Creating workspace...' : 'Open Dashboard'}</span>
                 <ArrowRight className="h-4 w-4" />
               </button>
             )}

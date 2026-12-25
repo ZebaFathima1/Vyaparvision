@@ -54,6 +54,7 @@ export function AppShell({ children, title }: AppShellProps) {
     workspace,
     user,
     authMode,
+    workspaceLoading,
     logout,
     config,
   } = useAppStore();
@@ -110,8 +111,8 @@ export function AppShell({ children, title }: AppShellProps) {
     setSearchQuery('');
   };
 
-  const handleLogout = () => {
-    logout();
+  const handleLogout = async () => {
+    await logout();
     navigate('/');
   };
 
@@ -169,7 +170,9 @@ export function AppShell({ children, title }: AppShellProps) {
             <p className="text-[13px] font-bold text-white truncate mt-0.5">{workspace.business.name}</p>
             <p className="text-[10.5px] text-[#D8F69B] truncate">
               {authMode === 'supabase'
-                ? 'Supabase Connected'
+                ? workspaceLoading
+                  ? 'Syncing with Supabase...'
+                  : 'Supabase Cloud Synced'
                 : authMode === 'demo'
                   ? 'Local Demo Workspace'
                   : 'Local Preview · Not signed in'}

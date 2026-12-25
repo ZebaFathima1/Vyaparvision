@@ -113,8 +113,8 @@ export function ScannerPage() {
     setItems((prev) => [...prev, { productName: '', quantity: 1, unit: 'units', unitCostPaise: 0 }]);
   };
 
-  const handleConfirmImport = () => {
-    const res = confirmInvoice({
+  const handleConfirmImport = async () => {
+    const res = await confirmInvoice({
       supplierName,
       invoiceNumber,
       invoiceDate,

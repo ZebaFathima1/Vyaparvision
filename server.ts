@@ -4,6 +4,7 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { z } from 'zod';
 import { GoogleGenAI } from '@google/genai';
+import { createClient, type SupabaseClient, type User } from '@supabase/supabase-js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -35,6 +36,64 @@ interface UsageLog {
 }
 const aiUsageLogs: UsageLog[] = [];
 
+let supabaseAdminCache: SupabaseClient | null = null;
+function getSupabaseAdmin(): SupabaseClient | null {
+  const url = process.env.SUPABASE_URL?.trim();
+  const secret = process.env.SUPABASE_SECRET_KEY?.trim();
+  if (!url || !secret) return null;
+  if (!supabaseAdminCache) {
+    supabaseAdminCache = createClient(url, secret, {
+      auth: { persistSession: false, autoRefreshToken: false },
+    });
+  }
+  return supabaseAdminCache;
+}
+
+async function getVerifiedUser(req: Request): Promise<User | null> {
+  const auth = req.headers.authorization;
+  if (!auth?.startsWith('Bearer ')) return null;
+  const token = auth.slice(7).trim();
+  if (!token) return null;
+  const admin = getSupabaseAdmin();
+  if (!admin) return null;
+  try {
+    const { data, error } = await admin.auth.getUser(token);
+    if (error || !data.user) return null;
+    return data.user;
+  } catch {
+    return null;
+  }
+}
+
+async function isUserPlatformAdmin(admin: SupabaseClient, userId: string): Promise<boolean> {
+  const { data } = await admin
+    .from('platform_admins')
+    .select('is_active')
+    .eq('user_id', userId)
+    .eq('is_active', true)
+    .maybeSingle();
+  return Boolean(data?.is_active);
+}
+
+async function checkMembership(
+  admin: SupabaseClient,
+  businessId: string,
+  userId: string,
+  requireOwner = false
+): Promise<boolean> {
+  const query = admin
+    .from('business_members')
+    .select('role')
+    .eq('business_id', businessId)
+    .eq('user_id', userId)
+    .eq('is_active', true)
+    .maybeSingle();
+  const { data } = await query;
+  if (!data) return false;
+  if (requireOwner) return data.role === 'owner';
+  return true;
+}
+
 function recordUsage(entry: Omit<UsageLog, 'id' | 'timestamp'>) {
   aiUsageLogs.unshift({
     ...entry,
@@ -42,6 +101,20 @@ function recordUsage(entry: Omit<UsageLog, 'id' | 'timestamp'>) {
     timestamp: new Date().toISOString(),
   });
   if (aiUsageLogs.length > 200) aiUsageLogs.length = 200;
+
+  const admin = getSupabaseAdmin();
+  if (admin) {
+    void admin
+      .from('ai_usage_logs')
+      .insert({
+        feature: entry.feature,
+        model: entry.model,
+        status: entry.status,
+        latency_ms: entry.latencyMs,
+        error_code: entry.errorCode || null,
+      })
+      .then(() => undefined, () => undefined);
+  }
 }
 
 // Simple in-memory sliding-window rate limiter per IP
@@ -764,26 +837,389 @@ async function createApp() {
   });
 
   // ---------------------------------------------------------------------------
-  // 5. Admin AI Usage Telemetry Endpoint (Protected when Supabase is active)
+  // 5. Authenticated Supabase Helper Routes (for tables restricted to server writes)
   // ---------------------------------------------------------------------------
-  app.get('/api/admin/ai-usage', (req, res) => {
-    const supabaseConfigured = Boolean(process.env.SUPABASE_URL && process.env.SUPABASE_PUBLISHABLE_KEY);
-    if (supabaseConfigured && !req.headers.authorization?.startsWith('Bearer ')) {
+  const UuidSchema = z.string().uuid();
+
+  app.post('/api/inventory/adjust', rateLimit(60), async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      res.status(503).json({ error: 'Supabase server key not configured.' });
+      return;
+    }
+    const user = await getVerifiedUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const schema = z.object({
+      businessId: UuidSchema,
+      productId: UuidSchema,
+      delta: z.number().int().min(-100000).max(100000),
+      note: z.string().max(300).optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid stock adjustment payload.' });
+      return;
+    }
+    const { businessId, productId, delta, note } = parsed.data;
+    const isOwner = await checkMembership(admin, businessId, user.id, true);
+    if (!isOwner) {
+      res.status(403).json({ error: 'Only the business owner can adjust stock.' });
+      return;
+    }
+    const { data: product, error: fetchErr } = await admin
+      .from('products')
+      .select('id, current_stock, purchase_cost_paise')
+      .eq('id', productId)
+      .eq('business_id', businessId)
+      .single();
+    if (fetchErr || !product) {
+      res.status(404).json({ error: 'Product not found.' });
+      return;
+    }
+    const stockAfter = Math.max(0, Number(product.current_stock) + delta);
+    const actualDelta = stockAfter - Number(product.current_stock);
+    const { error: updErr } = await admin
+      .from('products')
+      .update({ current_stock: stockAfter })
+      .eq('id', productId)
+      .eq('business_id', businessId);
+    if (updErr) {
+      res.status(500).json({ error: updErr.message });
+      return;
+    }
+    await admin.from('inventory_movements').insert({
+      business_id: businessId,
+      product_id: productId,
+      movement_type: 'adjustment',
+      quantity_delta: actualDelta,
+      unit_cost_paise: product.purchase_cost_paise,
+      stock_after: stockAfter,
+      note: note || 'Manual stock adjustment',
+      created_by: user.id,
+    });
+    res.json({ ok: true, stockAfter });
+  });
+
+  app.post('/api/notifications', rateLimit(60), async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      res.status(503).json({ error: 'Supabase server key not configured.' });
+      return;
+    }
+    const user = await getVerifiedUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const schema = z.object({
+      businessId: UuidSchema,
+      title: z.string().min(1).max(200),
+      message: z.string().min(1).max(1000),
+      severity: z.enum(['info', 'warning', 'success', 'danger']).default('info'),
+      actionUrl: z.string().max(200).optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid notification payload.' });
+      return;
+    }
+    const { businessId, title, message, severity, actionUrl } = parsed.data;
+    if (!(await checkMembership(admin, businessId, user.id))) {
+      res.status(403).json({ error: 'Forbidden.' });
+      return;
+    }
+    const safeUrl = actionUrl && actionUrl.startsWith('/') ? actionUrl : null;
+    await admin.from('notifications').insert({
+      business_id: businessId,
+      user_id: user.id,
+      title,
+      message,
+      severity,
+      action_url: safeUrl,
+      is_read: false,
+    });
+    res.json({ ok: true });
+  });
+
+  app.post('/api/notifications/read', rateLimit(60), async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      res.status(503).json({ error: 'Supabase server key not configured.' });
+      return;
+    }
+    const user = await getVerifiedUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const parsed = z.object({ businessId: UuidSchema, id: UuidSchema }).safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid request.' });
+      return;
+    }
+    if (!(await checkMembership(admin, parsed.data.businessId, user.id))) {
+      res.status(403).json({ error: 'Forbidden.' });
+      return;
+    }
+    await admin
+      .from('notifications')
+      .update({ is_read: true })
+      .eq('id', parsed.data.id)
+      .eq('business_id', parsed.data.businessId);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/notifications/read-all', rateLimit(30), async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      res.status(503).json({ error: 'Supabase server key not configured.' });
+      return;
+    }
+    const user = await getVerifiedUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const parsed = z.object({ businessId: UuidSchema }).safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid request.' });
+      return;
+    }
+    if (!(await checkMembership(admin, parsed.data.businessId, user.id))) {
+      res.status(403).json({ error: 'Forbidden.' });
+      return;
+    }
+    await admin.from('notifications').update({ is_read: true }).eq('business_id', parsed.data.businessId);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/ai-conversations/message', rateLimit(60), async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      res.status(503).json({ error: 'Supabase server key not configured.' });
+      return;
+    }
+    const user = await getVerifiedUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const schema = z.object({
+      businessId: UuidSchema,
+      role: z.enum(['user', 'assistant']),
+      content: z.string().min(1).max(8000),
+      language: z.enum(['en', 'te', 'hi']).optional(),
+      toolUsed: z.array(z.string()).optional(),
+      chartData: z.array(z.object({ name: z.string(), value: z.number() })).optional(),
+      actionCard: z
+        .object({
+          title: z.string(),
+          description: z.string(),
+          route: z.string(),
+          buttonLabel: z.string(),
+        })
+        .optional(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid AI message payload.' });
+      return;
+    }
+    const { businessId, role, content, language, toolUsed, chartData, actionCard } = parsed.data;
+    if (!(await checkMembership(admin, businessId, user.id))) {
+      res.status(403).json({ error: 'Forbidden.' });
+      return;
+    }
+    let { data: convo } = await admin
+      .from('ai_conversations')
+      .select('id')
+      .eq('business_id', businessId)
+      .eq('user_id', user.id)
+      .order('updated_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!convo) {
+      const created = await admin
+        .from('ai_conversations')
+        .insert({ business_id: businessId, user_id: user.id, title: content.slice(0, 60) })
+        .select('id')
+        .single();
+      convo = created.data;
+    }
+    if (!convo) {
+      res.status(500).json({ error: 'Could not create conversation.' });
+      return;
+    }
+    await admin.from('ai_messages').insert({
+      conversation_id: convo.id,
+      role,
+      content,
+      language: language || 'en',
+      structured_payload: toolUsed || chartData || actionCard ? { toolUsed, chartData, actionCard } : null,
+    });
+    await admin.from('ai_conversations').update({ updated_at: new Date().toISOString() }).eq('id', convo.id);
+    res.json({ ok: true });
+  });
+
+  app.post('/api/ai-conversations/clear', rateLimit(30), async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      res.status(503).json({ error: 'Supabase server key not configured.' });
+      return;
+    }
+    const user = await getVerifiedUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    const parsed = z.object({ businessId: UuidSchema }).safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid request.' });
+      return;
+    }
+    if (!(await checkMembership(admin, parsed.data.businessId, user.id))) {
+      res.status(403).json({ error: 'Forbidden.' });
+      return;
+    }
+    await admin.from('ai_conversations').delete().eq('business_id', parsed.data.businessId).eq('user_id', user.id);
+    res.json({ ok: true });
+  });
+
+  // ---------------------------------------------------------------------------
+  // 6. Admin AI Usage & Platform Overview Endpoints (Strictly Verified Admin!)
+  // ---------------------------------------------------------------------------
+  app.get('/api/admin/ai-usage', async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      res.status(503).json({ error: 'Supabase server key not configured.' });
+      return;
+    }
+    const user = await getVerifiedUser(req);
+    if (!user) {
       res.status(401).json({ error: 'Authentication required for platform monitoring.' });
       return;
     }
-    const successCount = aiUsageLogs.filter((l) => l.status === 'success').length;
-    const errorCount = aiUsageLogs.filter((l) => l.status === 'error').length;
-    const avgLatencyMs = aiUsageLogs.length
-      ? Math.round(aiUsageLogs.reduce((a, l) => a + l.latencyMs, 0) / aiUsageLogs.length)
+    if (!(await isUserPlatformAdmin(admin, user.id))) {
+      res.status(403).json({ error: 'Platform administrator role required.' });
+      return;
+    }
+
+    const { data: dbLogs } = await admin
+      .from('ai_usage_logs')
+      .select('id, feature, model, status, latency_ms, error_code, created_at')
+      .order('created_at', { ascending: false })
+      .limit(100);
+
+    const logs = (dbLogs && dbLogs.length > 0)
+      ? dbLogs.map((l: any) => ({
+          id: l.id,
+          feature: l.feature,
+          model: l.model,
+          status: l.status,
+          latencyMs: Number(l.latency_ms || 0),
+          errorCode: l.error_code || undefined,
+          timestamp: l.created_at,
+        }))
+      : aiUsageLogs.slice(0, 50);
+
+    const successCount = logs.filter((l) => l.status === 'success').length;
+    const errorCount = logs.filter((l) => l.status === 'error').length;
+    const avgLatencyMs = logs.length
+      ? Math.round(logs.reduce((a, l) => a + l.latencyMs, 0) / logs.length)
       : 0;
+
     res.json({
-      totalRequests: aiUsageLogs.length,
+      totalRequests: logs.length,
       successCount,
       errorCount,
       avgLatencyMs,
       model: GEMINI_MODEL,
-      logs: aiUsageLogs.slice(0, 50),
+      logs,
+    });
+  });
+
+  app.get('/api/admin/overview', async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      res.status(503).json({ error: 'Supabase server key not configured.' });
+      return;
+    }
+    const user = await getVerifiedUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    if (!(await isUserPlatformAdmin(admin, user.id))) {
+      res.status(403).json({ error: 'Platform administrator role required.' });
+      return;
+    }
+
+    const [profilesRes, businessesRes, productsRes, salesRes, auditRes, membersRes] = await Promise.all([
+      admin.from('profiles').select('id, full_name, email, preferred_language, status, created_at').order('created_at', { ascending: false }).limit(200),
+      admin.from('businesses').select('id, owner_id, name, city, status, created_at').order('created_at', { ascending: false }).limit(200),
+      admin.from('products').select('business_id, current_stock, purchase_cost_paise, is_archived').eq('is_archived', false),
+      admin.from('sales').select('business_id, total_paise, status').eq('status', 'confirmed'),
+      admin.from('audit_logs').select('id, action, target_type, target_id, reason, created_at').order('created_at', { ascending: false }).limit(50),
+      admin.from('business_members').select('user_id, business_id, role').eq('is_active', true),
+    ]);
+
+    const bizMap = new Map<string, any>();
+    for (const b of businessesRes.data || []) {
+      bizMap.set(b.id, {
+        id: b.id,
+        name: b.name,
+        city: b.city || '—',
+        status: b.status,
+        skus: 0,
+        salesCount: 0,
+        revenuePaise: 0,
+        invValuePaise: 0,
+      });
+    }
+    for (const p of productsRes.data || []) {
+      const b = bizMap.get(p.business_id);
+      if (b) {
+        b.skus += 1;
+        b.invValuePaise += Number(p.current_stock || 0) * Number(p.purchase_cost_paise || 0);
+      }
+    }
+    for (const s of salesRes.data || []) {
+      const b = bizMap.get(s.business_id);
+      if (b) {
+        b.salesCount += 1;
+        b.revenuePaise += Number(s.total_paise || 0);
+      }
+    }
+
+    const memberByUser = new Map<string, { role: string; store: string }>();
+    for (const m of membersRes.data || []) {
+      const storeName = bizMap.get(m.business_id)?.name || '—';
+      memberByUser.set(m.user_id, { role: m.role, store: storeName });
+    }
+
+    const users = (profilesRes.data || []).map((u: any) => ({
+      id: u.id,
+      name: u.full_name,
+      email: u.email,
+      lang: (u.preferred_language || 'en').toUpperCase(),
+      role: memberByUser.get(u.id)?.role === 'cashier' ? 'Cashier' : 'Owner',
+      store: memberByUser.get(u.id)?.store || 'Not onboarded',
+      status: u.status === 'active' ? 'Active' : 'Suspended',
+    }));
+
+    const businesses = Array.from(bizMap.values());
+    const totalRevenuePaise = businesses.reduce((sum, b) => sum + b.revenuePaise, 0);
+
+    res.json({
+      businesses,
+      users,
+      auditLogs: auditRes.data || [],
+      totalRevenuePaise,
+      totalBusinesses: businesses.length,
+      totalUsers: users.length,
     });
   });
 

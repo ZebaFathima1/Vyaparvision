@@ -24,8 +24,8 @@ export function CustomersPage() {
     pushToast({ variant: 'success', title: 'Customer added' });
   };
 
-  const handleSettle = (customerId: string) => {
-    const res = settleCredit(customerId, rupeesToPaise(Number(settleAmount)), settleMethod, 'Confirmed settlement');
+  const handleSettle = async (customerId: string) => {
+    const res = await settleCredit(customerId, rupeesToPaise(Number(settleAmount)), settleMethod, 'Confirmed settlement');
     if (!res.ok) {
       pushToast({ variant: 'error', title: 'Settlement failed', description: res.error });
       return;
@@ -469,10 +469,12 @@ export function OrdersPage() {
                     {po.status !== 'received' ? (
                       <button
                         type="button"
-                        onClick={() => {
-                          const res = markPOReceived(po.id);
+                        onClick={async () => {
+                          const res = await markPOReceived(po.id);
                           if (res.ok && !res.alreadyReceived) {
                             pushToast({ variant: 'success', title: `${po.poNumber} received`, description: 'Inventory updated with weighted-average cost.' });
+                          } else if (!res.ok) {
+                            pushToast({ variant: 'error', title: 'Could not receive PO', description: res.error });
                           }
                         }}
                         className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-[#059669] text-white text-xs font-semibold hover:bg-[#073C32]"

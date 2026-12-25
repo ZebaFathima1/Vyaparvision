@@ -222,7 +222,7 @@ export function SmartCounterPage() {
     setCart((prev) => prev.filter((c) => c.productId !== productId));
   };
 
-  const handleConfirm = (allowIntentionalLoss = false) => {
+  const handleConfirm = async (allowIntentionalLoss = false) => {
     if (cart.length === 0) return;
     if (paymentMethod === 'credit' && !customerId) {
       pushToast({ variant: 'error', title: 'Select a customer', description: 'Credit sales require selecting a customer.' });
@@ -241,7 +241,7 @@ export function SmartCounterPage() {
       return;
     }
 
-    const res = confirmSale({
+    const res = await confirmSale({
       lines: cart,
       discountPaise,
       paymentMethod,

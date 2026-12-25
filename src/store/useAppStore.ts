@@ -25,6 +25,31 @@ import {
   type ConfirmInvoiceParams,
   type ConfirmSaleParams,
 } from '../lib/businessEngine';
+import { getSupabaseClient } from '../lib/supabase';
+import {
+  addExpenseInSupabase,
+  adjustProductStockInSupabase,
+  appendAIMessageInSupabase,
+  archiveProductInSupabase,
+  clearAIConversationInSupabase,
+  confirmInvoiceInSupabase,
+  createBusinessInSupabase,
+  createPOInSupabase,
+  isUuid,
+  loadWorkspaceFromSupabase,
+  markAllNotificationsReadInSupabase,
+  markNotificationReadInSupabase,
+  pushNotificationInSupabase,
+  receivePOInSupabase,
+  recordSaleInSupabase,
+  reverseExpenseInSupabase,
+  reverseSaleInSupabase,
+  settleCreditInSupabase,
+  updateBusinessInSupabase,
+  upsertCustomerInSupabase,
+  upsertProductInSupabase,
+  upsertSupplierInSupabase,
+} from '../lib/supabaseSync';
 import { setAppLanguage, type SupportedLanguage } from '../i18n';
 
 const STORAGE_KEY = 'vyaparvision_demo_workspace_v1';
@@ -63,31 +88,47 @@ interface AppState {
   // Auth / session
   authMode: AuthMode;
   user: UserProfile | null;
+  workspaceLoading: boolean;
+  workspaceSyncError: string | null;
+  needsOnboarding: boolean;
   adminPreviewMode: boolean;
   setAdminPreviewMode: (active: boolean) => void;
-  setSupabaseUser: (user: UserProfile | null) => void;
+  setSupabaseUser: (user: UserProfile | null) => Promise<{ needsOnboarding: boolean }>;
+  refreshCloudWorkspace: () => Promise<void>;
+  createCloudBusiness: (params: {
+    name: string;
+    category: string;
+    businessType: 'retail' | 'wholesale' | 'mixed';
+    phone?: string;
+    address?: string;
+    city?: string;
+    state?: string;
+    pinCode?: string;
+    gstNumber?: string;
+    preferredLanguage: SupportedLanguage;
+  }) => Promise<string>;
   enterDemoWorkspace: (seeded?: boolean) => void;
   resetDemoWorkspace: (seeded?: boolean) => void;
-  logout: () => void;
+  logout: () => Promise<void>;
 
   // Business workspace state
   workspace: BusinessWorkspaceState;
   updateBusiness: (patch: Partial<Business>) => void;
 
   // Actions
-  confirmInvoice: (params: ConfirmInvoiceParams) => { ok: true; invoiceId: string } | { ok: false; error: string };
-  confirmSale: (params: ConfirmSaleParams) => { ok: true; saleId: string; receiptNumber: string } | { ok: false; error: string };
-  reverseSale: (saleId: string, reason: string) => { ok: boolean; error?: string };
+  confirmInvoice: (params: ConfirmInvoiceParams) => Promise<{ ok: true; invoiceId: string } | { ok: false; error: string }>;
+  confirmSale: (params: ConfirmSaleParams) => Promise<{ ok: true; saleId: string; receiptNumber: string } | { ok: false; error: string }>;
+  reverseSale: (saleId: string, reason: string) => Promise<{ ok: boolean; error?: string }>;
   upsertProduct: (product: Omit<Product, 'id' | 'businessId' | 'createdAt' | 'updatedAt'> & { id?: string }) => void;
   archiveProduct: (productId: string) => void;
   adjustProductStock: (productId: string, delta: number, note: string) => void;
   addExpense: (expense: Omit<Expense, 'id' | 'businessId' | 'status' | 'createdAt'>) => void;
   reverseExpense: (expenseId: string) => void;
   upsertCustomer: (customer: Omit<Customer, 'id' | 'businessId' | 'payments' | 'createdAt'> & { id?: string }) => void;
-  settleCredit: (customerId: string, amountPaise: number, method: PaymentMethod, note?: string) => { ok: boolean; error?: string };
+  settleCredit: (customerId: string, amountPaise: number, method: PaymentMethod, note?: string) => Promise<{ ok: boolean; error?: string }>;
   upsertSupplier: (supplier: Omit<Supplier, 'id' | 'businessId' | 'createdAt'> & { id?: string }) => void;
   createPO: (params: { supplierName: string; items: { productId?: string; productName: string; quantity: number; unit: string; unitCostPaise: number }[]; notes?: string }) => string;
-  markPOReceived: (poId: string) => { ok: boolean; alreadyReceived?: boolean; error?: string };
+  markPOReceived: (poId: string) => Promise<{ ok: boolean; alreadyReceived?: boolean; error?: string }>;
   markNotificationRead: (id: string) => void;
   markAllNotificationsRead: () => void;
   pushNotification: (notif: Omit<AppNotification, 'id' | 'isRead' | 'createdAt'>) => void;
@@ -122,13 +163,19 @@ function loadWorkspaceFromStorage(): BusinessWorkspaceState {
   return createSeededDemoWorkspace();
 }
 
-function persistWorkspace(ws: BusinessWorkspaceState) {
+function persistWorkspace(ws: BusinessWorkspaceState, authMode: AuthMode) {
   if (typeof window === 'undefined') return;
+  // Never mix cloud tenant data into local demo storage
+  if (authMode === 'supabase') return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ws));
   } catch {
     // ignore storage quota errors
   }
+}
+
+function isCloudActive(state: AppState): boolean {
+  return state.authMode === 'supabase' && isUuid(state.workspace.business.id);
 }
 
 const initialTheme = loadInitialTheme();
@@ -198,6 +245,9 @@ export const useAppStore = create<AppState>((set, get) => ({
 
   authMode: initialDemoActive ? 'demo' : 'unauthenticated',
   user: initialDemoActive ? buildDemoUser(initialLanguage) : null,
+  workspaceLoading: false,
+  workspaceSyncError: null,
+  needsOnboarding: false,
   adminPreviewMode: initialAdminPreview,
   setAdminPreviewMode: (active) => {
     if (typeof window !== 'undefined') {
@@ -206,20 +256,101 @@ export const useAppStore = create<AppState>((set, get) => ({
     }
     set({ adminPreviewMode: active });
   },
-  setSupabaseUser: (user) => {
-    if (user && typeof window !== 'undefined') {
+
+  setSupabaseUser: async (user) => {
+    if (!user) {
+      set({
+        user: null,
+        authMode: loadInitialDemoFlag() ? 'demo' : 'unauthenticated',
+        needsOnboarding: false,
+        workspaceLoading: false,
+        workspaceSyncError: null,
+      });
+      return { needsOnboarding: false };
+    }
+
+    if (typeof window !== 'undefined') {
       window.localStorage.removeItem(DEMO_ACTIVE_KEY);
     }
+
     set({
       user,
-      authMode: user ? 'supabase' : 'unauthenticated',
+      authMode: 'supabase',
+      workspaceLoading: true,
+      workspaceSyncError: null,
     });
+
+    try {
+      const { workspace, isAdmin, businessId } = await loadWorkspaceFromSupabase(user.id);
+      const nextRole = isAdmin ? 'platform_admin' : user.role;
+      const nextUser: UserProfile = { ...user, role: nextRole };
+
+      if (workspace && businessId) {
+        if (workspace.business.preferredLanguage) {
+          setAppLanguage(workspace.business.preferredLanguage);
+        }
+        set({
+          user: nextUser,
+          workspace,
+          language: workspace.business.preferredLanguage || get().language,
+          needsOnboarding: false,
+          workspaceLoading: false,
+          workspaceSyncError: null,
+        });
+        return { needsOnboarding: false };
+      }
+
+      set({
+        user: nextUser,
+        workspace: createEmptyWorkspace('My Kirana Store', user.id),
+        needsOnboarding: true,
+        workspaceLoading: false,
+        workspaceSyncError: null,
+      });
+      return { needsOnboarding: true };
+    } catch (err: any) {
+      const message = err?.message || 'Unable to load your Supabase workspace.';
+      set({
+        workspaceLoading: false,
+        workspaceSyncError: message,
+      });
+      get().pushToast({
+        variant: 'error',
+        title: 'Cloud sync error',
+        description: message,
+      });
+      return { needsOnboarding: false };
+    }
+  },
+
+  refreshCloudWorkspace: async () => {
+    const { authMode, user } = get();
+    if (authMode !== 'supabase' || !user) return;
+    try {
+      const { workspace, isAdmin } = await loadWorkspaceFromSupabase(user.id);
+      if (workspace) {
+        set({
+          user: { ...user, role: isAdmin ? 'platform_admin' : user.role },
+          workspace,
+          needsOnboarding: false,
+          workspaceSyncError: null,
+        });
+      }
+    } catch (err: any) {
+      set({ workspaceSyncError: err?.message || 'Refresh failed' });
+    }
+  },
+
+  createCloudBusiness: async (params) => {
+    const businessId = await createBusinessInSupabase(params);
+    await get().refreshCloudWorkspace();
+    return businessId;
   },
 
   enterDemoWorkspace: (seeded = true) => {
     const existingRaw = typeof window !== 'undefined' ? window.localStorage.getItem(STORAGE_KEY) : null;
     const ws = existingRaw ? loadWorkspaceFromStorage() : seeded ? createSeededDemoWorkspace() : createEmptyWorkspace('Siri Demo Kirana', 'demo-owner');
-    persistWorkspace(ws);
+    persistWorkspace(ws, 'demo');
     if (typeof window !== 'undefined') {
       window.localStorage.setItem(DEMO_ACTIVE_KEY, '1');
     }
@@ -227,39 +358,83 @@ export const useAppStore = create<AppState>((set, get) => ({
       authMode: 'demo',
       user: buildDemoUser(get().language),
       workspace: ws,
+      needsOnboarding: false,
+      workspaceSyncError: null,
     });
   },
 
   resetDemoWorkspace: (seeded = false) => {
+    if (get().authMode === 'supabase') return;
     const ws = seeded ? createSeededDemoWorkspace() : createEmptyWorkspace('Siri Demo Kirana', 'demo-owner');
-    persistWorkspace(ws);
+    persistWorkspace(ws, get().authMode);
     set({ workspace: ws });
   },
 
-  logout: () => {
+  logout: async () => {
+    const wasSupabase = get().authMode === 'supabase';
     if (typeof window !== 'undefined') {
       window.localStorage.removeItem(DEMO_ACTIVE_KEY);
       window.sessionStorage.removeItem(ADMIN_PREVIEW_KEY);
+    }
+    if (wasSupabase) {
+      try {
+        const supabase = await getSupabaseClient();
+        await supabase?.auth.signOut();
+      } catch {
+        // ignore signOut errors
+      }
     }
     set({
       authMode: 'unauthenticated',
       user: null,
       adminPreviewMode: false,
+      needsOnboarding: false,
+      workspaceSyncError: null,
+      workspace: loadWorkspaceFromStorage(),
     });
   },
 
   workspace: loadWorkspaceFromStorage(),
   updateBusiness: (patch) => {
+    const state = get();
     const next = {
-      ...get().workspace,
-      business: { ...get().workspace.business, ...patch },
+      ...state.workspace,
+      business: { ...state.workspace.business, ...patch },
     };
-    persistWorkspace(next);
+    persistWorkspace(next, state.authMode);
     set({ workspace: next });
+    if (isCloudActive(state)) {
+      void updateBusinessInSupabase(state.workspace.business.id, patch).catch((err) => {
+        get().pushToast({ variant: 'error', title: 'Could not save store settings', description: err.message });
+      });
+    }
   },
 
-  confirmInvoice: (params) => {
-    const res = applyConfirmedInvoice(get().workspace, params);
+  confirmInvoice: async (params) => {
+    const state = get();
+    if (isCloudActive(state)) {
+      try {
+        const invoiceId = await confirmInvoiceInSupabase(state.workspace.business.id, params);
+        const grandTotalPaise = Math.max(
+          0,
+          params.items.reduce((s, i) => s + Math.round(i.quantity) * Math.round(i.unitCostPaise), 0) -
+            Math.round(params.discountPaise || 0) +
+            Math.round(params.taxPaise || 0)
+        );
+        void pushNotificationInSupabase(state.workspace.business.id, {
+          title: `Invoice ${params.invoiceNumber} confirmed`,
+          message: `${params.items.length} items added from ${params.supplierName} (₹${(grandTotalPaise / 100).toLocaleString('en-IN')}).`,
+          severity: 'success',
+          actionUrl: '/inventory',
+        }).catch(() => undefined);
+        await get().refreshCloudWorkspace();
+        return { ok: true, invoiceId };
+      } catch (err: any) {
+        return { ok: false, error: err?.message || 'Could not confirm invoice in Supabase.' };
+      }
+    }
+
+    const res = applyConfirmedInvoice(state.workspace, params);
     if (!res.ok) return { ok: false, error: res.error };
     const nextState: BusinessWorkspaceState = {
       ...res.state,
@@ -276,29 +451,58 @@ export const useAppStore = create<AppState>((set, get) => ({
         ...res.state.notifications,
       ],
     };
-    persistWorkspace(nextState);
+    persistWorkspace(nextState, state.authMode);
     set({ workspace: nextState });
     return { ok: true, invoiceId: res.invoice.id };
   },
 
-  confirmSale: (params) => {
-    const res = applyConfirmedSale(get().workspace, params);
+  confirmSale: async (params) => {
+    const state = get();
+    if (isCloudActive(state)) {
+      try {
+        const saleId = await recordSaleInSupabase(state.workspace.business.id, params);
+        await get().refreshCloudWorkspace();
+        const savedSale = get().workspace.sales.find((s) => s.id === saleId);
+        return {
+          ok: true,
+          saleId,
+          receiptNumber: savedSale?.receiptNumber || `INV-${saleId.slice(0, 6).toUpperCase()}`,
+        };
+      } catch (err: any) {
+        return { ok: false, error: err?.message || 'Could not save sale to Supabase.' };
+      }
+    }
+
+    const res = applyConfirmedSale(state.workspace, params);
     if (!res.ok) return { ok: false, error: res.error };
-    persistWorkspace(res.state);
+    persistWorkspace(res.state, state.authMode);
     set({ workspace: res.state });
     return { ok: true, saleId: res.sale.id, receiptNumber: res.sale.receiptNumber };
   },
 
-  reverseSale: (saleId, reason) => {
-    const res = reverseConfirmedSale(get().workspace, saleId, reason);
+  reverseSale: async (saleId, reason) => {
+    const state = get();
+    if (isCloudActive(state) && isUuid(saleId)) {
+      try {
+        const ok = await reverseSaleInSupabase(saleId, reason);
+        await get().refreshCloudWorkspace();
+        return { ok };
+      } catch (err: any) {
+        get().pushToast({ variant: 'error', title: 'Could not reverse sale', description: err?.message });
+        return { ok: false, error: err?.message };
+      }
+    }
+
+    const res = reverseConfirmedSale(state.workspace, saleId, reason);
     if (!res.ok) return { ok: false, error: res.error };
-    persistWorkspace(res.state);
+    persistWorkspace(res.state, state.authMode);
     set({ workspace: res.state });
     return { ok: true };
   },
 
   upsertProduct: (product) => {
-    const ws = get().workspace;
+    const state = get();
+    const ws = state.workspace;
     const now = new Date().toISOString();
     let nextProducts: Product[];
     if (product.id) {
@@ -314,22 +518,40 @@ export const useAppStore = create<AppState>((set, get) => ({
       nextProducts = [created, ...ws.products];
     }
     const next = { ...ws, products: nextProducts };
-    persistWorkspace(next);
+    persistWorkspace(next, state.authMode);
     set({ workspace: next });
+
+    if (isCloudActive(state)) {
+      void upsertProductInSupabase(ws.business.id, product)
+        .then(() => get().refreshCloudWorkspace())
+        .catch((err) => {
+          get().pushToast({ variant: 'error', title: 'Could not save product', description: err.message });
+          void get().refreshCloudWorkspace();
+        });
+    }
   },
 
   archiveProduct: (productId) => {
-    const ws = get().workspace;
+    const state = get();
+    const ws = state.workspace;
     const next = {
       ...ws,
       products: ws.products.map((p) => (p.id === productId ? { ...p, isArchived: true } : p)),
     };
-    persistWorkspace(next);
+    persistWorkspace(next, state.authMode);
     set({ workspace: next });
+
+    if (isCloudActive(state) && isUuid(productId)) {
+      void archiveProductInSupabase(productId).catch((err) => {
+        get().pushToast({ variant: 'error', title: 'Could not archive product', description: err.message });
+        void get().refreshCloudWorkspace();
+      });
+    }
   },
 
   adjustProductStock: (productId, delta, note) => {
-    const ws = get().workspace;
+    const state = get();
+    const ws = state.workspace;
     const now = new Date().toISOString();
     const target = ws.products.find((p) => p.id === productId);
     if (!target) return;
@@ -353,12 +575,22 @@ export const useAppStore = create<AppState>((set, get) => ({
         ...ws.movements,
       ],
     };
-    persistWorkspace(next);
+    persistWorkspace(next, state.authMode);
     set({ workspace: next });
+
+    if (isCloudActive(state) && isUuid(productId)) {
+      void adjustProductStockInSupabase(ws.business.id, productId, delta, note)
+        .then(() => get().refreshCloudWorkspace())
+        .catch((err) => {
+          get().pushToast({ variant: 'error', title: 'Stock adjustment failed', description: err.message });
+          void get().refreshCloudWorkspace();
+        });
+    }
   },
 
   addExpense: (expense) => {
-    const ws = get().workspace;
+    const state = get();
+    const ws = state.workspace;
     const now = new Date().toISOString();
     const created: Expense = {
       ...expense,
@@ -368,81 +600,159 @@ export const useAppStore = create<AppState>((set, get) => ({
       createdAt: now,
     };
     const next = { ...ws, expenses: [created, ...ws.expenses] };
-    persistWorkspace(next);
+    persistWorkspace(next, state.authMode);
     set({ workspace: next });
+
+    if (isCloudActive(state)) {
+      void addExpenseInSupabase(ws.business.id, expense)
+        .then(() => get().refreshCloudWorkspace())
+        .catch((err) => {
+          get().pushToast({ variant: 'error', title: 'Could not save expense', description: err.message });
+          void get().refreshCloudWorkspace();
+        });
+    }
   },
 
   reverseExpense: (expenseId) => {
-    const ws = get().workspace;
+    const state = get();
+    const ws = state.workspace;
     const next = {
       ...ws,
       expenses: ws.expenses.map((e) => (e.id === expenseId ? { ...e, status: 'reversed' as const } : e)),
     };
-    persistWorkspace(next);
+    persistWorkspace(next, state.authMode);
     set({ workspace: next });
+
+    if (isCloudActive(state) && isUuid(expenseId)) {
+      void reverseExpenseInSupabase(expenseId).catch((err) => {
+        get().pushToast({ variant: 'error', title: 'Could not reverse expense', description: err.message });
+        void get().refreshCloudWorkspace();
+      });
+    }
   },
 
   upsertCustomer: (customer) => {
-    const ws = get().workspace;
+    const state = get();
+    const ws = state.workspace;
     const now = new Date().toISOString();
     const nextCustomers = customer.id
       ? ws.customers.map((c) => (c.id === customer.id ? { ...c, ...customer } : c))
       : [{ ...customer, id: generateId('cust'), businessId: ws.business.id, payments: [], createdAt: now }, ...ws.customers];
     const next = { ...ws, customers: nextCustomers };
-    persistWorkspace(next);
+    persistWorkspace(next, state.authMode);
     set({ workspace: next });
+
+    if (isCloudActive(state)) {
+      void upsertCustomerInSupabase(ws.business.id, customer)
+        .then(() => get().refreshCloudWorkspace())
+        .catch((err) => {
+          get().pushToast({ variant: 'error', title: 'Could not save customer', description: err.message });
+          void get().refreshCloudWorkspace();
+        });
+    }
   },
 
-  settleCredit: (customerId, amountPaise, method, note) => {
-    const res = settleCustomerCredit(get().workspace, customerId, amountPaise, method, note);
+  settleCredit: async (customerId, amountPaise, method, note) => {
+    const state = get();
+    if (isCloudActive(state) && isUuid(customerId)) {
+      try {
+        await settleCreditInSupabase(state.workspace.business.id, customerId, amountPaise, method, note);
+        await get().refreshCloudWorkspace();
+        return { ok: true };
+      } catch (err: any) {
+        return { ok: false, error: err?.message || 'Could not record payment in Supabase.' };
+      }
+    }
+
+    const res = settleCustomerCredit(state.workspace, customerId, amountPaise, method, note);
     if (!res.ok) return { ok: false, error: res.error };
-    persistWorkspace(res.state);
+    persistWorkspace(res.state, state.authMode);
     set({ workspace: res.state });
     return { ok: true };
   },
 
   upsertSupplier: (supplier) => {
-    const ws = get().workspace;
+    const state = get();
+    const ws = state.workspace;
     const now = new Date().toISOString();
     const nextSuppliers = supplier.id
       ? ws.suppliers.map((s) => (s.id === supplier.id ? { ...s, ...supplier } : s))
       : [{ ...supplier, id: generateId('sup'), businessId: ws.business.id, createdAt: now }, ...ws.suppliers];
     const next = { ...ws, suppliers: nextSuppliers };
-    persistWorkspace(next);
+    persistWorkspace(next, state.authMode);
     set({ workspace: next });
+
+    if (isCloudActive(state)) {
+      void upsertSupplierInSupabase(ws.business.id, supplier)
+        .then(() => get().refreshCloudWorkspace())
+        .catch((err) => {
+          get().pushToast({ variant: 'error', title: 'Could not save supplier', description: err.message });
+          void get().refreshCloudWorkspace();
+        });
+    }
   },
 
   createPO: (params) => {
-    const res = createPurchaseOrderDraft(get().workspace, params);
-    persistWorkspace(res.state);
+    const state = get();
+    const res = createPurchaseOrderDraft(state.workspace, params);
+    persistWorkspace(res.state, state.authMode);
     set({ workspace: res.state });
+
+    if (isCloudActive(state)) {
+      void createPOInSupabase(state.workspace.business.id, params)
+        .then(() => get().refreshCloudWorkspace())
+        .catch((err) => {
+          get().pushToast({ variant: 'error', title: 'Could not save purchase order', description: err.message });
+          void get().refreshCloudWorkspace();
+        });
+    }
     return res.po.id;
   },
 
-  markPOReceived: (poId) => {
-    const res = receivePurchaseOrder(get().workspace, poId);
+  markPOReceived: async (poId) => {
+    const state = get();
+    if (isCloudActive(state) && isUuid(poId)) {
+      try {
+        const applied = await receivePOInSupabase(poId);
+        await get().refreshCloudWorkspace();
+        return { ok: true, alreadyReceived: !applied };
+      } catch (err: any) {
+        return { ok: false, error: err?.message || 'Could not mark PO received in Supabase.' };
+      }
+    }
+
+    const res = receivePurchaseOrder(state.workspace, poId);
     if (!res.ok) return { ok: false, error: res.error };
-    persistWorkspace(res.state);
+    persistWorkspace(res.state, state.authMode);
     set({ workspace: res.state });
     return { ok: true, alreadyReceived: res.alreadyReceived };
   },
 
   markNotificationRead: (id) => {
-    const ws = get().workspace;
+    const state = get();
+    const ws = state.workspace;
     const next = { ...ws, notifications: ws.notifications.map((n) => (n.id === id ? { ...n, isRead: true } : n)) };
-    persistWorkspace(next);
+    persistWorkspace(next, state.authMode);
     set({ workspace: next });
+    if (isCloudActive(state) && isUuid(id)) {
+      void markNotificationReadInSupabase(ws.business.id, id).catch(() => undefined);
+    }
   },
 
   markAllNotificationsRead: () => {
-    const ws = get().workspace;
+    const state = get();
+    const ws = state.workspace;
     const next = { ...ws, notifications: ws.notifications.map((n) => ({ ...n, isRead: true })) };
-    persistWorkspace(next);
+    persistWorkspace(next, state.authMode);
     set({ workspace: next });
+    if (isCloudActive(state)) {
+      void markAllNotificationsReadInSupabase(ws.business.id).catch(() => undefined);
+    }
   },
 
   pushNotification: (notif) => {
-    const ws = get().workspace;
+    const state = get();
+    const ws = state.workspace;
     const next = {
       ...ws,
       notifications: [
@@ -450,12 +760,16 @@ export const useAppStore = create<AppState>((set, get) => ({
         ...ws.notifications,
       ],
     };
-    persistWorkspace(next);
+    persistWorkspace(next, state.authMode);
     set({ workspace: next });
+    if (isCloudActive(state)) {
+      void pushNotificationInSupabase(ws.business.id, notif).catch(() => undefined);
+    }
   },
 
   addAIMessage: (msg) => {
-    const ws = get().workspace;
+    const state = get();
+    const ws = state.workspace;
     const next = {
       ...ws,
       aiMessages: [
@@ -463,14 +777,21 @@ export const useAppStore = create<AppState>((set, get) => ({
         { ...msg, id: generateId('msg'), timestamp: new Date().toISOString() },
       ],
     };
-    persistWorkspace(next);
+    persistWorkspace(next, state.authMode);
     set({ workspace: next });
+    if (isCloudActive(state)) {
+      void appendAIMessageInSupabase(ws.business.id, msg).catch(() => undefined);
+    }
   },
 
   clearAIConversation: () => {
-    const ws = get().workspace;
+    const state = get();
+    const ws = state.workspace;
     const next = { ...ws, aiMessages: [] };
-    persistWorkspace(next);
+    persistWorkspace(next, state.authMode);
     set({ workspace: next });
+    if (isCloudActive(state)) {
+      void clearAIConversationInSupabase(ws.business.id).catch(() => undefined);
+    }
   },
 }));
