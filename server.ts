@@ -36,6 +36,40 @@ interface UsageLog {
 }
 const aiUsageLogs: UsageLog[] = [];
 
+// Server-side platform controls (live maintenance banner + AI feature switches + alert thresholds)
+interface PlatformControlsState {
+  maintenanceBanner: {
+    enabled: boolean;
+    message: string;
+    severity: 'info' | 'warning' | 'danger';
+  };
+  aiFeatures: {
+    voiceBilling: boolean;
+    invoiceScanner: boolean;
+    assistantChat: boolean;
+    shelfAudit: boolean;
+    cloudTts: boolean;
+  };
+  dailyAiSoftLimit: number;
+  errorRateAlertPct: number;
+}
+const platformControls: PlatformControlsState = {
+  maintenanceBanner: {
+    enabled: false,
+    message: '',
+    severity: 'info',
+  },
+  aiFeatures: {
+    voiceBilling: true,
+    invoiceScanner: true,
+    assistantChat: true,
+    shelfAudit: true,
+    cloudTts: true,
+  },
+  dailyAiSoftLimit: 500,
+  errorRateAlertPct: 15,
+};
+
 let supabaseAdminCache: SupabaseClient | null = null;
 function getSupabaseAdmin(): SupabaseClient | null {
   const url = process.env.SUPABASE_URL?.trim();
@@ -323,6 +357,12 @@ async function createApp() {
       supabasePublishableKey,
       geminiConfigured: Boolean(process.env.GEMINI_API_KEY?.trim()),
       geminiModel: GEMINI_MODEL,
+      maintenanceBanner: platformControls.maintenanceBanner,
+      platformControls: {
+        aiFeatures: platformControls.aiFeatures,
+        dailyAiSoftLimit: platformControls.dailyAiSoftLimit,
+        errorRateAlertPct: platformControls.errorRateAlertPct,
+      },
     });
   });
 
@@ -1543,13 +1583,15 @@ async function createApp() {
       return;
     }
 
-    const [profilesRes, businessesRes, productsRes, salesRes, auditRes, membersRes] = await Promise.all([
+    const since7dIso = new Date(Date.now() - 7 * 86400000).toISOString();
+    const [profilesRes, businessesRes, productsRes, salesRes, auditRes, membersRes, aiLogsRes] = await Promise.all([
       admin.from('profiles').select('id, full_name, email, preferred_language, status, created_at').order('created_at', { ascending: false }).limit(200),
       admin.from('businesses').select('id, owner_id, name, city, status, created_at').order('created_at', { ascending: false }).limit(200),
       admin.from('products').select('business_id, current_stock, purchase_cost_paise, is_archived').eq('is_archived', false),
-      admin.from('sales').select('business_id, total_paise, status').eq('status', 'confirmed'),
-      admin.from('audit_logs').select('id, action, target_type, target_id, reason, created_at').order('created_at', { ascending: false }).limit(50),
+      admin.from('sales').select('business_id, total_paise, gross_profit_paise, status, created_at').eq('status', 'confirmed'),
+      admin.from('audit_logs').select('id, action, target_type, target_id, reason, previous_state, next_state, created_at').order('created_at', { ascending: false }).limit(100),
       admin.from('business_members').select('user_id, business_id, role').eq('is_active', true),
+      admin.from('ai_usage_logs').select('feature, status, latency_ms, created_at').gte('created_at', since7dIso).order('created_at', { ascending: false }).limit(500),
     ]);
 
     const bizMap = new Map<string, any>();
@@ -1562,6 +1604,7 @@ async function createApp() {
         skus: 0,
         salesCount: 0,
         revenuePaise: 0,
+        grossProfitPaise: 0,
         invValuePaise: 0,
       });
     }
@@ -1577,6 +1620,7 @@ async function createApp() {
       if (b) {
         b.salesCount += 1;
         b.revenuePaise += Number(s.total_paise || 0);
+        b.grossProfitPaise += Number(s.gross_profit_paise || 0);
       }
     }
 
@@ -1596,7 +1640,47 @@ async function createApp() {
       status: u.status === 'active' ? 'Active' : 'Suspended',
     }));
 
-    const businesses = Array.from(bizMap.values());
+    // Real language distribution across registered profiles
+    const langCounts: Record<string, number> = { en: 0, te: 0, hi: 0 };
+    for (const u of profilesRes.data || []) {
+      const code = String(u.preferred_language || 'en').toLowerCase();
+      if (code === 'te') langCounts.te += 1;
+      else if (code === 'hi') langCounts.hi += 1;
+      else langCounts.en += 1;
+    }
+    const totalLang = Math.max(1, langCounts.en + langCounts.te + langCounts.hi);
+    const languageSplit = [
+      { name: 'English', value: Math.round((langCounts.en / totalLang) * 100), count: langCounts.en, color: '#073C32' },
+      { name: 'Telugu (తెలుగు)', value: Math.round((langCounts.te / totalLang) * 100), count: langCounts.te, color: '#10B981' },
+      { name: 'Hindi (हिन्दी)', value: Math.round((langCounts.hi / totalLang) * 100), count: langCounts.hi, color: '#D8F69B' },
+    ];
+
+    // Real 7-day AI feature usage trend
+    const dayKeys: Array<{ key: string; day: string; scans: number; voiceBills: number; assistant: number; tts: number }> = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 86400000);
+      const key = d.toISOString().slice(0, 10);
+      const day = d.toLocaleDateString('en-IN', { weekday: 'short' });
+      dayKeys.push({ key, day, scans: 0, voiceBills: 0, assistant: 0, tts: 0 });
+    }
+    const dayMap = new Map(dayKeys.map((d) => [d.key, d]));
+    const featStats = new Map<string, { feature: string; success: number; error: number }>();
+    for (const log of aiLogsRes.data || []) {
+      const key = String(log.created_at || '').slice(0, 10);
+      const bucket = dayMap.get(key);
+      if (bucket) {
+        if (log.feature === 'invoice_extract') bucket.scans += 1;
+        else if (log.feature === 'voice_command') bucket.voiceBills += 1;
+        else if (log.feature === 'tts') bucket.tts += 1;
+        else bucket.assistant += 1;
+      }
+      const fs = featStats.get(log.feature) || { feature: log.feature, success: 0, error: 0 };
+      if (log.status === 'error') fs.error += 1;
+      else fs.success += 1;
+      featStats.set(log.feature, fs);
+    }
+
+    const businesses = Array.from(bizMap.values()).sort((a, b) => b.revenuePaise - a.revenuePaise);
     const totalRevenuePaise = businesses.reduce((sum, b) => sum + b.revenuePaise, 0);
 
     res.json({
@@ -1606,6 +1690,9 @@ async function createApp() {
       totalRevenuePaise,
       totalBusinesses: businesses.length,
       totalUsers: users.length,
+      languageSplit,
+      aiDailyTrend: dayKeys.map(({ day, scans, voiceBills, assistant, tts }) => ({ day, scans, voiceBills, assistant, tts })),
+      aiFeatureBreakdown: Array.from(featStats.values()),
     });
   });
 
@@ -1783,6 +1870,162 @@ async function createApp() {
     });
 
     res.json({ ok: true, targetType, targetId, status });
+  });
+
+  // Live store drill-down drawer endpoint (verified platform_admin only)
+  app.get('/api/admin/business/:id', async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      res.status(503).json({ error: 'Supabase server key not configured.' });
+      return;
+    }
+    const user = await getVerifiedUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    if (!(await isUserPlatformAdmin(admin, user.id))) {
+      res.status(403).json({ error: 'Platform administrator role required.' });
+      return;
+    }
+    const parsedId = UuidSchema.safeParse(req.params.id);
+    if (!parsedId.success) {
+      res.status(400).json({ error: 'Invalid business ID.' });
+      return;
+    }
+    const bizId = parsedId.data;
+    const [bizRes, prodRes, salesRes, expRes, custRes, suppRes, memRes] = await Promise.all([
+      admin.from('businesses').select('id, name, city, phone, gst_number, status, created_at').eq('id', bizId).maybeSingle(),
+      admin.from('products').select('id, name, unit, current_stock, reorder_threshold, purchase_cost_paise, selling_price_paise, is_archived').eq('business_id', bizId).eq('is_archived', false),
+      admin.from('sales').select('id, receipt_number, total_paise, gross_profit_paise, payment_method, status, created_at').eq('business_id', bizId).order('created_at', { ascending: false }).limit(200),
+      admin.from('expenses').select('amount_paise, status').eq('business_id', bizId).eq('status', 'confirmed'),
+      admin.from('customers').select('credit_balance_paise').eq('business_id', bizId),
+      admin.from('suppliers').select('outstanding_paise').eq('business_id', bizId),
+      admin.from('business_members').select('user_id, role, is_active').eq('business_id', bizId),
+    ]);
+    if (!bizRes.data) {
+      res.status(404).json({ error: 'Business not found.' });
+      return;
+    }
+    const memberIds = (memRes.data || []).map((m: any) => m.user_id);
+    const { data: memberProfiles } = memberIds.length
+      ? await admin.from('profiles').select('id, full_name, email, status').in('id', memberIds)
+      : { data: [] };
+    const profileMap = new Map((memberProfiles || []).map((p: any) => [p.id, p]));
+
+    const confirmedSales = (salesRes.data || []).filter((s: any) => s.status === 'confirmed');
+    const revenuePaise = confirmedSales.reduce((a: number, s: any) => a + Number(s.total_paise || 0), 0);
+    const grossProfitPaise = confirmedSales.reduce((a: number, s: any) => a + Number(s.gross_profit_paise || 0), 0);
+    const expensesPaise = (expRes.data || []).reduce((a: number, e: any) => a + Number(e.amount_paise || 0), 0);
+    const receivablePaise = (custRes.data || []).reduce((a: number, c: any) => a + Math.max(0, Number(c.credit_balance_paise || 0)), 0);
+    const payablePaise = (suppRes.data || []).reduce((a: number, s: any) => a + Math.max(0, Number(s.outstanding_paise || 0)), 0);
+    const products = prodRes.data || [];
+    const invValuePaise = products.reduce((a: number, p: any) => a + Number(p.current_stock || 0) * Number(p.purchase_cost_paise || 0), 0);
+    const lowStockCount = products.filter((p: any) => Number(p.current_stock || 0) <= Number(p.reorder_threshold || 0)).length;
+
+    const topProducts = [...products]
+      .sort((a: any, b: any) => (b.current_stock * b.purchase_cost_paise) - (a.current_stock * a.purchase_cost_paise))
+      .slice(0, 5)
+      .map((p: any) => ({
+        name: p.name,
+        stock: Number(p.current_stock || 0),
+        unit: p.unit || 'units',
+        valuePaise: Number(p.current_stock || 0) * Number(p.purchase_cost_paise || 0),
+        sellPaise: Number(p.selling_price_paise || 0),
+      }));
+
+    res.json({
+      business: bizRes.data,
+      metrics: {
+        revenuePaise,
+        grossProfitPaise,
+        expensesPaise,
+        invValuePaise,
+        receivablePaise,
+        payablePaise,
+        skuCount: products.length,
+        lowStockCount,
+        billsCount: confirmedSales.length,
+      },
+      members: (memRes.data || []).map((m: any) => {
+        const p: any = profileMap.get(m.user_id);
+        return {
+          id: m.user_id,
+          name: p?.full_name || 'Unknown',
+          email: p?.email || '—',
+          role: m.role,
+          active: Boolean(m.is_active),
+        };
+      }),
+      topProducts,
+      recentBills: confirmedSales.slice(0, 5).map((s: any) => ({
+        id: s.id,
+        receiptNumber: s.receipt_number,
+        totalPaise: Number(s.total_paise || 0),
+        paymentMethod: s.payment_method,
+        createdAt: s.created_at,
+      })),
+    });
+  });
+
+  // Update global maintenance banner, AI feature flags & alert thresholds
+  app.post('/api/admin/platform-controls', rateLimit(20), async (req, res) => {
+    const admin = getSupabaseAdmin();
+    if (!admin) {
+      res.status(503).json({ error: 'Supabase server key not configured.' });
+      return;
+    }
+    const user = await getVerifiedUser(req);
+    if (!user) {
+      res.status(401).json({ error: 'Authentication required.' });
+      return;
+    }
+    if (!(await isUserPlatformAdmin(admin, user.id))) {
+      res.status(403).json({ error: 'Platform administrator role required.' });
+      return;
+    }
+
+    const ControlsSchema = z.object({
+      maintenanceBanner: z.object({
+        enabled: z.boolean(),
+        message: z.string().max(260),
+        severity: z.enum(['info', 'warning', 'danger']),
+      }),
+      aiFeatures: z.object({
+        voiceBilling: z.boolean(),
+        invoiceScanner: z.boolean(),
+        assistantChat: z.boolean(),
+        shelfAudit: z.boolean(),
+        cloudTts: z.boolean(),
+      }),
+      dailyAiSoftLimit: z.number().int().min(10).max(100000),
+      errorRateAlertPct: z.number().int().min(1).max(100),
+    });
+    const parsed = ControlsSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid platform control settings.' });
+      return;
+    }
+
+    const previousState = structuredClone(platformControls);
+    platformControls.maintenanceBanner = parsed.data.maintenanceBanner;
+    platformControls.aiFeatures = parsed.data.aiFeatures;
+    platformControls.dailyAiSoftLimit = parsed.data.dailyAiSoftLimit;
+    platformControls.errorRateAlertPct = parsed.data.errorRateAlertPct;
+
+    await admin.from('audit_logs').insert({
+      actor_user_id: user.id,
+      action: 'platform_controls_updated',
+      target_type: 'platform',
+      target_id: 'global_controls',
+      reason: parsed.data.maintenanceBanner.enabled
+        ? `Maintenance banner ON: ${parsed.data.maintenanceBanner.message.slice(0, 80)}`
+        : 'Updated AI feature flags & alert thresholds',
+      previous_state: previousState,
+      next_state: platformControls,
+    });
+
+    res.json({ ok: true, platformControls });
   });
 
   // ---------------------------------------------------------------------------

@@ -486,6 +486,22 @@ export function AppShell({ children, title }: AppShellProps) {
           </div>
         </header>
 
+        {/* Global Platform Maintenance Banner controlled from Admin Settings */}
+        {config?.maintenanceBanner?.enabled && config.maintenanceBanner.message && (
+          <div
+            className={cn(
+              'px-3.5 sm:px-5 lg:px-6 py-2 text-xs font-semibold flex items-center justify-center gap-2 text-center no-print border-b',
+              config.maintenanceBanner.severity === 'danger'
+                ? 'bg-red-600 text-white border-red-700'
+                : config.maintenanceBanner.severity === 'warning'
+                  ? 'bg-amber-400 text-[#073C32] border-amber-500'
+                  : 'bg-[#073C32] text-[#D8F69B] border-[#0D5245]'
+            )}
+          >
+            <span>{config.maintenanceBanner.message}</span>
+          </div>
+        )}
+
         {/* Honest mode banner when running Local Demo or preview without Supabase session */}
         {authMode !== 'supabase' && (
           <div className="bg-[#D1FAE5]/60 dark:bg-[#0D3D31] border-b border-[#A7F3D0] dark:border-[#1B5748] px-3.5 sm:px-5 lg:px-6 py-1.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-0.5 text-[11px] sm:text-xs leading-snug text-[#073C32] dark:text-[#D1FAE5] no-print">

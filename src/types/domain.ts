@@ -15,6 +15,22 @@ export interface PublicRuntimeConfig {
   supabasePublishableKey: string | null;
   geminiConfigured: boolean;
   geminiModel: string;
+  maintenanceBanner?: {
+    enabled: boolean;
+    message: string;
+    severity: 'info' | 'warning' | 'danger';
+  };
+  platformControls?: {
+    aiFeatures: {
+      voiceBilling: boolean;
+      invoiceScanner: boolean;
+      assistantChat: boolean;
+      shelfAudit: boolean;
+      cloudTts: boolean;
+    };
+    dailyAiSoftLimit: number;
+    errorRateAlertPct: number;
+  };
 }
 
 export interface UserProfile {

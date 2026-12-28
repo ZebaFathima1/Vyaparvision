@@ -24,6 +24,11 @@ import {
   Megaphone,
   Download,
   Server,
+  AlertTriangle,
+  SlidersHorizontal,
+  ChevronDown,
+  ChevronRight,
+  Trophy,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -39,6 +44,7 @@ import {
   Legend,
 } from 'recharts';
 import { AdminShell } from '../components/AdminShell';
+import { AdminStoreDrawer } from '../components/AdminStoreDrawer';
 import { BrandLogo } from '../components/BrandLogo';
 import { useAppStore } from '../store/useAppStore';
 import { computeBusinessMetrics } from '../lib/businessEngine';
@@ -58,6 +64,7 @@ interface AdminOverviewData {
     skus: number;
     salesCount: number;
     revenuePaise: number;
+    grossProfitPaise?: number;
     invValuePaise: number;
   }>;
   users: Array<{
@@ -75,8 +82,13 @@ interface AdminOverviewData {
     target_type: string;
     target_id: string;
     reason?: string;
+    previous_state?: Record<string, unknown> | null;
+    next_state?: Record<string, unknown> | null;
     created_at: string;
   }>;
+  languageSplit?: Array<{ name: string; value: number; count: number; color: string }>;
+  aiDailyTrend?: Array<{ day: string; scans: number; voiceBills: number; assistant: number; tts: number }>;
+  aiFeatureBreakdown?: Array<{ feature: string; success: number; error: number }>;
 }
 
 function useAdminOverview(isLiveAdmin: boolean, refreshKey = 0) {
@@ -292,9 +304,44 @@ function AdminAccessGuard({ title, children }: { title: string; children: React.
 
 export function AdminDashboardPage() {
   const { workspace, config, authMode, user } = useAppStore();
+  const navigate = useNavigate();
   const isLiveAdmin = authMode === 'supabase' && user?.role === 'platform_admin';
-  const overview = useAdminOverview(isLiveAdmin);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const overview = useAdminOverview(isLiveAdmin, refreshKey);
+  const [health, setHealth] = useState<AdminHealthData | null>(null);
+  const [drawerBizId, setDrawerBizId] = useState<string | null>(null);
+  const [drawerBizName, setDrawerBizName] = useState<string | undefined>(undefined);
   const metrics = computeBusinessMetrics(workspace, workspace.sales, workspace.expenses);
+
+  useEffect(() => {
+    if (!isLiveAdmin) {
+      setHealth(null);
+      return;
+    }
+    let active = true;
+    authedFetch('/api/admin/health')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (active && j) setHealth(j);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [isLiveAdmin, refreshKey]);
+
+  const errorRatePct =
+    health && health.requests24h > 0
+      ? Math.round((health.errors24h / health.requests24h) * 100)
+      : 0;
+  const alertThreshold = config?.platformControls?.errorRateAlertPct ?? 15;
+  const showHealthAlert =
+    (isLiveAdmin && health && (!health.supabaseOk || !health.geminiConfigured || errorRatePct >= alertThreshold)) ||
+    !config?.geminiConfigured;
+
+  const trendData = isLiveAdmin && overview?.aiDailyTrend?.length ? overview.aiDailyTrend : SAMPLE_PLATFORM_TREND.map((d) => ({ ...d, tts: 0 }));
+  const langData = isLiveAdmin && overview?.languageSplit?.length ? overview.languageSplit : SAMPLE_LANGUAGE_SPLIT;
+  const isRealData = Boolean(isLiveAdmin && overview);
 
   const kpis = [
     {
@@ -319,13 +366,42 @@ export function AdminDashboardPage() {
       tone: 'bg-emerald-50 text-emerald-700 dark:bg-emerald-950/50 dark:text-emerald-300',
     },
     {
-      label: 'AI Model Alias',
-      value: config?.geminiModel || 'gemini-helium',
-      sub: config?.geminiConfigured ? 'Live API key active' : 'Key not set yet',
+      label: 'AI Health (24h)',
+      value: isLiveAdmin && health ? `${health.requests24h} req` : config?.geminiModel || 'gemini-helium',
+      sub:
+        isLiveAdmin && health
+          ? `${errorRatePct}% error rate · ${health.dbLatencyMs}ms DB`
+          : config?.geminiConfigured
+            ? 'Live API key active'
+            : 'Key not set yet',
       icon: Cpu,
-      tone: 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
+      tone:
+        showHealthAlert
+          ? 'bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-300'
+          : 'bg-amber-50 text-amber-700 dark:bg-amber-950/50 dark:text-amber-300',
     },
   ];
+
+  const handleExportExecutivePdf = () => {
+    const stores = overview?.businesses || [];
+    exportTablePDF({
+      filename: 'vyaparvision-executive-report.pdf',
+      title: 'VyaparVision AI · Executive Platform Report',
+      businessName: 'Platform Administration',
+      summary: [
+        { label: 'Active Stores', value: String(overview?.totalBusinesses ?? 1) },
+        { label: 'Registered Users', value: String(overview?.totalUsers ?? 1) },
+        { label: 'Platform Revenue', value: formatPdfMoney(isLiveAdmin ? (overview?.totalRevenuePaise ?? 0) : metrics.revenuePaise) },
+        { label: '24h AI Requests', value: String(health?.requests24h ?? 0) },
+      ],
+      headers: ['Store', 'City', 'Status', 'SKUs', 'Bills', 'Revenue'],
+      rightAlignCols: [3, 4, 5],
+      rows:
+        stores.length > 0
+          ? stores.map((b) => [b.name, b.city, b.status.toUpperCase(), b.skus, b.salesCount, formatPdfMoney(b.revenuePaise)])
+          : [[workspace.business.name, workspace.business.city || 'Hyderabad', 'ACTIVE', workspace.products.length, workspace.sales.length, formatPdfMoney(metrics.revenuePaise)]],
+    });
+  };
 
   return (
     <AdminAccessGuard title="Platform Overview">
@@ -335,30 +411,55 @@ export function AdminDashboardPage() {
           <div className="space-y-1.5">
             <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#D8F69B]">
               <ShieldCheck className="h-4 w-4" />
-              <span>{isLiveAdmin ? 'Verified Supabase Platform Admin' : 'Admin UI Preview · Read-Only Sample Overview'}</span>
+              <span>{isLiveAdmin ? 'Verified Supabase Platform Admin · Live Telemetry' : 'Admin UI Preview · Read-Only Sample Overview'}</span>
             </div>
             <h2 className="font-display font-extrabold text-2xl lg:text-3xl tracking-tight">
-              VyaparVision AI Health &amp; Activity
+              VyaparVision AI Command Center
             </h2>
             <p className="text-xs sm:text-sm text-[#DCEBE6] max-w-2xl">
-              Live database tables include <code className="font-mono text-[#D8F69B]">profiles</code>, <code className="font-mono text-[#D8F69B]">businesses</code>, <code className="font-mono text-[#D8F69B]">sales</code>, and <code className="font-mono text-[#D8F69B]">ai_usage_logs</code> protected with Row Level Security.
+              Live multi-tenant monitoring across <code className="font-mono text-[#D8F69B]">profiles</code>, <code className="font-mono text-[#D8F69B]">businesses</code>, <code className="font-mono text-[#D8F69B]">sales</code>, <code className="font-mono text-[#D8F69B]">audit_logs</code> &amp; <code className="font-mono text-[#D8F69B]">ai_usage_logs</code>.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2.5 shrink-0">
-            <Link
-              to="/admin/ai-usage"
-              className="px-4 py-2.5 rounded-xl bg-[#D8F69B] text-[#052C25] text-xs font-extrabold hover:bg-[#c8ee7a] transition-colors"
-            >
-              Inspect AI Usage
+          <div className="flex flex-wrap gap-2 shrink-0">
+            <Link to="/admin/settings" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#D8F69B] text-[#052C25] text-xs font-extrabold hover:bg-[#c8ee7a]">
+              <Megaphone className="h-3.5 w-3.5" />
+              <span>Broadcast Notice</span>
             </Link>
-            <Link
-              to="/admin/settings"
-              className="px-4 py-2.5 rounded-xl bg-white/12 border border-white/15 text-white text-xs font-semibold hover:bg-white/20 transition-colors"
-            >
-              Check Setup Status
+            <Link to="/admin/ai-usage" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/12 border border-white/15 text-white text-xs font-semibold hover:bg-white/20">
+              <Cpu className="h-3.5 w-3.5" />
+              <span>AI Errors</span>
             </Link>
+            <Link to="/admin/activity" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/12 border border-white/15 text-white text-xs font-semibold hover:bg-white/20">
+              <Activity className="h-3.5 w-3.5" />
+              <span>Audit Logs</span>
+            </Link>
+            <button
+              type="button"
+              onClick={handleExportExecutivePdf}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/12 border border-white/15 text-white text-xs font-semibold hover:bg-white/20"
+            >
+              <FileDown className="h-3.5 w-3.5" />
+              <span>Executive PDF</span>
+            </button>
           </div>
         </section>
+
+        {/* Live Health Alert Strip */}
+        {showHealthAlert && (
+          <div className="rounded-2xl border border-amber-300 dark:border-amber-700 bg-amber-50 dark:bg-amber-950/35 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 text-xs sm:text-sm text-amber-900 dark:text-amber-200 font-semibold">
+              <AlertTriangle className="h-4.5 w-4.5 shrink-0" />
+              <span>
+                {!config?.geminiConfigured
+                  ? 'GEMINI_API_KEY is not configured on the server — AI features are using offline fallback.'
+                  : `Live AI error rate is ${errorRatePct}% (threshold: ${alertThreshold}%) across ${health?.requests24h ?? 0} requests in 24h.`}
+              </span>
+            </div>
+            <Link to="/admin/ai-usage" className="text-xs font-bold text-amber-900 dark:text-amber-200 underline whitespace-nowrap">
+              Inspect telemetry
+            </Link>
+          </div>
+        )}
 
         {/* KPI Grid */}
         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
@@ -388,8 +489,10 @@ export function AdminDashboardPage() {
           <div className="lg:col-span-8 p-5 rounded-2xl vv-card space-y-4">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <h3 className="font-display font-bold text-base">AI Feature Usage (Sample Preview)</h3>
-                <p className="text-xs text-[#64748B]">Invoice scans, voice billing drafts &amp; assistant queries</p>
+                <h3 className="font-display font-bold text-base">
+                  AI Feature Usage {isRealData ? '(Live · Last 7 Days)' : '(Sample Preview)'}
+                </h3>
+                <p className="text-xs text-[#64748B]">Voice bills, invoice scans, assistant chats &amp; Hindi/Telugu TTS</p>
               </div>
               <Link to="/admin/analytics" className="text-xs font-semibold text-[#059669] hover:underline">
                 Full analytics
@@ -397,14 +500,16 @@ export function AdminDashboardPage() {
             </div>
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={SAMPLE_PLATFORM_TREND}>
+                <BarChart data={trendData}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" opacity={0.45} />
                   <XAxis dataKey="day" tick={{ fontSize: 12, fill: '#64748B' }} />
-                  <YAxis tick={{ fontSize: 12, fill: '#64748B' }} />
+                  <YAxis tick={{ fontSize: 12, fill: '#64748B' }} allowDecimals={false} />
                   <Tooltip contentStyle={{ borderRadius: 10, borderColor: '#E5E7EB', fontSize: 12 }} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
                   <Bar dataKey="voiceBills" name="Voice Bills" fill="#073C32" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   <Bar dataKey="scans" name="Invoice Scans" fill="#10B981" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="assistant" name="AI Assistant" fill="#6366F1" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="assistant" name="Assistant" fill="#6366F1" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="tts" name="AI Voice (TTS)" fill="#F59E0B" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -412,13 +517,15 @@ export function AdminDashboardPage() {
 
           <div className="lg:col-span-4 p-5 rounded-2xl vv-card flex flex-col justify-between">
             <div>
-              <h3 className="font-display font-bold text-base">Language Split (Sample)</h3>
+              <h3 className="font-display font-bold text-base">
+                Language Split {isRealData ? '(Live)' : '(Sample)'}
+              </h3>
               <p className="text-xs text-[#64748B] mb-3">English, Telugu &amp; Hindi adoption</p>
               <div className="h-44 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <PieChart>
-                    <Pie data={SAMPLE_LANGUAGE_SPLIT} dataKey="value" nameKey="name" innerRadius={42} outerRadius={70} paddingAngle={3} isAnimationActive={false}>
-                      {SAMPLE_LANGUAGE_SPLIT.map((entry) => (
+                    <Pie data={langData} dataKey="value" nameKey="name" innerRadius={42} outerRadius={70} paddingAngle={3} isAnimationActive={false}>
+                      {langData.map((entry) => (
                         <Cell key={entry.name} fill={entry.color} />
                       ))}
                     </Pie>
@@ -428,7 +535,7 @@ export function AdminDashboardPage() {
               </div>
             </div>
             <div className="space-y-1.5 mt-2">
-              {SAMPLE_LANGUAGE_SPLIT.map((l) => (
+              {langData.map((l) => (
                 <div key={l.name} className="flex items-center justify-between text-xs">
                   <span className="flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-sm shrink-0" style={{ backgroundColor: l.color }} />
@@ -440,6 +547,66 @@ export function AdminDashboardPage() {
             </div>
           </div>
         </div>
+
+        {/* Top Stores Leaderboard (click to open drill-down drawer!) */}
+        {isRealData && overview && overview.businesses.length > 0 && (
+          <div className="p-5 rounded-2xl vv-card space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Trophy className="h-4 w-4 text-[#F59E0B]" />
+                <h3 className="font-display font-bold text-base text-[#073C32] dark:text-white">Top Stores Leaderboard</h3>
+              </div>
+              <Link to="/admin/businesses" className="text-xs font-semibold text-[#059669] hover:underline">
+                View all stores
+              </Link>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="text-[#64748B] border-b border-[#E4E9E4] dark:border-[#243D35]">
+                  <tr>
+                    <th className="py-2 pr-3 font-semibold">#</th>
+                    <th className="py-2 pr-3 font-semibold">Store</th>
+                    <th className="py-2 pr-3 font-semibold">City</th>
+                    <th className="py-2 pr-3 font-semibold text-right">SKUs</th>
+                    <th className="py-2 pr-3 font-semibold text-right">Bills</th>
+                    <th className="py-2 pr-3 font-semibold text-right">Revenue</th>
+                    <th className="py-2 font-semibold text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E4E9E4] dark:divide-[#243D35]">
+                  {overview.businesses.slice(0, 6).map((b, i) => (
+                    <tr key={b.id} className="hover:bg-[#F6F7F2]/70 dark:hover:bg-white/5">
+                      <td className="py-2.5 pr-3 font-mono font-bold text-[#64748B]">{i + 1}</td>
+                      <td className="py-2.5 pr-3 font-bold text-[#073C32] dark:text-white">
+                        {b.name}
+                        {b.status === 'suspended' && (
+                          <span className="ml-2 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px]">Suspended</span>
+                        )}
+                      </td>
+                      <td className="py-2.5 pr-3 text-[#64748B]">{b.city}</td>
+                      <td className="py-2.5 pr-3 text-right font-mono">{b.skus}</td>
+                      <td className="py-2.5 pr-3 text-right font-mono">{b.salesCount}</td>
+                      <td className="py-2.5 pr-3 text-right font-mono font-bold text-[#059669]">{formatINRFromPaise(b.revenuePaise)}</td>
+                      <td className="py-2.5 text-right">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setDrawerBizId(b.id);
+                            setDrawerBizName(b.name);
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#073C32]/10 dark:bg-white/10 text-[#073C32] dark:text-[#D8F69B] font-semibold hover:bg-[#059669] hover:text-white transition-colors"
+                        >
+                          <Eye className="h-3 w-3" />
+                          <span>Inspect</span>
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
 
         {/* Security & Config quick matrix */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -456,7 +623,7 @@ export function AdminDashboardPage() {
               {config?.supabaseConfigured ? 'Connected' : 'Pending secrets'}
             </p>
             <p className="text-xs text-[#64748B]">
-              24-table migration with Row Level Security ready in <code className="font-mono">supabase/migrations/</code>.
+              {health ? `Verified live ping: ${health.dbLatencyMs}ms` : 'Row Level Security active across all tenant tables.'}
             </p>
           </div>
           <div className="p-5 rounded-2xl vv-card space-y-2">
@@ -487,6 +654,18 @@ export function AdminDashboardPage() {
           </div>
         </div>
       </div>
+
+      <AdminStoreDrawer
+        businessId={drawerBizId}
+        businessNameHint={drawerBizName}
+        isLiveAdmin={isLiveAdmin}
+        onClose={() => setDrawerBizId(null)}
+        onStatusChanged={() => setRefreshKey((k) => k + 1)}
+        onMessageStore={(bizId) => {
+          setDrawerBizId(null);
+          navigate(`/admin/settings?target=${bizId}`);
+        }}
+      />
     </AdminAccessGuard>
   );
 }
@@ -701,8 +880,14 @@ export function AdminUsersPage() {
 
 export function AdminBusinessesPage() {
   const { workspace, authMode, user } = useAppStore();
+  const navigate = useNavigate();
   const isLiveAdmin = authMode === 'supabase' && user?.role === 'platform_admin';
-  const overview = useAdminOverview(isLiveAdmin);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const overview = useAdminOverview(isLiveAdmin, refreshKey);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'active' | 'suspended'>('all');
+  const [selectedBiz, setSelectedBiz] = useState<{ id: string; name: string } | null>(null);
+
   const invValue = workspace.products
     .filter((p) => !p.isArchived)
     .reduce((sum, p) => sum + p.currentStock * p.purchaseCostPaise, 0);
@@ -710,33 +895,70 @@ export function AdminBusinessesPage() {
   const stores =
     isLiveAdmin && overview
       ? overview.businesses.map((b) => ({
+          id: b.id,
           name: b.name,
           city: b.city,
           skus: b.skus,
           sales: b.salesCount,
+          revenuePaise: b.revenuePaise,
           invValue: b.invValuePaise,
+          status: b.status || 'active',
           mode: 'Supabase Cloud',
           isCurrent: b.id === workspace.business.id,
         }))
       : [
           {
+            id: workspace.business.id,
             name: workspace.business.name,
             city: workspace.business.city || 'Hyderabad',
             skus: workspace.products.filter((p) => !p.isArchived).length,
             sales: workspace.sales.length,
+            revenuePaise: 0,
             invValue,
+            status: 'active',
             mode: authMode === 'supabase' ? 'Supabase Cloud' : 'Local Demo Workspace',
             isCurrent: true,
           },
-          { name: 'Sri Lakshmi General (Sample)', city: 'Secunderabad', skus: 42, sales: 118, invValue: 4820000, mode: 'Sample Preview', isCurrent: false },
-          { name: 'Verma Daily Mart (Sample)', city: 'Hyderabad', skus: 68, sales: 204, invValue: 9150000, mode: 'Sample Preview', isCurrent: false },
+          { id: 'sample-1', name: 'Sri Lakshmi General (Sample)', city: 'Secunderabad', skus: 42, sales: 118, revenuePaise: 6200000, invValue: 4820000, status: 'active', mode: 'Sample Preview', isCurrent: false },
+          { id: 'sample-2', name: 'Verma Daily Mart (Sample)', city: 'Hyderabad', skus: 68, sales: 204, revenuePaise: 12450000, invValue: 9150000, status: 'active', mode: 'Sample Preview', isCurrent: false },
         ];
+
+  const filtered = stores.filter((s) => {
+    if (statusFilter !== 'all' && s.status !== statusFilter) return false;
+    if (!search.trim()) return true;
+    return `${s.name} ${s.city}`.toLowerCase().includes(search.toLowerCase());
+  });
 
   return (
     <AdminAccessGuard title="Business Management">
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 no-print">
-          <p className="text-xs text-[#64748B]">Registered &amp; preview stores isolated via Row Level Security</p>
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
+            <div className="relative flex-1 max-w-xs">
+              <Search className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="search"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Search stores or cities..."
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+              />
+            </div>
+            <div className="inline-flex rounded-lg bg-white dark:bg-[#13241F] border border-[#E4E9E4] dark:border-[#243D35] p-0.5 text-[11px] font-semibold">
+              {(['all', 'active', 'suspended'] as const).map((st) => (
+                <button
+                  key={st}
+                  type="button"
+                  onClick={() => setStatusFilter(st)}
+                  className={`px-2.5 py-1 rounded-md capitalize ${
+                    statusFilter === st ? 'bg-[#073C32] text-[#D8F69B]' : 'text-[#64748B]'
+                  }`}
+                >
+                  {st}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -745,10 +967,10 @@ export function AdminBusinessesPage() {
                   filename: 'vyaparvision-admin-businesses.pdf',
                   title: 'Platform Stores Directory (Admin)',
                   businessName: 'VyaparVision AI Platform Admin',
-                  summary: [{ label: 'Total Stores', value: String(stores.length) }],
-                  headers: ['Store Name', 'City', 'SKUs', 'Bills', 'Stock Value', 'Mode'],
-                  rightAlignCols: [2, 3, 4],
-                  rows: stores.map((s) => [s.name, s.city, s.skus, s.sales, formatPdfMoney(s.invValue), s.mode]),
+                  summary: [{ label: 'Total Stores', value: String(filtered.length) }],
+                  headers: ['Store Name', 'City', 'Status', 'SKUs', 'Bills', 'Stock Value'],
+                  rightAlignCols: [3, 4, 5],
+                  rows: filtered.map((s) => [s.name, s.city, s.status.toUpperCase(), s.skus, s.sales, formatPdfMoney(s.invValue)]),
                 })
               }
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
@@ -767,8 +989,13 @@ export function AdminBusinessesPage() {
           </div>
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {stores.map((s) => (
-          <div key={s.name} className="p-5 rounded-2xl vv-card vv-card-hover space-y-4">
+        {filtered.map((s) => (
+          <button
+            type="button"
+            key={s.id}
+            onClick={() => setSelectedBiz({ id: s.id, name: s.name })}
+            className="text-left p-5 rounded-2xl vv-card vv-card-hover space-y-4 hover:border-[#059669] transition-colors"
+          >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
                 <div className="h-10 w-10 rounded-xl bg-[#073C32] text-[#D8F69B] flex items-center justify-center shrink-0">
@@ -779,11 +1006,15 @@ export function AdminBusinessesPage() {
                   <p className="text-xs text-[#64748B]">{s.city}</p>
                 </div>
               </div>
-              {s.isCurrent && (
+              {s.status === 'suspended' ? (
+                <span className="px-2 py-0.5 rounded-md bg-red-100 text-red-700 text-[10.5px] font-bold shrink-0">
+                  Suspended
+                </span>
+              ) : s.isCurrent ? (
                 <span className="px-2 py-0.5 rounded-md bg-[#D1FAE5] text-[#073C32] text-[10.5px] font-bold shrink-0">
                   Your store
                 </span>
-              )}
+              ) : null}
             </div>
             <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#E4E9E4] dark:border-[#243D35] text-center">
               <div>
@@ -799,27 +1030,78 @@ export function AdminBusinessesPage() {
                 <p className="font-mono font-bold text-xs tabular-nums">{formatINRFromPaise(s.invValue)}</p>
               </div>
             </div>
-            <p className="text-[11px] font-medium text-[#059669]">{s.mode}</p>
-          </div>
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-medium text-[#059669]">{s.mode}</span>
+              <span className="font-bold text-[#073C32] dark:text-[#D8F69B] inline-flex items-center gap-1">
+                <span>Inspect</span>
+                <ArrowRight className="h-3 w-3" />
+              </span>
+            </div>
+          </button>
         ))}
         </div>
       </div>
+
+      <AdminStoreDrawer
+        businessId={selectedBiz?.id || null}
+        businessNameHint={selectedBiz?.name}
+        isLiveAdmin={isLiveAdmin}
+        onClose={() => setSelectedBiz(null)}
+        onStatusChanged={() => setRefreshKey((k) => k + 1)}
+        onMessageStore={(bizId) => {
+          setSelectedBiz(null);
+          navigate(`/admin/settings?target=${bizId}`);
+        }}
+      />
     </AdminAccessGuard>
   );
 }
 
 export function AdminAnalyticsPage() {
+  const { authMode, user } = useAppStore();
+  const isLiveAdmin = authMode === 'supabase' && user?.role === 'platform_admin';
+  const overview = useAdminOverview(isLiveAdmin);
+  const isLive = Boolean(isLiveAdmin && overview);
+
+  const trend = isLive && overview?.aiDailyTrend?.length ? overview.aiDailyTrend : SAMPLE_PLATFORM_TREND.map((d) => ({ ...d, tts: 0 }));
+  const totalVoice = trend.reduce((a, d) => a + d.voiceBills, 0);
+  const totalScans = trend.reduce((a, d) => a + d.scans, 0);
+  const totalTts = trend.reduce((a, d) => a + d.tts, 0);
+  const totalAll = Math.max(1, totalVoice + totalScans + totalTts + trend.reduce((a, d) => a + d.assistant, 0));
+  const voiceSharePct = Math.round((totalVoice / totalAll) * 100);
+
+  const langSplit = isLive && overview?.languageSplit?.length ? overview.languageSplit : SAMPLE_LANGUAGE_SPLIT;
+  const nonEnPct = langSplit
+    .filter((l) => !l.name.startsWith('English'))
+    .reduce((a, l) => a + l.value, 0);
+
+  const storeRevenueBars = isLive && overview?.businesses?.length
+    ? overview.businesses.slice(0, 8).map((b) => ({
+        name: b.name.length > 14 ? `${b.name.slice(0, 14)}…` : b.name,
+        revenue: Math.round(b.revenuePaise / 100),
+      }))
+    : [];
+
   return (
     <AdminAccessGuard title="Platform Analytics">
       <div className="space-y-5">
+        <div className="flex items-center justify-between">
+          <p className="text-xs text-[#64748B]">
+            {isLive ? 'Live 7-day telemetry from Supabase sales, profiles & ai_usage_logs' : 'Preview sample analytics — sign in as live admin for real platform totals'}
+          </p>
+          <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${isLive ? 'bg-[#D1FAE5] text-[#073C32]' : 'bg-amber-100 text-amber-800'}`}>
+            {isLive ? 'Live Data' : 'Sample Preview'}
+          </span>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="p-5 rounded-2xl vv-card flex items-center gap-4">
             <div className="h-11 w-11 rounded-xl bg-[#D1FAE5] text-[#073C32] flex items-center justify-center shrink-0">
               <Mic className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs text-[#64748B]">Voice Billing Share</p>
-              <p className="font-display font-extrabold text-xl tabular-nums">61% <span className="text-xs font-medium text-[#64748B]">(sample)</span></p>
+              <p className="text-xs text-[#64748B]">Voice Billing Share (7d)</p>
+              <p className="font-display font-extrabold text-xl tabular-nums">{isLive ? `${voiceSharePct}%` : '61%'}</p>
             </div>
           </div>
           <div className="p-5 rounded-2xl vv-card flex items-center gap-4">
@@ -827,8 +1109,8 @@ export function AdminAnalyticsPage() {
               <ScanLine className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs text-[#64748B]">Invoice Scan Adoption</p>
-              <p className="font-display font-extrabold text-xl tabular-nums">149 <span className="text-xs font-medium text-[#64748B]">bills/wk</span></p>
+              <p className="text-xs text-[#64748B]">Invoice Scans (7d)</p>
+              <p className="font-display font-extrabold text-xl tabular-nums">{isLive ? totalScans : 149}</p>
             </div>
           </div>
           <div className="p-5 rounded-2xl vv-card flex items-center gap-4">
@@ -836,26 +1118,51 @@ export function AdminAnalyticsPage() {
               <Globe className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-xs text-[#64748B]">Multilingual Queries</p>
-              <p className="font-display font-extrabold text-xl tabular-nums">54% <span className="text-xs font-medium text-[#64748B]">TE / HI</span></p>
+              <p className="text-xs text-[#64748B]">Telugu / Hindi Adoption</p>
+              <p className="font-display font-extrabold text-xl tabular-nums">{nonEnPct}% <span className="text-xs font-medium text-[#64748B]">TE / HI</span></p>
             </div>
           </div>
         </div>
 
-        <div className="p-6 rounded-2xl vv-card space-y-4">
-          <h3 className="font-display font-bold text-base">Weekly Multimodal Usage Trend (Sample Preview)</h3>
-          <div className="h-72 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={SAMPLE_PLATFORM_TREND}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" opacity={0.45} />
-                <XAxis dataKey="day" tick={{ fontSize: 12, fill: '#64748B' }} />
-                <YAxis tick={{ fontSize: 12, fill: '#64748B' }} />
-                <Tooltip contentStyle={{ borderRadius: 10, borderColor: '#E5E7EB', fontSize: 12 }} />
-                <Bar dataKey="voiceBills" name="Voice Sales" fill="#073C32" radius={[5, 5, 0, 0]} isAnimationActive={false} />
-                <Bar dataKey="scans" name="Invoice Scans" fill="#10B981" radius={[5, 5, 0, 0]} isAnimationActive={false} />
-                <Bar dataKey="assistant" name="Assistant Chats" fill="#6366F1" radius={[5, 5, 0, 0]} isAnimationActive={false} />
-              </BarChart>
-            </ResponsiveContainer>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <div className="lg:col-span-7 p-6 rounded-2xl vv-card space-y-4">
+            <h3 className="font-display font-bold text-base">
+              Weekly Multimodal AI Trend {isLive ? '(Live)' : '(Sample Preview)'}
+            </h3>
+            <div className="h-72 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={trend}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" opacity={0.45} />
+                  <XAxis dataKey="day" tick={{ fontSize: 12, fill: '#64748B' }} />
+                  <YAxis tick={{ fontSize: 12, fill: '#64748B' }} allowDecimals={false} />
+                  <Tooltip contentStyle={{ borderRadius: 10, borderColor: '#E5E7EB', fontSize: 12 }} />
+                  <Legend wrapperStyle={{ fontSize: 11 }} />
+                  <Bar dataKey="voiceBills" name="Voice Sales" fill="#073C32" radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="scans" name="Invoice Scans" fill="#10B981" radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="assistant" name="Assistant" fill="#6366F1" radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="tts" name="AI Voice (TTS)" fill="#F59E0B" radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 p-6 rounded-2xl vv-card space-y-4">
+            <h3 className="font-display font-bold text-base">Top Stores by Revenue (₹)</h3>
+            {storeRevenueBars.length === 0 ? (
+              <p className="py-16 text-center text-xs text-[#64748B]">Sign in as live admin to compare store revenue.</p>
+            ) : (
+              <div className="h-72 w-full">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={storeRevenueBars} layout="vertical" margin={{ left: 12 }}>
+                    <CartesianGrid strokeDasharray="3 3" stroke="#E5E7EB" opacity={0.45} />
+                    <XAxis type="number" tick={{ fontSize: 11, fill: '#64748B' }} />
+                    <YAxis type="category" dataKey="name" width={100} tick={{ fontSize: 11, fill: '#64748B' }} />
+                    <Tooltip formatter={(val) => `₹${Number(val ?? 0).toLocaleString('en-IN')}`} />
+                    <Bar dataKey="revenue" name="Revenue" fill="#059669" radius={[0, 5, 5, 0]} isAnimationActive={false} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -1184,36 +1491,65 @@ export function AdminAIUsagePage() {
 }
 
 export function AdminActivityPage() {
-  const { authMode, user } = useAppStore();
+  const { authMode, user, pushToast } = useAppStore();
   const isLiveAdmin = authMode === 'supabase' && user?.role === 'platform_admin';
   const overview = useAdminOverview(isLiveAdmin);
   const [search, setSearch] = useState('');
+  const [severityFilter, setSeverityFilter] = useState<'all' | 'ok' | 'warn' | 'info'>('all');
+  const [actionFilter, setActionFilter] = useState('all');
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const logs = isLiveAdmin && overview
     ? overview.auditLogs.map((l) => ({
         id: l.id,
         action: l.action,
-        actor: `${l.target_type} · ${l.target_id.slice(0, 12)}`,
+        actor: `${l.target_type} · ${l.target_id.slice(0, 14)}`,
         detail: l.reason || 'Recorded in Supabase audit_logs',
         time: `${formatISTDate(l.created_at)} ${formatISTTime(l.created_at)}`,
-        severity: l.action.includes('suspend') ? 'warn' : l.action.includes('broadcast') ? 'info' : 'ok',
+        severity: (l.action.includes('suspend') ? 'warn' : l.action.includes('broadcast') || l.action.includes('controls') ? 'info' : 'ok') as 'ok' | 'warn' | 'info',
+        previousState: l.previous_state || null,
+        nextState: l.next_state || null,
       }))
-    : SAMPLE_AUDIT_LOGS;
+    : SAMPLE_AUDIT_LOGS.map((l) => ({ ...l, previousState: null as Record<string, unknown> | null, nextState: null as Record<string, unknown> | null }));
 
-  const filtered = logs.filter((l) =>
-    !search.trim()
-      ? true
-      : `${l.action} ${l.actor} ${l.detail}`.toLowerCase().includes(search.toLowerCase())
-  );
+  const actionTypes = Array.from(new Set(logs.map((l) => l.action))).sort();
+
+  const filtered = logs.filter((l) => {
+    if (severityFilter !== 'all' && l.severity !== severityFilter) return false;
+    if (actionFilter !== 'all' && l.action !== actionFilter) return false;
+    if (!search.trim()) return true;
+    return `${l.action} ${l.actor} ${l.detail}`.toLowerCase().includes(search.toLowerCase());
+  });
+
+  const downloadFile = (content: string, mime: string, filename: string) => {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleExportCsv = () => {
+    const header = 'time,action,target,detail,severity';
+    const rows = filtered.map((l) =>
+      [l.time, l.action, l.actor, l.detail, l.severity].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(',')
+    );
+    downloadFile([header, ...rows].join('\n'), 'text/csv;charset=utf-8;', 'vyaparvision-audit-logs.csv');
+    pushToast({ variant: 'success', title: 'Audit CSV exported', description: `${filtered.length} event(s) downloaded.` });
+  };
+
+  const handleExportJson = () => {
+    downloadFile(JSON.stringify(filtered, null, 2), 'application/json', 'vyaparvision-audit-logs.json');
+    pushToast({ variant: 'success', title: 'Audit JSON exported', description: `${filtered.length} event(s) downloaded.` });
+  };
 
   return (
     <AdminAccessGuard title="Activity & Audit Logs">
       <div className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2 no-print">
-          <div className="flex flex-wrap items-center gap-3 flex-1 min-w-[200px]">
-            <p className="text-xs text-[#64748B]">
-              {isLiveAdmin ? 'Live Supabase audit trail' : 'Sample preview audit trail'}
-            </p>
+          <div className="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
             <div className="relative flex-1 max-w-xs">
               <Search className="h-3.5 w-3.5 text-[#64748B] absolute left-3 top-1/2 -translate-y-1/2" />
               <input
@@ -1224,8 +1560,44 @@ export function AdminActivityPage() {
                 className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
               />
             </div>
+            <select
+              value={actionFilter}
+              onChange={(e) => setActionFilter(e.target.value)}
+              className="px-2.5 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+            >
+              <option value="all">All actions</option>
+              {actionTypes.map((a) => (
+                <option key={a} value={a}>{a}</option>
+              ))}
+            </select>
+            <select
+              value={severityFilter}
+              onChange={(e) => setSeverityFilter(e.target.value as 'all' | 'ok' | 'warn' | 'info')}
+              className="px-2.5 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+            >
+              <option value="all">All levels</option>
+              <option value="ok">OK</option>
+              <option value="info">Info</option>
+              <option value="warn">Warning</option>
+            </select>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExportCsv}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+            >
+              <Download className="h-3.5 w-3.5 text-[#059669]" />
+              <span>CSV</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleExportJson}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+            >
+              <Download className="h-3.5 w-3.5 text-[#6366F1]" />
+              <span>JSON</span>
+            </button>
             <button
               type="button"
               onClick={() =>
@@ -1241,46 +1613,66 @@ export function AdminActivityPage() {
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
             >
               <FileDown className="h-3.5 w-3.5 text-[#059669]" />
-              <span>Export PDF</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
-            >
-              <Printer className="h-3.5 w-3.5 text-[#059669]" />
-              <span>Print</span>
+              <span>PDF</span>
             </button>
           </div>
         </div>
         <div className="rounded-2xl vv-card divide-y divide-[#E4E9E4] dark:divide-[#243D35]">
           {filtered.length === 0 ? (
-            <p className="p-8 text-center text-xs text-[#64748B]">No audit log entries found yet.</p>
+            <p className="p-8 text-center text-xs text-[#64748B]">No audit log entries match your filters.</p>
           ) : (
-            filtered.map((l) => (
-              <div key={l.id} className="p-4 flex flex-wrap items-start justify-between gap-3 text-sm">
-                <div className="flex items-start gap-3">
-                  <span
-                    className={`mt-0.5 h-8 w-8 rounded-xl flex items-center justify-center shrink-0 ${
-                      l.severity === 'ok'
-                        ? 'bg-[#D1FAE5] text-[#073C32]'
-                        : l.severity === 'warn'
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-indigo-100 text-indigo-800'
-                    }`}
-                  >
-                    <Activity className="h-4 w-4" />
-                  </span>
-                  <div>
-                    <p className="font-semibold text-[#073C32] dark:text-white">
-                      {l.action} <span className="text-xs font-normal text-[#64748B]">· {l.actor}</span>
-                    </p>
-                    <p className="text-xs text-[#64748B] mt-0.5">{l.detail}</p>
+            filtered.map((l) => {
+              const hasDiff = Boolean(l.previousState || l.nextState);
+              const isOpen = expandedId === l.id;
+              return (
+                <div key={l.id} className="p-4 space-y-2 text-sm">
+                  <div className="flex flex-wrap items-start justify-between gap-3">
+                    <div className="flex items-start gap-3">
+                      <span
+                        className={`mt-0.5 h-8 w-8 rounded-xl flex items-center justify-center shrink-0 ${
+                          l.severity === 'ok'
+                            ? 'bg-[#D1FAE5] text-[#073C32]'
+                            : l.severity === 'warn'
+                              ? 'bg-amber-100 text-amber-800'
+                              : 'bg-indigo-100 text-indigo-800'
+                        }`}
+                      >
+                        <Activity className="h-4 w-4" />
+                      </span>
+                      <div>
+                        <p className="font-semibold text-[#073C32] dark:text-white">
+                          {l.action} <span className="text-xs font-normal text-[#64748B]">· {l.actor}</span>
+                        </p>
+                        <p className="text-xs text-[#64748B] mt-0.5">{l.detail}</p>
+                        {hasDiff && (
+                          <button
+                            type="button"
+                            onClick={() => setExpandedId(isOpen ? null : l.id)}
+                            className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#059669] hover:underline"
+                          >
+                            {isOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+                            <span>{isOpen ? 'Hide state diff' : 'View before / after diff'}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <span className="font-mono text-xs text-[#64748B] whitespace-nowrap">{l.time}</span>
                   </div>
+                  {isOpen && hasDiff && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pl-11">
+                      <div className="rounded-xl bg-red-50/70 dark:bg-red-950/30 border border-red-200 dark:border-red-900 p-2.5">
+                        <p className="text-[10px] font-bold uppercase text-red-700 mb-1">Before</p>
+                        <pre className="text-[11px] font-mono overflow-x-auto whitespace-pre-wrap">{JSON.stringify(l.previousState || {}, null, 2)}</pre>
+                      </div>
+                      <div className="rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-900 p-2.5">
+                        <p className="text-[10px] font-bold uppercase text-emerald-700 mb-1">After</p>
+                        <pre className="text-[11px] font-mono overflow-x-auto whitespace-pre-wrap">{JSON.stringify(l.nextState || {}, null, 2)}</pre>
+                      </div>
+                    </div>
+                  )}
                 </div>
-                <span className="font-mono text-xs text-[#64748B] whitespace-nowrap">{l.time}</span>
-              </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
@@ -1291,12 +1683,94 @@ export function AdminActivityPage() {
 export function AdminSettingsPage() {
   const { config, authMode, user, pushToast } = useAppStore();
   const isLiveAdmin = authMode === 'supabase' && user?.role === 'platform_admin';
-  const overview = useAdminOverview(isLiveAdmin);
+  const [refreshKey, setRefreshKey] = useState(0);
+  const overview = useAdminOverview(isLiveAdmin, refreshKey);
+
+  // Pre-fill target store when navigating from Store Drill-Down Drawer (?target=<id>)
+  const initialTarget = typeof window !== 'undefined' ? new URLSearchParams(window.location.search).get('target') || 'all' : 'all';
   const [bTitle, setBTitle] = useState('');
   const [bMessage, setBMessage] = useState('');
   const [bSeverity, setBSeverity] = useState<'info' | 'warning' | 'success' | 'danger'>('info');
-  const [bTarget, setBTarget] = useState<string>('all');
+  const [bTarget, setBTarget] = useState<string>(initialTarget);
   const [sending, setSending] = useState(false);
+
+  // Platform Controls (Maintenance Banner + AI Feature Switches + Alert Thresholds)
+  const [bannerEnabled, setBannerEnabled] = useState(Boolean(config?.maintenanceBanner?.enabled));
+  const [bannerMsg, setBannerMsg] = useState(config?.maintenanceBanner?.message || '');
+  const [bannerSeverity, setBannerSeverity] = useState<'info' | 'warning' | 'danger'>(config?.maintenanceBanner?.severity || 'info');
+  const [aiFeatures, setAiFeatures] = useState({
+    voiceBilling: config?.platformControls?.aiFeatures?.voiceBilling ?? true,
+    invoiceScanner: config?.platformControls?.aiFeatures?.invoiceScanner ?? true,
+    assistantChat: config?.platformControls?.aiFeatures?.assistantChat ?? true,
+    shelfAudit: config?.platformControls?.aiFeatures?.shelfAudit ?? true,
+    cloudTts: config?.platformControls?.aiFeatures?.cloudTts ?? true,
+  });
+  const [dailyAiSoftLimit, setDailyAiSoftLimit] = useState(config?.platformControls?.dailyAiSoftLimit ?? 500);
+  const [errorRateAlertPct, setErrorRateAlertPct] = useState(config?.platformControls?.errorRateAlertPct ?? 15);
+  const [savingControls, setSavingControls] = useState(false);
+
+  useEffect(() => {
+    if (config?.maintenanceBanner) {
+      setBannerEnabled(config.maintenanceBanner.enabled);
+      setBannerMsg(config.maintenanceBanner.message);
+      setBannerSeverity(config.maintenanceBanner.severity);
+    }
+    if (config?.platformControls) {
+      setAiFeatures(config.platformControls.aiFeatures);
+      setDailyAiSoftLimit(config.platformControls.dailyAiSoftLimit);
+      setErrorRateAlertPct(config.platformControls.errorRateAlertPct);
+    }
+  }, [config]);
+
+  const handleSaveControls = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setSavingControls(true);
+    try {
+      const res = await authedFetch('/api/admin/platform-controls', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          maintenanceBanner: {
+            enabled: bannerEnabled,
+            message: bannerMsg.trim(),
+            severity: bannerSeverity,
+          },
+          aiFeatures,
+          dailyAiSoftLimit: Number(dailyAiSoftLimit) || 500,
+          errorRateAlertPct: Number(errorRateAlertPct) || 15,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        pushToast({ variant: 'error', title: 'Save failed', description: data.error });
+        return;
+      }
+      setRefreshKey((k) => k + 1);
+      // Update global config cache in store so AppShell banner reflects immediately
+      useAppStore.setState((s) => ({
+        config: s.config
+          ? {
+              ...s.config,
+              maintenanceBanner: {
+                enabled: bannerEnabled,
+                message: bannerMsg.trim(),
+                severity: bannerSeverity,
+              },
+              platformControls: data.platformControls,
+            }
+          : s.config,
+      }));
+      pushToast({
+        variant: 'success',
+        title: 'Platform controls saved',
+        description: bannerEnabled ? 'Maintenance banner is now live for all shops.' : 'AI feature switches & thresholds updated.',
+      });
+    } catch {
+      pushToast({ variant: 'error', title: 'Network error saving platform controls' });
+    } finally {
+      setSavingControls(false);
+    }
+  };
 
   const sendBroadcast = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -1320,6 +1794,7 @@ export function AdminSettingsPage() {
       }
       setBTitle('');
       setBMessage('');
+      setRefreshKey((k) => k + 1);
       pushToast({
         variant: 'success',
         title: 'Announcement sent',
@@ -1332,16 +1807,124 @@ export function AdminSettingsPage() {
     }
   };
 
+  const sentAnnouncements = (overview?.auditLogs || []).filter((l) => l.action === 'admin_broadcast').slice(0, 6);
+
   const checks = [
     { label: 'SUPABASE_URL', ok: Boolean(config?.supabaseConfigured), desc: 'PostgreSQL + Auth + Storage endpoint' },
     { label: 'SUPABASE_PUBLISHABLE_KEY', ok: Boolean(config?.supabaseConfigured), desc: 'Browser-safe anon/publishable key' },
-    { label: 'GEMINI_API_KEY', ok: Boolean(config?.geminiConfigured), desc: 'Server-only key for voice, scanner & assistant' },
+    { label: 'GEMINI_API_KEY', ok: Boolean(config?.geminiConfigured), desc: 'Server-only key for voice, scanner, assistant & TTS' },
     { label: 'Default Timezone', ok: true, desc: 'Asia/Kolkata (IST) with integer-paise arithmetic' },
   ];
 
+  const aiToggleLabels: Array<{ key: keyof typeof aiFeatures; label: string; desc: string }> = [
+    { key: 'voiceBilling', label: 'Smart Counter Voice Billing', desc: 'Multilingual voice & text draft billing' },
+    { key: 'invoiceScanner', label: 'AI Invoice Scanner', desc: 'PDF/Photo wholesaler bill extraction' },
+    { key: 'assistantChat', label: 'Vyapar Assistant Chat', desc: 'Live store Q&A with grounded offline fallback' },
+    { key: 'shelfAudit', label: 'Photo-to-Shelf Audit', desc: 'Camera shelf counting & variance detection' },
+    { key: 'cloudTts', label: 'Hindi / Telugu AI Voice (TTS)', desc: 'Natural spoken Morning Briefing & replies' },
+  ];
+
   return (
-    <AdminAccessGuard title="Platform Settings & Setup Guide">
+    <AdminAccessGuard title="Platform Controls & Settings">
       <div className="space-y-5 max-w-3xl">
+        {/* Global Maintenance Banner + AI Feature Flags + Alert Thresholds */}
+        <form onSubmit={handleSaveControls} className="p-6 rounded-2xl vv-card space-y-5">
+          <div className="flex items-center gap-2.5">
+            <div className="h-9 w-9 rounded-xl bg-[#073C32] text-[#D8F69B] flex items-center justify-center shrink-0">
+              <SlidersHorizontal className="h-4.5 w-4.5" />
+            </div>
+            <div>
+              <h2 className="font-display font-bold text-lg text-[#073C32] dark:text-white">Platform Controls &amp; Feature Flags</h2>
+              <p className="text-xs text-[#64748B]">Control the global maintenance banner, AI modules &amp; health alerts</p>
+            </div>
+          </div>
+
+          <div className="p-4 rounded-xl bg-[#F6F7F2] dark:bg-[#0E1C18] border border-[#E4E9E4] dark:border-[#243D35] space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <p className="text-sm font-bold text-[#073C32] dark:text-white">Global Maintenance Banner</p>
+                <p className="text-xs text-[#64748B]">Displayed live at the top of every shopkeeper screen</p>
+              </div>
+              <input
+                type="checkbox"
+                checked={bannerEnabled}
+                onChange={(e) => setBannerEnabled(e.target.checked)}
+                className="h-5 w-5 accent-[#059669]"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+              <input
+                value={bannerMsg}
+                onChange={(e) => setBannerMsg(e.target.value)}
+                placeholder="e.g. Scheduled maintenance tonight 11:30 PM – 12:00 AM IST"
+                className="sm:col-span-3 px-3 py-2 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+              />
+              <select
+                value={bannerSeverity}
+                onChange={(e) => setBannerSeverity(e.target.value as 'info' | 'warning' | 'danger')}
+                className="px-3 py-2 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+              >
+                <option value="info">Info</option>
+                <option value="warning">Warning</option>
+                <option value="danger">Critical</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#64748B]">AI Module Feature Flags</p>
+            <div className="divide-y divide-[#E4E9E4] dark:divide-[#243D35] rounded-xl border border-[#E4E9E4] dark:border-[#243D35] px-3.5">
+              {aiToggleLabels.map((f) => (
+                <label key={f.key} className="py-2.5 flex items-center justify-between gap-3 cursor-pointer">
+                  <div>
+                    <p className="text-xs sm:text-sm font-semibold">{f.label}</p>
+                    <p className="text-[11px] text-[#64748B]">{f.desc}</p>
+                  </div>
+                  <input
+                    type="checkbox"
+                    checked={aiFeatures[f.key]}
+                    onChange={(e) => setAiFeatures((prev) => ({ ...prev, [f.key]: e.target.checked }))}
+                    className="h-4.5 w-4.5 accent-[#059669]"
+                  />
+                </label>
+              ))}
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-semibold text-[#64748B]">Daily AI Soft Quota Alert (requests/day)</label>
+              <input
+                type="number"
+                min={10}
+                max={100000}
+                value={dailyAiSoftLimit}
+                onChange={(e) => setDailyAiSoftLimit(Number(e.target.value))}
+                className="mt-1 w-full px-3 py-2 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-transparent text-sm font-mono"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-semibold text-[#64748B]">Error Rate Alert Threshold (%)</label>
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={errorRateAlertPct}
+                onChange={(e) => setErrorRateAlertPct(Number(e.target.value))}
+                className="mt-1 w-full px-3 py-2 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-transparent text-sm font-mono"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={!isLiveAdmin || savingControls}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#059669] text-white text-xs font-bold hover:bg-[#073C32] disabled:opacity-50"
+          >
+            <span>{savingControls ? 'Saving...' : isLiveAdmin ? 'Save Platform Controls' : 'Requires live admin login'}</span>
+          </button>
+        </form>
+
         {/* Broadcast Announcement Composer */}
         <form onSubmit={sendBroadcast} className="p-6 rounded-2xl vv-card space-y-4">
           <div className="flex items-center gap-2.5">
@@ -1403,6 +1986,18 @@ export function AdminSettingsPage() {
             <Megaphone className="h-3.5 w-3.5 text-[#D8F69B]" />
             <span>{sending ? 'Sending...' : isLiveAdmin ? 'Send Announcement' : 'Requires live admin login'}</span>
           </button>
+
+          {sentAnnouncements.length > 0 && (
+            <div className="pt-3 border-t border-[#E4E9E4] dark:border-[#243D35] space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Recent Sent History</p>
+              {sentAnnouncements.map((a) => (
+                <div key={a.id} className="flex items-center justify-between gap-2 text-xs">
+                  <span className="truncate font-medium">{a.reason}</span>
+                  <span className="font-mono text-[#64748B] whitespace-nowrap">{formatISTDate(a.created_at)}</span>
+                </div>
+              ))}
+            </div>
+          )}
         </form>
 
         <div className="p-6 rounded-2xl vv-card space-y-4">
