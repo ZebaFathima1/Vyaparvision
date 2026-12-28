@@ -23,7 +23,7 @@ export function AudioWaveform({ active = false, bars = 12, light = false, classN
           className={cn(
             'w-[3px] rounded-full transition-transform duration-200',
             active ? 'vv-wave-bar' : 'scale-y-35 opacity-60',
-            light ? 'bg-[#D8F69B]' : 'bg-[#059669] dark:bg-[#10B981]'
+            light ? 'bg-[#FBBF24]' : 'bg-[#2553EB] dark:bg-[#3B82F6]'
           )}
         />
       ))}

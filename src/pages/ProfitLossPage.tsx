@@ -50,8 +50,8 @@ import { formatINRFromPaise } from '../lib/utils';
 
 type ChartMode = 'grouped' | 'net_pnl' | 'cumulative';
 
-const PAYMENT_COLORS = ['#059669', '#073C32', '#6366F1', '#F59E0B'];
-const EXPENSE_COLORS = ['#073C32', '#059669', '#10B981', '#6366F1', '#F59E0B', '#0EA5E9', '#64748B'];
+const PAYMENT_COLORS = ['#2553EB', '#0E1322', '#6366F1', '#F59E0B'];
+const EXPENSE_COLORS = ['#0E1322', '#2553EB', '#3B82F6', '#6366F1', '#F59E0B', '#0EA5E9', '#64748B'];
 
 function formatShortINR(rupees: number): string {
   const abs = Math.abs(rupees);
@@ -127,7 +127,7 @@ export function ProfitLossPage() {
       <span
         className={`inline-flex items-center gap-0.5 px-2 py-0.5 rounded-md text-[11px] font-bold tabular-nums ${
           positive
-            ? 'bg-[#D1FAE5] text-[#073C32] dark:bg-[#0D3D31] dark:text-[#D8F69B]'
+            ? 'bg-[#DBEAFE] text-[#0E1322] dark:bg-[#162038] dark:text-[#FBBF24]'
             : 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300'
         }`}
       >
@@ -152,11 +152,11 @@ export function ProfitLossPage() {
       <div className="space-y-6">
         {/* Executive Hero Header */}
         <Reveal3D immediate>
-          <section className="rounded-3xl vv-hero-surface text-white p-4 sm:p-6 lg:p-7 shadow-lg border border-[#0D5245] space-y-4 sm:space-y-5">
+          <section className="rounded-3xl vv-hero-surface text-white p-4 sm:p-6 lg:p-7 shadow-lg border border-[#1F2942] space-y-4 sm:space-y-5">
             <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4 sm:gap-5">
               <div className="space-y-2 min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#D8F69B]">
+                  <span className="inline-flex items-center gap-1.5 font-semibold text-[#FBBF24]">
                     {summary.isLoss ? <TrendingDown className="h-4 w-4 text-[#FCA5A5] shrink-0" /> : <TrendingUp className="h-4 w-4 shrink-0" />}
                     <span>{report.periodLabel} · {report.dateRangeLabel}</span>
                   </span>
@@ -169,7 +169,7 @@ export function ProfitLossPage() {
 
                 <div className="flex flex-wrap items-baseline gap-2.5 sm:gap-3">
                   <h2 className="font-display font-extrabold text-3xl sm:text-4xl tracking-tight tabular-nums">
-                    <span className={summary.isLoss ? 'text-[#FCA5A5]' : 'text-[#D8F69B]'}>
+                    <span className={summary.isLoss ? 'text-[#FCA5A5]' : 'text-[#FBBF24]'}>
                       {summary.isLoss ? `−${formatINRFromPaise(Math.abs(summary.netProfitPaise))}` : formatINRFromPaise(summary.netProfitPaise)}
                     </span>
                   </h2>
@@ -178,7 +178,7 @@ export function ProfitLossPage() {
                   </span>
                 </div>
 
-                <p className="text-xs sm:text-sm text-[#DCEBE6] max-w-2xl leading-relaxed">
+                <p className="text-xs sm:text-sm text-[#CBD5E1] max-w-2xl leading-relaxed">
                   Computed from confirmed sales revenue minus COGS and operating expenses (Asia/Kolkata IST). Stock purchase invoices are tracked separately to prevent double-counting.
                 </p>
               </div>
@@ -190,7 +190,7 @@ export function ProfitLossPage() {
                   onClick={() => setUseSamplePreview((v) => !v)}
                   className={`col-span-2 sm:col-span-1 inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap ${
                     useSamplePreview
-                      ? 'bg-amber-300 text-[#052C25] border-amber-200 hover:bg-amber-200'
+                      ? 'bg-amber-300 text-[#090D18] border-amber-200 hover:bg-amber-200'
                       : 'bg-white/10 text-white border-white/20 hover:bg-white/20'
                   }`}
                 >
@@ -200,7 +200,7 @@ export function ProfitLossPage() {
                 <button
                   type="button"
                   onClick={handleExportPdf}
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#D8F69B] text-[#052C25] text-xs font-extrabold hover:bg-[#c8ee7a] transition-colors shadow-sm whitespace-nowrap"
+                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#FBBF24] text-[#090D18] text-xs font-extrabold hover:bg-[#F59E0B] transition-colors shadow-sm whitespace-nowrap"
                 >
                   <FileDown className="h-4 w-4 shrink-0" />
                   <span>
@@ -233,15 +233,15 @@ export function ProfitLossPage() {
                     onClick={() => setPeriod(opt.id)}
                     className={`px-2 sm:px-3 py-1.5 rounded-lg text-[11.5px] sm:text-xs font-bold transition-all whitespace-nowrap text-center ${
                       period === opt.id
-                        ? 'bg-[#D8F69B] text-[#052C25] shadow-sm'
-                        : 'text-[#DCEBE6] hover:text-white hover:bg-white/10'
+                        ? 'bg-[#FBBF24] text-[#090D18] shadow-sm'
+                        : 'text-[#CBD5E1] hover:text-white hover:bg-white/10'
                     }`}
                   >
                     {opt.shortLabel}
                   </button>
                 ))}
               </div>
-              <p className="text-[11.5px] sm:text-xs text-[#A7C4BB]">
+              <p className="text-[11.5px] sm:text-xs text-[#94A3B8]">
                 {PNL_PERIOD_OPTIONS.find((o) => o.id === period)?.description}
               </p>
             </div>
@@ -253,12 +253,12 @@ export function ProfitLossPage() {
           <div className="p-5 rounded-2xl vv-card vv-card-hover flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[#64748B]">Net Sales Revenue</span>
-              <span className="h-9 w-9 rounded-xl bg-[#D1FAE5] dark:bg-[#0D3D31] text-[#073C32] dark:text-[#D8F69B] flex items-center justify-center">
+              <span className="h-9 w-9 rounded-xl bg-[#DBEAFE] dark:bg-[#162038] text-[#0E1322] dark:text-[#FBBF24] flex items-center justify-center">
                 <IndianRupee className="h-4 w-4" />
               </span>
             </div>
             <div>
-              <p className="font-display font-extrabold text-2xl tabular-nums text-[#073C32] dark:text-white">
+              <p className="font-display font-extrabold text-2xl tabular-nums text-[#0E1322] dark:text-white">
                 {formatINRFromPaise(summary.netSalesPaise)}
               </p>
               <div className="flex flex-wrap items-center gap-2 mt-1.5">
@@ -271,12 +271,12 @@ export function ProfitLossPage() {
           <div className="p-5 rounded-2xl vv-card vv-card-hover flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[#64748B]">Gross Profit</span>
-              <span className="h-9 w-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-[#059669] flex items-center justify-center">
+              <span className="h-9 w-9 rounded-xl bg-emerald-50 dark:bg-emerald-950/50 text-[#2553EB] flex items-center justify-center">
                 <TrendingUp className="h-4 w-4" />
               </span>
             </div>
             <div>
-              <p className="font-display font-extrabold text-2xl tabular-nums text-[#059669]">
+              <p className="font-display font-extrabold text-2xl tabular-nums text-[#2553EB]">
                 {formatINRFromPaise(summary.grossProfitPaise)}
               </p>
               <p className="text-xs text-[#64748B] mt-1.5 tabular-nums">
@@ -293,7 +293,7 @@ export function ProfitLossPage() {
               </span>
             </div>
             <div>
-              <p className="font-display font-extrabold text-2xl tabular-nums text-[#073C32] dark:text-white">
+              <p className="font-display font-extrabold text-2xl tabular-nums text-[#0E1322] dark:text-white">
                 {formatINRFromPaise(summary.operatingExpensesPaise)}
               </p>
               <p className="text-xs text-[#64748B] mt-1.5">
@@ -306,7 +306,7 @@ export function ProfitLossPage() {
             className={`p-5 rounded-2xl vv-card vv-card-hover flex flex-col justify-between gap-3 border-2 ${
               summary.isLoss
                 ? 'border-red-200 dark:border-red-900/60'
-                : 'border-[#A7F3D0] dark:border-[#1B5748]'
+                : 'border-[#BFDBFE] dark:border-[#2C3C63]'
             }`}
           >
             <div className="flex items-center justify-between">
@@ -317,7 +317,7 @@ export function ProfitLossPage() {
                 className={`h-9 w-9 rounded-xl flex items-center justify-center ${
                   summary.isLoss
                     ? 'bg-red-100 text-[#DC2626] dark:bg-red-950/50 dark:text-red-300'
-                    : 'bg-[#073C32] text-[#D8F69B]'
+                    : 'bg-[#0E1322] text-[#FBBF24]'
                 }`}
               >
                 {summary.isLoss ? <TrendingDown className="h-4 w-4" /> : <Award className="h-4 w-4" />}
@@ -326,7 +326,7 @@ export function ProfitLossPage() {
             <div>
               <p
                 className={`font-display font-extrabold text-2xl tabular-nums ${
-                  summary.isLoss ? 'text-[#DC2626] dark:text-red-400' : 'text-[#059669]'
+                  summary.isLoss ? 'text-[#DC2626] dark:text-red-400' : 'text-[#2553EB]'
                 }`}
               >
                 {summary.isLoss ? `−${formatINRFromPaise(Math.abs(summary.netProfitPaise))}` : formatINRFromPaise(summary.netProfitPaise)}
@@ -346,7 +346,7 @@ export function ProfitLossPage() {
               </span>
             </div>
             <div>
-              <p className="font-display font-extrabold text-2xl tabular-nums text-[#073C32] dark:text-white">
+              <p className="font-display font-extrabold text-2xl tabular-nums text-[#0E1322] dark:text-white">
                 {formatINRFromPaise(summary.avgBillValuePaise)}
               </p>
               <p className="text-xs text-[#64748B] mt-1.5 tabular-nums">
@@ -358,12 +358,12 @@ export function ProfitLossPage() {
           <div className="p-5 rounded-2xl vv-card vv-card-hover flex flex-col justify-between gap-3">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[#64748B]">Stock Purchases (Memo)</span>
-              <span className="h-9 w-9 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-[#073C32] dark:text-teal-300 flex items-center justify-center">
+              <span className="h-9 w-9 rounded-xl bg-teal-50 dark:bg-teal-950/50 text-[#0E1322] dark:text-teal-300 flex items-center justify-center">
                 <Package className="h-4 w-4" />
               </span>
             </div>
             <div>
-              <p className="font-display font-extrabold text-2xl tabular-nums text-[#073C32] dark:text-white">
+              <p className="font-display font-extrabold text-2xl tabular-nums text-[#0E1322] dark:text-white">
                 {formatINRFromPaise(summary.purchasesTotalPaise)}
               </p>
               <p className="text-xs text-[#64748B] mt-1.5 tabular-nums">
@@ -378,7 +378,7 @@ export function ProfitLossPage() {
           <div className="xl:col-span-8 p-4 sm:p-5 rounded-2xl vv-card space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="font-display font-bold text-base text-[#073C32] dark:text-white">
+                <h3 className="font-display font-bold text-base text-[#0E1322] dark:text-white">
                   {chartMode === 'grouped'
                     ? 'Sales, Gross Profit & Expenses'
                     : chartMode === 'net_pnl'
@@ -394,12 +394,12 @@ export function ProfitLossPage() {
               <div className="flex flex-wrap items-center gap-2 no-print">
                 <Link
                   to="/visual-3d"
-                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#073C32] text-[#D8F69B] hover:bg-[#059669] hover:text-white text-xs font-bold transition-colors whitespace-nowrap"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#0E1322] text-[#FBBF24] hover:bg-[#2553EB] hover:text-white text-xs font-bold transition-colors whitespace-nowrap"
                 >
                   <Box className="h-3.5 w-3.5" />
                   <span>3D View</span>
                 </Link>
-                <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#F6F7F2] dark:bg-white/5 border border-[#E5E7EB] dark:border-[#243D35]">
+                <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-[#F5F6F8] dark:bg-white/5 border border-[#E5E7EB] dark:border-[#252D42]">
                   {([
                     { id: 'grouped', label: 'Comparison', icon: BarChart3 },
                     { id: 'net_pnl', label: 'Net P&L', icon: Activity },
@@ -413,8 +413,8 @@ export function ProfitLossPage() {
                         onClick={() => setChartMode(m.id)}
                         className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md text-xs font-semibold transition-colors ${
                           chartMode === m.id
-                            ? 'bg-[#073C32] text-[#D8F69B]'
-                            : 'text-[#64748B] hover:text-[#073C32] dark:hover:text-white'
+                            ? 'bg-[#0E1322] text-[#FBBF24]'
+                            : 'text-[#64748B] hover:text-[#0E1322] dark:hover:text-white'
                         }`}
                       >
                         <Icon className="h-3.5 w-3.5" />
@@ -427,10 +427,10 @@ export function ProfitLossPage() {
             </div>
 
             {!hasChartActivity ? (
-              <div className="h-72 flex flex-col items-center justify-center text-center border border-dashed border-[#CBD5D0] dark:border-[#243D35] rounded-2xl p-6 space-y-3">
-                <BarChart3 className="h-8 w-8 text-[#059669]" />
+              <div className="h-72 flex flex-col items-center justify-center text-center border border-dashed border-[#CBD2DF] dark:border-[#252D42] rounded-2xl p-6 space-y-3">
+                <BarChart3 className="h-8 w-8 text-[#2553EB]" />
                 <div>
-                  <p className="font-semibold text-sm text-[#073C32] dark:text-white">
+                  <p className="font-semibold text-sm text-[#0E1322] dark:text-white">
                     No sales or expenses recorded in this timeframe yet
                   </p>
                   <p className="text-xs text-[#64748B] mt-1 max-w-md">
@@ -438,13 +438,13 @@ export function ProfitLossPage() {
                   </p>
                 </div>
                 <div className="flex flex-wrap justify-center gap-2 no-print">
-                  <Link to="/counter" className="px-4 py-2 rounded-xl bg-[#073C32] text-white text-xs font-bold hover:bg-[#059669]">
+                  <Link to="/counter" className="px-4 py-2 rounded-xl bg-[#0E1322] text-white text-xs font-bold hover:bg-[#2553EB]">
                     Record Sale
                   </Link>
                   <button
                     type="button"
                     onClick={() => setUseSamplePreview(true)}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#D8F69B] text-[#052C25] text-xs font-bold hover:bg-[#c8ee7a]"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#FBBF24] text-[#090D18] text-xs font-bold hover:bg-[#F59E0B]"
                   >
                     <Eye className="h-3.5 w-3.5" />
                     <span>Preview 12-Month Demo</span>
@@ -464,8 +464,8 @@ export function ProfitLossPage() {
                         contentStyle={{ borderRadius: 12, borderColor: '#E5E7EB', fontSize: 12 }}
                       />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
-                      <Bar dataKey="revenue" name="Net Sales" fill="#073C32" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                      <Bar dataKey="grossProfit" name="Gross Profit" fill="#10B981" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                      <Bar dataKey="revenue" name="Net Sales" fill="#0E1322" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                      <Bar dataKey="grossProfit" name="Gross Profit" fill="#3B82F6" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                       <Bar dataKey="expenses" name="Expenses" fill="#F59E0B" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                     </BarChart>
                   ) : chartMode === 'net_pnl' ? (
@@ -483,7 +483,7 @@ export function ProfitLossPage() {
                       />
                       <Bar dataKey="netProfit" name="Net Profit / Loss" radius={[4, 4, 0, 0]} isAnimationActive={false}>
                         {chartData.map((entry, idx) => (
-                          <Cell key={`cell-${idx}`} fill={entry.netProfit >= 0 ? '#10B981' : '#EF4444'} />
+                          <Cell key={`cell-${idx}`} fill={entry.netProfit >= 0 ? '#3B82F6' : '#EF4444'} />
                         ))}
                       </Bar>
                     </BarChart>
@@ -502,8 +502,8 @@ export function ProfitLossPage() {
                         type="monotone"
                         dataKey="cumRev"
                         name="Cumulative Sales"
-                        stroke="#073C32"
-                        fill="#073C32"
+                        stroke="#0E1322"
+                        fill="#0E1322"
                         fillOpacity={0.14}
                         strokeWidth={2.5}
                         isAnimationActive={false}
@@ -512,8 +512,8 @@ export function ProfitLossPage() {
                         type="monotone"
                         dataKey="cumNet"
                         name="Cumulative Net Profit"
-                        stroke="#10B981"
-                        fill="#10B981"
+                        stroke="#3B82F6"
+                        fill="#3B82F6"
                         fillOpacity={0.22}
                         strokeWidth={2.5}
                         isAnimationActive={false}
@@ -528,7 +528,7 @@ export function ProfitLossPage() {
           {/* Payment Method Donut */}
           <div className="xl:col-span-4 p-4 sm:p-5 rounded-2xl vv-card flex flex-col justify-between">
             <div>
-              <h3 className="font-display font-bold text-base text-[#073C32] dark:text-white">Sales by Payment Mode</h3>
+              <h3 className="font-display font-bold text-base text-[#0E1322] dark:text-white">Sales by Payment Mode</h3>
               <p className="text-xs text-[#64748B] mb-3">UPI, Cash, Card &amp; Credit (Udhaar)</p>
               {report.byPaymentMethod.length === 0 ? (
                 <div className="h-48 flex items-center justify-center text-xs text-[#64748B] text-center px-4">
@@ -583,7 +583,7 @@ export function ProfitLossPage() {
           <div className="xl:col-span-6 p-4 sm:p-5 rounded-2xl vv-card space-y-4">
             <div className="flex items-center justify-between">
               <div>
-                <h3 className="font-display font-bold text-base text-[#073C32] dark:text-white">
+                <h3 className="font-display font-bold text-base text-[#0E1322] dark:text-white">
                   Profit &amp; Loss Statement
                 </h3>
                 <p className="text-xs text-[#64748B]">{report.periodLabel} · {report.dateRangeLabel}</p>
@@ -591,21 +591,21 @@ export function ProfitLossPage() {
               <button
                 type="button"
                 onClick={handleExportPdf}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#059669] hover:underline no-print"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#2553EB] hover:underline no-print"
               >
                 <FileDown className="h-3.5 w-3.5" />
                 <span>PDF</span>
               </button>
             </div>
-            <div className="divide-y divide-[#E5E7EB] dark:divide-[#243D35] text-sm">
+            <div className="divide-y divide-[#E5E7EB] dark:divide-[#252D42] text-sm">
               {waterfallRows.map((row) => (
                 <div key={row.label} className="py-2.5 flex items-center justify-between gap-3">
                   <div>
                     <p
                       className={
                         row.tone === 'bold' || row.tone === 'emerald'
-                          ? 'font-bold text-[#073C32] dark:text-white'
-                          : 'text-[#476058] dark:text-[#DCEBE6]'
+                          ? 'font-bold text-[#0E1322] dark:text-white'
+                          : 'text-[#475569] dark:text-[#CBD5E1]'
                       }
                     >
                       {row.label}
@@ -615,9 +615,9 @@ export function ProfitLossPage() {
                   <span
                     className={`font-mono tabular-nums whitespace-nowrap ${
                       row.tone === 'emerald'
-                        ? 'font-bold text-[#059669]'
+                        ? 'font-bold text-[#2553EB]'
                         : row.tone === 'bold'
-                          ? 'font-bold text-[#073C32] dark:text-white'
+                          ? 'font-bold text-[#0E1322] dark:text-white'
                           : 'text-[#64748B]'
                     }`}
                   >
@@ -629,7 +629,7 @@ export function ProfitLossPage() {
                 className={`mt-2 px-4 py-3 rounded-xl flex items-center justify-between gap-3 ${
                   summary.isLoss
                     ? 'bg-red-50 text-red-800 dark:bg-red-950/40 dark:text-red-200'
-                    : 'bg-[#073C32] text-[#D8F69B]'
+                    : 'bg-[#0E1322] text-[#FBBF24]'
                 }`}
               >
                 <span className="font-display font-extrabold text-sm">
@@ -648,16 +648,16 @@ export function ProfitLossPage() {
           <div className="xl:col-span-6 space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div className="p-4 rounded-2xl vv-card space-y-1.5">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#059669]">
+                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#2553EB]">
                   <Award className="h-4 w-4" />
                   <span>Best Period</span>
                 </div>
                 {summary.bestBucket ? (
                   <>
-                    <p className="font-display font-extrabold text-lg text-[#073C32] dark:text-white">
+                    <p className="font-display font-extrabold text-lg text-[#0E1322] dark:text-white">
                       {summary.bestBucket.label}
                     </p>
-                    <p className="font-mono text-xs font-bold text-[#059669] tabular-nums">
+                    <p className="font-mono text-xs font-bold text-[#2553EB] tabular-nums">
                       {summary.bestBucket.netProfitPaise < 0
                         ? `−${formatINRFromPaise(Math.abs(summary.bestBucket.netProfitPaise))}`
                         : `+${formatINRFromPaise(summary.bestBucket.netProfitPaise)}`}{' '}
@@ -676,7 +676,7 @@ export function ProfitLossPage() {
                 </div>
                 {summary.worstBucket ? (
                   <>
-                    <p className="font-display font-extrabold text-lg text-[#073C32] dark:text-white">
+                    <p className="font-display font-extrabold text-lg text-[#0E1322] dark:text-white">
                       {summary.worstBucket.label}
                     </p>
                     <p
@@ -698,7 +698,7 @@ export function ProfitLossPage() {
 
             <div className="p-5 rounded-2xl vv-card space-y-3">
               <div className="flex items-center justify-between">
-                <h3 className="font-display font-bold text-base text-[#073C32] dark:text-white">
+                <h3 className="font-display font-bold text-base text-[#0E1322] dark:text-white">
                   Operating Expenses Breakdown
                 </h3>
                 <span className="font-mono text-xs font-bold text-[#64748B] tabular-nums">
@@ -712,7 +712,7 @@ export function ProfitLossPage() {
                   {report.byExpenseCategory.map((e, idx) => (
                     <div key={e.category} className="space-y-1">
                       <div className="flex items-center justify-between text-xs">
-                        <span className="font-semibold text-[#073C32] dark:text-white">
+                        <span className="font-semibold text-[#0E1322] dark:text-white">
                           {e.label} <span className="font-normal text-[#64748B]">({e.count})</span>
                         </span>
                         <span className="font-mono font-bold tabular-nums">
@@ -740,7 +740,7 @@ export function ProfitLossPage() {
         <section className="rounded-2xl vv-card overflow-x-auto">
           <div className="p-5 pb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="font-display font-bold text-base text-[#073C32] dark:text-white">
+              <h3 className="font-display font-bold text-base text-[#0E1322] dark:text-white">
                 Product-Wise Sales &amp; Profit
               </h3>
               <p className="text-xs text-[#64748B]">Ranked by gross profit contribution in {report.periodLabel}</p>
@@ -748,7 +748,7 @@ export function ProfitLossPage() {
           </div>
           <table className="w-full min-w-[640px] text-xs sm:text-[13px]">
             <thead>
-              <tr className="border-y border-[#E5E7EB] dark:border-[#243D35] text-left text-[#64748B] bg-[#F6F7F2]/60 dark:bg-white/5">
+              <tr className="border-y border-[#E5E7EB] dark:border-[#252D42] text-left text-[#64748B] bg-[#F5F6F8]/60 dark:bg-white/5">
                 <th className="py-3 px-4">Product</th>
                 <th className="py-3 px-3">Category</th>
                 <th className="py-3 px-3 text-right">Qty Sold</th>
@@ -758,7 +758,7 @@ export function ProfitLossPage() {
                 <th className="py-3 px-4 text-right">Margin</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#243D35]">
+            <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#252D42]">
               {report.byProduct.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-[#64748B]">
@@ -767,15 +767,15 @@ export function ProfitLossPage() {
                 </tr>
               ) : (
                 report.byProduct.map((p) => (
-                  <tr key={p.productId} className="hover:bg-[#F6F7F2]/60 dark:hover:bg-white/5">
-                    <td className="py-3 px-4 font-semibold text-[#073C32] dark:text-white">{p.productName}</td>
+                  <tr key={p.productId} className="hover:bg-[#F5F6F8]/60 dark:hover:bg-white/5">
+                    <td className="py-3 px-4 font-semibold text-[#0E1322] dark:text-white">{p.productName}</td>
                     <td className="py-3 px-3 text-[#64748B]">{p.category}</td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums">{p.quantity}</td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums">{formatINRFromPaise(p.revenuePaise)}</td>
                     <td className="py-3 px-3 text-right font-mono text-[#64748B] tabular-nums">{formatINRFromPaise(p.cogsPaise)}</td>
                     <td
                       className={`py-3 px-3 text-right font-mono font-bold tabular-nums ${
-                        p.profitPaise < 0 ? 'text-[#DC2626]' : 'text-[#059669]'
+                        p.profitPaise < 0 ? 'text-[#DC2626]' : 'text-[#2553EB]'
                       }`}
                     >
                       {p.profitPaise < 0 ? `−${formatINRFromPaise(Math.abs(p.profitPaise))}` : formatINRFromPaise(p.profitPaise)}
@@ -792,7 +792,7 @@ export function ProfitLossPage() {
         <section className="rounded-2xl vv-card overflow-x-auto">
           <div className="p-5 pb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="font-display font-bold text-base text-[#073C32] dark:text-white">
+              <h3 className="font-display font-bold text-base text-[#0E1322] dark:text-white">
                 Period-by-Period Breakdown ({report.periodLabel})
               </h3>
               <p className="text-xs text-[#64748B]">Every day or month in the selected range with net profit/loss status</p>
@@ -801,24 +801,24 @@ export function ProfitLossPage() {
               <button
                 type="button"
                 onClick={handleExportPdf}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
               >
-                <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+                <FileDown className="h-3.5 w-3.5 text-[#2553EB]" />
                 <span>Export PDF</span>
               </button>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
               >
-                <Printer className="h-3.5 w-3.5 text-[#059669]" />
+                <Printer className="h-3.5 w-3.5 text-[#2553EB]" />
                 <span>Print</span>
               </button>
             </div>
           </div>
           <table className="w-full min-w-[660px] text-xs">
             <thead>
-              <tr className="border-y border-[#E5E7EB] dark:border-[#243D35] text-left text-[#64748B] bg-[#F6F7F2]/60 dark:bg-white/5">
+              <tr className="border-y border-[#E5E7EB] dark:border-[#252D42] text-left text-[#64748B] bg-[#F5F6F8]/60 dark:bg-white/5">
                 <th className="py-3 px-4">Period</th>
                 <th className="py-3 px-3 text-right">Bills</th>
                 <th className="py-3 px-3 text-right">Net Sales</th>
@@ -829,21 +829,21 @@ export function ProfitLossPage() {
                 <th className="py-3 px-4 text-right">Status</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#243D35]">
+            <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#252D42]">
               {report.buckets.map((b) => {
                 const isLoss = b.netProfitPaise < 0;
                 const isFlat = b.revenuePaise === 0 && b.expensesPaise === 0;
                 return (
-                  <tr key={b.key} className="hover:bg-[#F6F7F2]/60 dark:hover:bg-white/5">
-                    <td className="py-2.5 px-4 font-semibold text-[#073C32] dark:text-white whitespace-nowrap">{b.label}</td>
+                  <tr key={b.key} className="hover:bg-[#F5F6F8]/60 dark:hover:bg-white/5">
+                    <td className="py-2.5 px-4 font-semibold text-[#0E1322] dark:text-white whitespace-nowrap">{b.label}</td>
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums">{b.txCount}</td>
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums">{formatINRFromPaise(b.revenuePaise)}</td>
                     <td className="py-2.5 px-3 text-right font-mono text-[#64748B] tabular-nums">{formatINRFromPaise(b.cogsPaise)}</td>
-                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#059669]">{formatINRFromPaise(b.grossProfitPaise)}</td>
+                    <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#2553EB]">{formatINRFromPaise(b.grossProfitPaise)}</td>
                     <td className="py-2.5 px-3 text-right font-mono tabular-nums text-[#D97706]">{formatINRFromPaise(b.expensesPaise)}</td>
                     <td
                       className={`py-2.5 px-3 text-right font-mono font-bold tabular-nums ${
-                        isLoss ? 'text-[#DC2626]' : b.netProfitPaise > 0 ? 'text-[#059669]' : 'text-[#64748B]'
+                        isLoss ? 'text-[#DC2626]' : b.netProfitPaise > 0 ? 'text-[#2553EB]' : 'text-[#64748B]'
                       }`}
                     >
                       {isLoss ? `−${formatINRFromPaise(Math.abs(b.netProfitPaise))}` : formatINRFromPaise(b.netProfitPaise)}
@@ -856,7 +856,7 @@ export function ProfitLossPage() {
                           Loss
                         </span>
                       ) : (
-                        <span className="inline-flex px-2 py-0.5 rounded-md bg-[#D1FAE5] text-[#073C32] dark:bg-[#0D3D31] dark:text-[#D8F69B] text-[11px] font-bold">
+                        <span className="inline-flex px-2 py-0.5 rounded-md bg-[#DBEAFE] text-[#0E1322] dark:bg-[#162038] dark:text-[#FBBF24] text-[11px] font-bold">
                           Profit
                         </span>
                       )}

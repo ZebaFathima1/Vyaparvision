@@ -140,9 +140,9 @@ const SAMPLE_PLATFORM_TREND = [
 ];
 
 const SAMPLE_LANGUAGE_SPLIT = [
-  { name: 'English', value: 46, color: '#073C32' },
-  { name: 'Telugu (తెలుగు)', value: 34, color: '#10B981' },
-  { name: 'Hindi (हिन्दी)', value: 20, color: '#D8F69B' },
+  { name: 'English', value: 46, color: '#0E1322' },
+  { name: 'Telugu (తెలుగు)', value: 34, color: '#3B82F6' },
+  { name: 'Hindi (हिन्दी)', value: 20, color: '#FBBF24' },
 ];
 
 const SAMPLE_USERS = [
@@ -172,10 +172,10 @@ export function AdminLoginPage() {
 
   return (
     <div className="min-h-screen vv-hero-surface text-white flex items-center justify-center p-5">
-      <div className="w-full max-w-lg rounded-3xl bg-[#052C25]/92 backdrop-blur border border-white/15 p-7 sm:p-9 space-y-6 shadow-2xl">
+      <div className="w-full max-w-lg rounded-3xl bg-[#090D18]/92 backdrop-blur border border-white/15 p-7 sm:p-9 space-y-6 shadow-2xl">
         <div className="flex items-center justify-between gap-4">
           <BrandLogo inverted size="lg" />
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-semibold text-[#D8F69B]">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/10 text-[11px] font-semibold text-[#FBBF24]">
             <Lock className="h-3 w-3" />
             {isLiveAdmin ? 'Admin Verified' : 'Restricted'}
           </span>
@@ -185,7 +185,7 @@ export function AdminLoginPage() {
           <h1 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight">
             Platform Admin Console
           </h1>
-          <p className="text-xs sm:text-sm text-[#A7C4BB] leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#94A3B8] leading-relaxed">
             Monitor registered stores, AI usage latency, language adoption, and immutable security audit logs.
           </p>
         </div>
@@ -194,24 +194,24 @@ export function AdminLoginPage() {
         <div className="rounded-2xl bg-white/8 border border-white/12 p-4 text-xs space-y-2">
           <div className="flex items-start gap-2.5 text-[#FDE68A]">
             {isLiveAdmin ? (
-              <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-[#10B981]" />
+              <ShieldCheck className="h-4 w-4 shrink-0 mt-0.5 text-[#3B82F6]" />
             ) : (
               <ShieldAlert className="h-4 w-4 shrink-0 mt-0.5" />
             )}
-            <p className={`font-semibold ${isLiveAdmin ? 'text-[#D1FAE5]' : ''}`}>
+            <p className={`font-semibold ${isLiveAdmin ? 'text-[#DBEAFE]' : ''}`}>
               {isLiveAdmin
                 ? 'Your account is verified as a Platform Administrator'
                 : 'Live admin access requires verified Supabase role'}
             </p>
           </div>
-          <p className="text-[#DCEBE6] leading-relaxed">
+          <p className="text-[#CBD5E1] leading-relaxed">
             {isLiveAdmin
               ? 'You can now open the live Admin Console with full real-time Supabase metrics, stores, users, and AI usage logs.'
               : 'For security, nobody can self-create an admin account on this page. Sign up normally first, then promote your email in Supabase using the SQL steps in '}
-            {!isLiveAdmin && <code className="font-mono text-[#D8F69B]">supabase/README.md</code>}
+            {!isLiveAdmin && <code className="font-mono text-[#FBBF24]">supabase/README.md</code>}
             {!isLiveAdmin && '.'}
           </p>
-          <p className="text-[#8EB3A8] font-mono text-[11px]">
+          <p className="text-[#8294B2] font-mono text-[11px]">
             Account: {user?.email || 'unauthenticated'} ({user?.role || 'none'}) · Supabase: {config?.supabaseConfigured ? 'configured' : 'not configured'}
           </p>
         </div>
@@ -222,7 +222,7 @@ export function AdminLoginPage() {
             <button
               type="button"
               onClick={() => navigate('/admin/dashboard')}
-              className="w-full py-3 px-4 rounded-xl bg-[#10B981] text-[#052C25] text-sm font-extrabold flex items-center justify-center gap-2 hover:bg-[#34D399] transition-colors shadow-lg"
+              className="w-full py-3 px-4 rounded-xl bg-[#FBBF24] text-[#090D18] text-sm font-extrabold flex items-center justify-center gap-2 hover:bg-[#34D399] transition-colors shadow-lg"
             >
               <ShieldCheck className="h-4 w-4" />
               <span>Open Live Admin Console</span>
@@ -232,7 +232,7 @@ export function AdminLoginPage() {
             <>
               <Link
                 to="/login?next=/admin/dashboard"
-                className="w-full py-3 px-4 rounded-xl bg-[#D8F69B] text-[#052C25] text-sm font-extrabold flex items-center justify-center gap-2 hover:bg-[#c8ee7a] transition-colors shadow-lg"
+                className="w-full py-3 px-4 rounded-xl bg-[#FBBF24] text-[#090D18] text-sm font-extrabold flex items-center justify-center gap-2 hover:bg-[#F59E0B] transition-colors shadow-lg"
               >
                 <span>Sign in with Supabase</span>
                 <ArrowRight className="h-4 w-4" />
@@ -251,7 +251,7 @@ export function AdminLoginPage() {
 
           <Link
             to="/dashboard"
-            className="w-full py-2 text-center text-xs text-[#DCEBE6] hover:text-[#D8F69B] hover:underline transition-colors"
+            className="w-full py-2 text-center text-xs text-[#CBD5E1] hover:text-[#FBBF24] hover:underline transition-colors"
           >
             Return to shopkeeper dashboard
           </Link>
@@ -274,7 +274,7 @@ function AdminAccessGuard({ title, children }: { title: string; children: React.
           <div className="h-12 w-12 rounded-2xl bg-red-50 dark:bg-red-950/40 text-[#EF4444] flex items-center justify-center mx-auto">
             <ShieldAlert className="h-6 w-6" />
           </div>
-          <h2 className="font-display font-extrabold text-xl text-[#073C32] dark:text-white">403 — Access Denied</h2>
+          <h2 className="font-display font-extrabold text-xl text-[#0E1322] dark:text-white">403 — Access Denied</h2>
           <p className="text-sm text-[#64748B] leading-relaxed">
             Administrator role verification is required to view live platform metrics, user accounts, and audit logs.
           </p>
@@ -282,14 +282,14 @@ function AdminAccessGuard({ title, children }: { title: string; children: React.
             <button
               type="button"
               onClick={() => setAdminPreviewMode(true)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#D8F69B] text-[#052C25] text-xs font-extrabold hover:bg-[#c8ee7a] transition-colors"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#FBBF24] text-[#090D18] text-xs font-extrabold hover:bg-[#F59E0B] transition-colors"
             >
               <Eye className="h-4 w-4" />
               <span>Open Demo UI Preview</span>
             </button>
             <Link
               to="/admin/login"
-              className="px-5 py-2.5 rounded-xl bg-[#073C32] text-white text-xs font-semibold hover:bg-[#059669] transition-colors"
+              className="px-5 py-2.5 rounded-xl bg-[#0E1322] text-white text-xs font-semibold hover:bg-[#2553EB] transition-colors"
             >
               Admin Sign In
             </Link>
@@ -349,7 +349,7 @@ export function AdminDashboardPage() {
       value: isLiveAdmin ? String(overview?.totalBusinesses ?? '—') : '1 Local + 3 Sample',
       sub: isLiveAdmin ? 'Live Supabase tenants' : workspace.business.name,
       icon: Store,
-      tone: 'bg-[#D1FAE5] text-[#073C32] dark:bg-[#0D3D31] dark:text-[#D8F69B]',
+      tone: 'bg-[#DBEAFE] text-[#0E1322] dark:bg-[#162038] dark:text-[#FBBF24]',
     },
     {
       label: 'Registered Users',
@@ -409,19 +409,19 @@ export function AdminDashboardPage() {
         {/* Executive hero strip */}
         <section className="rounded-3xl vv-hero-surface text-white p-6 lg:p-7 flex flex-col lg:flex-row lg:items-center justify-between gap-5 shadow-md">
           <div className="space-y-1.5">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#D8F69B]">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#FBBF24]">
               <ShieldCheck className="h-4 w-4" />
               <span>{isLiveAdmin ? 'Verified Supabase Platform Admin · Live Telemetry' : 'Admin UI Preview · Read-Only Sample Overview'}</span>
             </div>
             <h2 className="font-display font-extrabold text-2xl lg:text-3xl tracking-tight">
               VyaparVision AI Command Center
             </h2>
-            <p className="text-xs sm:text-sm text-[#DCEBE6] max-w-2xl">
-              Live multi-tenant monitoring across <code className="font-mono text-[#D8F69B]">profiles</code>, <code className="font-mono text-[#D8F69B]">businesses</code>, <code className="font-mono text-[#D8F69B]">sales</code>, <code className="font-mono text-[#D8F69B]">audit_logs</code> &amp; <code className="font-mono text-[#D8F69B]">ai_usage_logs</code>.
+            <p className="text-xs sm:text-sm text-[#CBD5E1] max-w-2xl">
+              Live multi-tenant monitoring across <code className="font-mono text-[#FBBF24]">profiles</code>, <code className="font-mono text-[#FBBF24]">businesses</code>, <code className="font-mono text-[#FBBF24]">sales</code>, <code className="font-mono text-[#FBBF24]">audit_logs</code> &amp; <code className="font-mono text-[#FBBF24]">ai_usage_logs</code>.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 shrink-0">
-            <Link to="/admin/settings" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#D8F69B] text-[#052C25] text-xs font-extrabold hover:bg-[#c8ee7a]">
+            <Link to="/admin/settings" className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FBBF24] text-[#090D18] text-xs font-extrabold hover:bg-[#F59E0B]">
               <Megaphone className="h-3.5 w-3.5" />
               <span>Broadcast Notice</span>
             </Link>
@@ -468,16 +468,16 @@ export function AdminDashboardPage() {
             return (
               <div key={k.label} className="p-5 rounded-2xl vv-card vv-card-hover flex flex-col justify-between gap-3">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-xs font-semibold text-[#64748B] dark:text-[#9CB3AA]">{k.label}</span>
+                  <span className="text-xs font-semibold text-[#64748B] dark:text-[#94A3B8]">{k.label}</span>
                   <span className={`h-9 w-9 rounded-xl flex items-center justify-center shrink-0 ${k.tone}`}>
                     <Icon className="h-4 w-4" />
                   </span>
                 </div>
                 <div>
-                  <p className="font-display font-extrabold text-xl sm:text-2xl text-[#073C32] dark:text-white tabular-nums truncate">
+                  <p className="font-display font-extrabold text-xl sm:text-2xl text-[#0E1322] dark:text-white tabular-nums truncate">
                     {k.value}
                   </p>
-                  <p className="text-xs text-[#64748B] dark:text-[#9CB3AA] mt-1 truncate">{k.sub}</p>
+                  <p className="text-xs text-[#64748B] dark:text-[#94A3B8] mt-1 truncate">{k.sub}</p>
                 </div>
               </div>
             );
@@ -494,7 +494,7 @@ export function AdminDashboardPage() {
                 </h3>
                 <p className="text-xs text-[#64748B]">Voice bills, invoice scans, assistant chats &amp; Hindi/Telugu TTS</p>
               </div>
-              <Link to="/admin/analytics" className="text-xs font-semibold text-[#059669] hover:underline">
+              <Link to="/admin/analytics" className="text-xs font-semibold text-[#2553EB] hover:underline">
                 Full analytics
               </Link>
             </div>
@@ -506,8 +506,8 @@ export function AdminDashboardPage() {
                   <YAxis tick={{ fontSize: 12, fill: '#64748B' }} allowDecimals={false} />
                   <Tooltip contentStyle={{ borderRadius: 10, borderColor: '#E5E7EB', fontSize: 12 }} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar dataKey="voiceBills" name="Voice Bills" fill="#073C32" radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="scans" name="Invoice Scans" fill="#10B981" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="voiceBills" name="Voice Bills" fill="#0E1322" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="scans" name="Invoice Scans" fill="#3B82F6" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   <Bar dataKey="assistant" name="Assistant" fill="#6366F1" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                   <Bar dataKey="tts" name="AI Voice (TTS)" fill="#F59E0B" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
@@ -554,15 +554,15 @@ export function AdminDashboardPage() {
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <Trophy className="h-4 w-4 text-[#F59E0B]" />
-                <h3 className="font-display font-bold text-base text-[#073C32] dark:text-white">Top Stores Leaderboard</h3>
+                <h3 className="font-display font-bold text-base text-[#0E1322] dark:text-white">Top Stores Leaderboard</h3>
               </div>
-              <Link to="/admin/businesses" className="text-xs font-semibold text-[#059669] hover:underline">
+              <Link to="/admin/businesses" className="text-xs font-semibold text-[#2553EB] hover:underline">
                 View all stores
               </Link>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="text-[#64748B] border-b border-[#E4E9E4] dark:border-[#243D35]">
+                <thead className="text-[#64748B] border-b border-[#E2E5EC] dark:border-[#252D42]">
                   <tr>
                     <th className="py-2 pr-3 font-semibold">#</th>
                     <th className="py-2 pr-3 font-semibold">Store</th>
@@ -573,11 +573,11 @@ export function AdminDashboardPage() {
                     <th className="py-2 font-semibold text-right">Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E4E9E4] dark:divide-[#243D35]">
+                <tbody className="divide-y divide-[#E2E5EC] dark:divide-[#252D42]">
                   {overview.businesses.slice(0, 6).map((b, i) => (
-                    <tr key={b.id} className="hover:bg-[#F6F7F2]/70 dark:hover:bg-white/5">
+                    <tr key={b.id} className="hover:bg-[#F5F6F8]/70 dark:hover:bg-white/5">
                       <td className="py-2.5 pr-3 font-mono font-bold text-[#64748B]">{i + 1}</td>
-                      <td className="py-2.5 pr-3 font-bold text-[#073C32] dark:text-white">
+                      <td className="py-2.5 pr-3 font-bold text-[#0E1322] dark:text-white">
                         {b.name}
                         {b.status === 'suspended' && (
                           <span className="ml-2 px-1.5 py-0.5 rounded bg-red-100 text-red-700 text-[10px]">Suspended</span>
@@ -586,7 +586,7 @@ export function AdminDashboardPage() {
                       <td className="py-2.5 pr-3 text-[#64748B]">{b.city}</td>
                       <td className="py-2.5 pr-3 text-right font-mono">{b.skus}</td>
                       <td className="py-2.5 pr-3 text-right font-mono">{b.salesCount}</td>
-                      <td className="py-2.5 pr-3 text-right font-mono font-bold text-[#059669]">{formatINRFromPaise(b.revenuePaise)}</td>
+                      <td className="py-2.5 pr-3 text-right font-mono font-bold text-[#2553EB]">{formatINRFromPaise(b.revenuePaise)}</td>
                       <td className="py-2.5 text-right">
                         <button
                           type="button"
@@ -594,7 +594,7 @@ export function AdminDashboardPage() {
                             setDrawerBizId(b.id);
                             setDrawerBizName(b.name);
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#073C32]/10 dark:bg-white/10 text-[#073C32] dark:text-[#D8F69B] font-semibold hover:bg-[#059669] hover:text-white transition-colors"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0E1322]/10 dark:bg-white/10 text-[#0E1322] dark:text-[#FBBF24] font-semibold hover:bg-[#2553EB] hover:text-white transition-colors"
                         >
                           <Eye className="h-3 w-3" />
                           <span>Inspect</span>
@@ -614,7 +614,7 @@ export function AdminDashboardPage() {
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[#64748B]">Supabase Database</span>
               {config?.supabaseConfigured ? (
-                <CheckCircle2 className="h-4 w-4 text-[#059669]" />
+                <CheckCircle2 className="h-4 w-4 text-[#2553EB]" />
               ) : (
                 <AlertCircle className="h-4 w-4 text-[#F59E0B]" />
               )}
@@ -630,7 +630,7 @@ export function AdminDashboardPage() {
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[#64748B]">Server-Side Gemini API</span>
               {config?.geminiConfigured ? (
-                <CheckCircle2 className="h-4 w-4 text-[#059669]" />
+                <CheckCircle2 className="h-4 w-4 text-[#2553EB]" />
               ) : (
                 <AlertCircle className="h-4 w-4 text-[#F59E0B]" />
               )}
@@ -645,7 +645,7 @@ export function AdminDashboardPage() {
           <div className="p-5 rounded-2xl vv-card space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-[#64748B]">Admin Guardrails</span>
-              <Lock className="h-4 w-4 text-[#059669]" />
+              <Lock className="h-4 w-4 text-[#2553EB]" />
             </div>
             <p className="font-display font-bold text-base">Zero hardcoded creds</p>
             <p className="text-xs text-[#64748B]">
@@ -738,7 +738,7 @@ export function AdminUsersPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search users or stores..."
-              className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-sm"
+              className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-sm"
             />
           </div>
           <div className="flex flex-wrap items-center gap-2 no-print">
@@ -757,17 +757,17 @@ export function AdminUsersPage() {
                   rows: filtered.map((u) => [u.name, u.email, u.store, u.role, u.lang, u.status]),
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
             >
-              <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+              <FileDown className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Export PDF</span>
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
             >
-              <Printer className="h-3.5 w-3.5 text-[#059669]" />
+              <Printer className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Print</span>
             </button>
           </div>
@@ -782,13 +782,13 @@ export function AdminUsersPage() {
               value={reason}
               onChange={(e) => setReason(e.target.value)}
               placeholder="Required audit reason..."
-              className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-transparent text-xs"
+              className="flex-1 min-w-[200px] px-3 py-1.5 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-transparent text-xs"
             />
             <button
               type="button"
               disabled={busy}
               onClick={submitStatusChange}
-              className="px-3.5 py-1.5 rounded-lg bg-[#073C32] text-white text-xs font-bold hover:bg-[#059669] disabled:opacity-60"
+              className="px-3.5 py-1.5 rounded-lg bg-[#0E1322] text-white text-xs font-bold hover:bg-[#2553EB] disabled:opacity-60"
             >
               Confirm
             </button>
@@ -801,7 +801,7 @@ export function AdminUsersPage() {
         <div className="rounded-2xl vv-card overflow-x-auto">
           <table className="w-full min-w-[680px] text-xs sm:text-[13px]">
             <thead>
-              <tr className="border-b border-[#E4E9E4] dark:border-[#243D35] text-left text-[#64748B]">
+              <tr className="border-b border-[#E2E5EC] dark:border-[#252D42] text-left text-[#64748B]">
                 <th className="py-3.5 px-4">User</th>
                 <th className="py-3.5 px-3">Store</th>
                 <th className="py-3.5 px-3">Role</th>
@@ -810,26 +810,26 @@ export function AdminUsersPage() {
                 {isLiveAdmin && <th className="py-3.5 px-4 text-right no-print">Action</th>}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E4E9E4] dark:divide-[#243D35]">
+            <tbody className="divide-y divide-[#E2E5EC] dark:divide-[#252D42]">
               {filtered.map((u) => {
                 const isActive = u.status === 'Active';
                 const isSelf = Boolean(u.id && user?.id === u.id);
                 return (
-                  <tr key={u.email} className="hover:bg-[#F6F7F2]/60 dark:hover:bg-white/5 transition-colors">
+                  <tr key={u.email} className="hover:bg-[#F5F6F8]/60 dark:hover:bg-white/5 transition-colors">
                     <td className="py-3.5 px-4">
                       <div className="flex items-center gap-3">
-                        <span className="h-8 w-8 rounded-full bg-[#073C32] text-[#D8F69B] font-bold text-xs flex items-center justify-center shrink-0">
+                        <span className="h-8 w-8 rounded-full bg-[#0E1322] text-[#FBBF24] font-bold text-xs flex items-center justify-center shrink-0">
                           {u.name.split(' ').map((n) => n[0]).join('').slice(0, 2)}
                         </span>
                         <div>
-                          <p className="font-semibold text-[#073C32] dark:text-white">{u.name}</p>
+                          <p className="font-semibold text-[#0E1322] dark:text-white">{u.name}</p>
                           <p className="text-[11.5px] text-[#64748B] font-mono">{u.email}</p>
                         </div>
                       </div>
                     </td>
                     <td className="py-3.5 px-3 font-medium">{u.store}</td>
                     <td className="py-3.5 px-3">
-                      <span className="px-2 py-0.5 rounded-md bg-[#D1FAE5]/70 dark:bg-[#0D3D31] text-[#073C32] dark:text-[#D8F69B] text-[11px] font-semibold">
+                      <span className="px-2 py-0.5 rounded-md bg-[#DBEAFE]/70 dark:bg-[#162038] text-[#0E1322] dark:text-[#FBBF24] text-[11px] font-semibold">
                         {u.role}
                       </span>
                     </td>
@@ -838,7 +838,7 @@ export function AdminUsersPage() {
                       <span
                         className={`px-2 py-0.5 rounded-md text-[11px] font-semibold ${
                           isActive
-                            ? 'bg-[#D1FAE5] text-[#073C32]'
+                            ? 'bg-[#DBEAFE] text-[#0E1322]'
                             : 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300'
                         }`}
                       >
@@ -860,7 +860,7 @@ export function AdminUsersPage() {
                                 nextStatus: isActive ? 'suspended' : 'active',
                               });
                             }}
-                            className={`text-xs font-semibold hover:underline ${isActive ? 'text-[#EF4444]' : 'text-[#059669]'}`}
+                            className={`text-xs font-semibold hover:underline ${isActive ? 'text-[#EF4444]' : 'text-[#2553EB]'}`}
                           >
                             {isActive ? 'Suspend' : 'Reactivate'}
                           </button>
@@ -941,17 +941,17 @@ export function AdminBusinessesPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search stores or cities..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs"
               />
             </div>
-            <div className="inline-flex rounded-lg bg-white dark:bg-[#13241F] border border-[#E4E9E4] dark:border-[#243D35] p-0.5 text-[11px] font-semibold">
+            <div className="inline-flex rounded-lg bg-white dark:bg-[#111520] border border-[#E2E5EC] dark:border-[#252D42] p-0.5 text-[11px] font-semibold">
               {(['all', 'active', 'suspended'] as const).map((st) => (
                 <button
                   key={st}
                   type="button"
                   onClick={() => setStatusFilter(st)}
                   className={`px-2.5 py-1 rounded-md capitalize ${
-                    statusFilter === st ? 'bg-[#073C32] text-[#D8F69B]' : 'text-[#64748B]'
+                    statusFilter === st ? 'bg-[#0E1322] text-[#FBBF24]' : 'text-[#64748B]'
                   }`}
                 >
                   {st}
@@ -973,17 +973,17 @@ export function AdminBusinessesPage() {
                   rows: filtered.map((s) => [s.name, s.city, s.status.toUpperCase(), s.skus, s.sales, formatPdfMoney(s.invValue)]),
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
             >
-              <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+              <FileDown className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Export PDF</span>
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
             >
-              <Printer className="h-3.5 w-3.5 text-[#059669]" />
+              <Printer className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Print</span>
             </button>
           </div>
@@ -994,11 +994,11 @@ export function AdminBusinessesPage() {
             type="button"
             key={s.id}
             onClick={() => setSelectedBiz({ id: s.id, name: s.name })}
-            className="text-left p-5 rounded-2xl vv-card vv-card-hover space-y-4 hover:border-[#059669] transition-colors"
+            className="text-left p-5 rounded-2xl vv-card vv-card-hover space-y-4 hover:border-[#2553EB] transition-colors"
           >
             <div className="flex items-start justify-between gap-2">
               <div className="flex items-center gap-3 min-w-0">
-                <div className="h-10 w-10 rounded-xl bg-[#073C32] text-[#D8F69B] flex items-center justify-center shrink-0">
+                <div className="h-10 w-10 rounded-xl bg-[#0E1322] text-[#FBBF24] flex items-center justify-center shrink-0">
                   <Store className="h-5 w-5" />
                 </div>
                 <div className="min-w-0">
@@ -1011,12 +1011,12 @@ export function AdminBusinessesPage() {
                   Suspended
                 </span>
               ) : s.isCurrent ? (
-                <span className="px-2 py-0.5 rounded-md bg-[#D1FAE5] text-[#073C32] text-[10.5px] font-bold shrink-0">
+                <span className="px-2 py-0.5 rounded-md bg-[#DBEAFE] text-[#0E1322] text-[10.5px] font-bold shrink-0">
                   Your store
                 </span>
               ) : null}
             </div>
-            <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#E4E9E4] dark:border-[#243D35] text-center">
+            <div className="grid grid-cols-3 gap-2 pt-3 border-t border-[#E2E5EC] dark:border-[#252D42] text-center">
               <div>
                 <p className="text-[10.5px] text-[#64748B]">SKUs</p>
                 <p className="font-mono font-bold text-sm tabular-nums">{s.skus}</p>
@@ -1031,8 +1031,8 @@ export function AdminBusinessesPage() {
               </div>
             </div>
             <div className="flex items-center justify-between text-[11px]">
-              <span className="font-medium text-[#059669]">{s.mode}</span>
-              <span className="font-bold text-[#073C32] dark:text-[#D8F69B] inline-flex items-center gap-1">
+              <span className="font-medium text-[#2553EB]">{s.mode}</span>
+              <span className="font-bold text-[#0E1322] dark:text-[#FBBF24] inline-flex items-center gap-1">
                 <span>Inspect</span>
                 <ArrowRight className="h-3 w-3" />
               </span>
@@ -1089,14 +1089,14 @@ export function AdminAnalyticsPage() {
           <p className="text-xs text-[#64748B]">
             {isLive ? 'Live 7-day telemetry from Supabase sales, profiles & ai_usage_logs' : 'Preview sample analytics — sign in as live admin for real platform totals'}
           </p>
-          <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${isLive ? 'bg-[#D1FAE5] text-[#073C32]' : 'bg-amber-100 text-amber-800'}`}>
+          <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${isLive ? 'bg-[#DBEAFE] text-[#0E1322]' : 'bg-amber-100 text-amber-800'}`}>
             {isLive ? 'Live Data' : 'Sample Preview'}
           </span>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           <div className="p-5 rounded-2xl vv-card flex items-center gap-4">
-            <div className="h-11 w-11 rounded-xl bg-[#D1FAE5] text-[#073C32] flex items-center justify-center shrink-0">
+            <div className="h-11 w-11 rounded-xl bg-[#DBEAFE] text-[#0E1322] flex items-center justify-center shrink-0">
               <Mic className="h-5 w-5" />
             </div>
             <div>
@@ -1137,8 +1137,8 @@ export function AdminAnalyticsPage() {
                   <YAxis tick={{ fontSize: 12, fill: '#64748B' }} allowDecimals={false} />
                   <Tooltip contentStyle={{ borderRadius: 10, borderColor: '#E5E7EB', fontSize: 12 }} />
                   <Legend wrapperStyle={{ fontSize: 11 }} />
-                  <Bar dataKey="voiceBills" name="Voice Sales" fill="#073C32" radius={[5, 5, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="scans" name="Invoice Scans" fill="#10B981" radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="voiceBills" name="Voice Sales" fill="#0E1322" radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="scans" name="Invoice Scans" fill="#3B82F6" radius={[5, 5, 0, 0]} isAnimationActive={false} />
                   <Bar dataKey="assistant" name="Assistant" fill="#6366F1" radius={[5, 5, 0, 0]} isAnimationActive={false} />
                   <Bar dataKey="tts" name="AI Voice (TTS)" fill="#F59E0B" radius={[5, 5, 0, 0]} isAnimationActive={false} />
                 </BarChart>
@@ -1158,7 +1158,7 @@ export function AdminAnalyticsPage() {
                     <XAxis type="number" tick={{ fontSize: 11, fill: '#64748B' }} />
                     <YAxis type="category" dataKey="name" width={100} tick={{ fontSize: 11, fill: '#64748B' }} />
                     <Tooltip formatter={(val) => `₹${Number(val ?? 0).toLocaleString('en-IN')}`} />
-                    <Bar dataKey="revenue" name="Revenue" fill="#059669" radius={[0, 5, 5, 0]} isAnimationActive={false} />
+                    <Bar dataKey="revenue" name="Revenue" fill="#2553EB" radius={[0, 5, 5, 0]} isAnimationActive={false} />
                   </BarChart>
                 </ResponsiveContainer>
               </div>
@@ -1288,7 +1288,7 @@ export function AdminAIUsagePage() {
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 text-sm">
-            <Sparkles className="h-4 w-4 text-[#059669]" />
+            <Sparkles className="h-4 w-4 text-[#2553EB]" />
             <span>
               Configured model: <code className="font-mono font-bold">{config?.geminiModel || 'gemini-helium'}</code>
             </span>
@@ -1299,16 +1299,16 @@ export function AdminAIUsagePage() {
                 <button
                   type="button"
                   onClick={exportCsv}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
                 >
-                  <Download className="h-3.5 w-3.5 text-[#059669]" /> Export CSV
+                  <Download className="h-3.5 w-3.5 text-[#2553EB]" /> Export CSV
                 </button>
               )}
               <button
                 type="button"
                 onClick={load}
                 disabled={loading}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} /> Refresh
               </button>
@@ -1320,14 +1320,14 @@ export function AdminAIUsagePage() {
         {health && (
           <div className="p-4 rounded-2xl vv-card grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
             <div className="flex items-center gap-2.5">
-              <Server className={`h-4 w-4 shrink-0 ${health.supabaseOk ? 'text-[#059669]' : 'text-[#EF4444]'}`} />
+              <Server className={`h-4 w-4 shrink-0 ${health.supabaseOk ? 'text-[#2553EB]' : 'text-[#EF4444]'}`} />
               <div>
                 <p className="text-[#64748B]">Supabase DB</p>
                 <p className="font-bold font-mono">{health.supabaseOk ? `Healthy · ${health.dbLatencyMs}ms` : 'Issue detected'}</p>
               </div>
             </div>
             <div className="flex items-center gap-2.5">
-              <Sparkles className={`h-4 w-4 shrink-0 ${health.geminiConfigured ? 'text-[#059669]' : 'text-amber-500'}`} />
+              <Sparkles className={`h-4 w-4 shrink-0 ${health.geminiConfigured ? 'text-[#2553EB]' : 'text-amber-500'}`} />
               <div>
                 <p className="text-[#64748B]">Gemini API</p>
                 <p className="font-bold font-mono">{health.geminiConfigured ? 'Configured' : 'Missing Key'}</p>
@@ -1336,9 +1336,9 @@ export function AdminAIUsagePage() {
             <div>
               <p className="text-[#64748B]">24h Errors / 429 Quota</p>
               <p className="font-bold font-mono">
-                <span className={health.errors24h > 0 ? 'text-[#EF4444]' : 'text-[#059669]'}>{health.errors24h}</span>
+                <span className={health.errors24h > 0 ? 'text-[#EF4444]' : 'text-[#2553EB]'}>{health.errors24h}</span>
                 {' / '}
-                <span className={health.rateLimits24h > 0 ? 'text-amber-600' : 'text-[#059669]'}>{health.rateLimits24h} quota</span>
+                <span className={health.rateLimits24h > 0 ? 'text-amber-600' : 'text-[#2553EB]'}>{health.rateLimits24h} quota</span>
               </p>
             </div>
             <div>
@@ -1356,7 +1356,7 @@ export function AdminAIUsagePage() {
           <div className="space-y-5">
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
               <div className="p-4 rounded-2xl vv-card"><p className="text-xs text-[#64748B]">Total requests</p><p className="text-2xl font-extrabold font-mono">{usage.totalRequests}</p></div>
-              <div className="p-4 rounded-2xl vv-card"><p className="text-xs text-[#64748B]">Success rate</p><p className="text-2xl font-extrabold font-mono text-[#059669]">{successRate}%</p><p className="text-[11px] text-[#64748B]">{usage.successCount} ok</p></div>
+              <div className="p-4 rounded-2xl vv-card"><p className="text-xs text-[#64748B]">Success rate</p><p className="text-2xl font-extrabold font-mono text-[#2553EB]">{successRate}%</p><p className="text-[11px] text-[#64748B]">{usage.successCount} ok</p></div>
               <div className="p-4 rounded-2xl vv-card"><p className="text-xs text-[#64748B]">Errors</p><p className="text-2xl font-extrabold font-mono text-[#EF4444]">{usage.errorCount}</p></div>
               <div className="p-4 rounded-2xl vv-card"><p className="text-xs text-[#64748B]">Avg latency</p><p className="text-2xl font-extrabold font-mono">{usage.avgLatencyMs}ms</p></div>
             </div>
@@ -1364,7 +1364,7 @@ export function AdminAIUsagePage() {
             {/* Feature chart & error breakdown */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
               <div className="lg:col-span-8 p-5 rounded-2xl vv-card space-y-3">
-                <h3 className="font-display font-bold text-sm text-[#073C32] dark:text-white">Requests by Feature</h3>
+                <h3 className="font-display font-bold text-sm text-[#0E1322] dark:text-white">Requests by Feature</h3>
                 <div className="h-56 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={chartByFeature}>
@@ -1373,7 +1373,7 @@ export function AdminAIUsagePage() {
                       <YAxis allowDecimals={false} tick={{ fontSize: 11, fill: '#64748B' }} />
                       <Tooltip />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
-                      <Bar dataKey="success" name="Success" fill="#059669" radius={[5, 5, 0, 0]} isAnimationActive={false} />
+                      <Bar dataKey="success" name="Success" fill="#2553EB" radius={[5, 5, 0, 0]} isAnimationActive={false} />
                       <Bar dataKey="error" name="Error" fill="#EF4444" radius={[5, 5, 0, 0]} isAnimationActive={false} />
                     </BarChart>
                   </ResponsiveContainer>
@@ -1381,9 +1381,9 @@ export function AdminAIUsagePage() {
               </div>
 
               <div className="lg:col-span-4 p-5 rounded-2xl vv-card space-y-3">
-                <h3 className="font-display font-bold text-sm text-[#073C32] dark:text-white">Error Breakdown</h3>
+                <h3 className="font-display font-bold text-sm text-[#0E1322] dark:text-white">Error Breakdown</h3>
                 {errorCodeCounts.length === 0 ? (
-                  <div className="py-8 text-center text-xs text-[#059669] font-semibold">
+                  <div className="py-8 text-center text-xs text-[#2553EB] font-semibold">
                     Zero errors recorded in recent logs!
                   </div>
                 ) : (
@@ -1408,13 +1408,13 @@ export function AdminAIUsagePage() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search feature, model, or error..."
-                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+                  className="w-full pl-8 pr-3 py-1.5 rounded-xl border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs"
                 />
               </div>
               <select
                 value={featureFilter}
                 onChange={(e) => setFeatureFilter(e.target.value)}
-                className="px-3 py-1.5 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+                className="px-3 py-1.5 rounded-xl border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs"
               >
                 <option value="all">All features</option>
                 {featureOptions.map((f) => <option key={f} value={f}>{f}</option>)}
@@ -1422,7 +1422,7 @@ export function AdminAIUsagePage() {
               <select
                 value={statusFilter}
                 onChange={(e) => setStatusFilter(e.target.value as 'all' | 'success' | 'error')}
-                className="px-3 py-1.5 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+                className="px-3 py-1.5 rounded-xl border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs"
               >
                 <option value="all">All statuses</option>
                 <option value="success">Success only</option>
@@ -1431,7 +1431,7 @@ export function AdminAIUsagePage() {
               <span className="text-xs text-[#64748B] ml-auto">Showing {filteredLogs.length} of {usage.logs.length}</span>
             </div>
 
-            <div className="rounded-2xl vv-card p-4 text-xs divide-y divide-[#E4E9E4] dark:divide-[#243D35]">
+            <div className="rounded-2xl vv-card p-4 text-xs divide-y divide-[#E2E5EC] dark:divide-[#252D42]">
               {filteredLogs.length === 0 ? (
                 <p className="py-6 text-center text-[#64748B]">No logs match your current filter.</p>
               ) : (
@@ -1441,7 +1441,7 @@ export function AdminAIUsagePage() {
                       <span
                         className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold uppercase ${
                           l.status === 'success'
-                            ? 'bg-[#D1FAE5] text-[#073C32]'
+                            ? 'bg-[#DBEAFE] text-[#0E1322]'
                             : 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300'
                         }`}
                       >
@@ -1466,17 +1466,17 @@ export function AdminAIUsagePage() {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <div className="p-5 rounded-2xl vv-card space-y-1">
                 <p className="text-xs text-[#64748B]">Invoice Extraction Endpoint</p>
-                <p className="font-mono text-sm font-bold text-[#073C32] dark:text-[#D8F69B]">/api/gemini/invoice-extract</p>
+                <p className="font-mono text-sm font-bold text-[#0E1322] dark:text-[#FBBF24]">/api/gemini/invoice-extract</p>
                 <p className="text-xs text-[#64748B]">Zod-validated JSON schema output</p>
               </div>
               <div className="p-5 rounded-2xl vv-card space-y-1">
                 <p className="text-xs text-[#64748B]">Voice Command Parser</p>
-                <p className="font-mono text-sm font-bold text-[#073C32] dark:text-[#D8F69B]">/api/gemini/parse-command</p>
+                <p className="font-mono text-sm font-bold text-[#0E1322] dark:text-[#FBBF24]">/api/gemini/parse-command</p>
                 <p className="text-xs text-[#64748B]">EN / TE / HI conversational corrections</p>
               </div>
               <div className="p-5 rounded-2xl vv-card space-y-1">
                 <p className="text-xs text-[#64748B]">Shelf Audit &amp; Morning Briefing</p>
-                <p className="font-mono text-sm font-bold text-[#073C32] dark:text-[#D8F69B]">/api/gemini/shelf-audit</p>
+                <p className="font-mono text-sm font-bold text-[#0E1322] dark:text-[#FBBF24]">/api/gemini/shelf-audit</p>
                 <p className="text-xs text-[#64748B]">Vision shelf count + spoken daily updates</p>
               </div>
             </div>
@@ -1557,13 +1557,13 @@ export function AdminActivityPage() {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search audit events..."
-                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+                className="w-full pl-8 pr-3 py-1.5 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs"
               />
             </div>
             <select
               value={actionFilter}
               onChange={(e) => setActionFilter(e.target.value)}
-              className="px-2.5 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+              className="px-2.5 py-1.5 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs"
             >
               <option value="all">All actions</option>
               {actionTypes.map((a) => (
@@ -1573,7 +1573,7 @@ export function AdminActivityPage() {
             <select
               value={severityFilter}
               onChange={(e) => setSeverityFilter(e.target.value as 'all' | 'ok' | 'warn' | 'info')}
-              className="px-2.5 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+              className="px-2.5 py-1.5 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs"
             >
               <option value="all">All levels</option>
               <option value="ok">OK</option>
@@ -1585,15 +1585,15 @@ export function AdminActivityPage() {
             <button
               type="button"
               onClick={handleExportCsv}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
             >
-              <Download className="h-3.5 w-3.5 text-[#059669]" />
+              <Download className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>CSV</span>
             </button>
             <button
               type="button"
               onClick={handleExportJson}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
             >
               <Download className="h-3.5 w-3.5 text-[#6366F1]" />
               <span>JSON</span>
@@ -1610,14 +1610,14 @@ export function AdminActivityPage() {
                   rows: filtered.map((l) => [l.time, l.action, l.actor, l.detail, l.severity.toUpperCase()]),
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
             >
-              <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+              <FileDown className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>PDF</span>
             </button>
           </div>
         </div>
-        <div className="rounded-2xl vv-card divide-y divide-[#E4E9E4] dark:divide-[#243D35]">
+        <div className="rounded-2xl vv-card divide-y divide-[#E2E5EC] dark:divide-[#252D42]">
           {filtered.length === 0 ? (
             <p className="p-8 text-center text-xs text-[#64748B]">No audit log entries match your filters.</p>
           ) : (
@@ -1631,7 +1631,7 @@ export function AdminActivityPage() {
                       <span
                         className={`mt-0.5 h-8 w-8 rounded-xl flex items-center justify-center shrink-0 ${
                           l.severity === 'ok'
-                            ? 'bg-[#D1FAE5] text-[#073C32]'
+                            ? 'bg-[#DBEAFE] text-[#0E1322]'
                             : l.severity === 'warn'
                               ? 'bg-amber-100 text-amber-800'
                               : 'bg-indigo-100 text-indigo-800'
@@ -1640,7 +1640,7 @@ export function AdminActivityPage() {
                         <Activity className="h-4 w-4" />
                       </span>
                       <div>
-                        <p className="font-semibold text-[#073C32] dark:text-white">
+                        <p className="font-semibold text-[#0E1322] dark:text-white">
                           {l.action} <span className="text-xs font-normal text-[#64748B]">· {l.actor}</span>
                         </p>
                         <p className="text-xs text-[#64748B] mt-0.5">{l.detail}</p>
@@ -1648,7 +1648,7 @@ export function AdminActivityPage() {
                           <button
                             type="button"
                             onClick={() => setExpandedId(isOpen ? null : l.id)}
-                            className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#059669] hover:underline"
+                            className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#2553EB] hover:underline"
                           >
                             {isOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
                             <span>{isOpen ? 'Hide state diff' : 'View before / after diff'}</span>
@@ -1830,26 +1830,26 @@ export function AdminSettingsPage() {
         {/* Global Maintenance Banner + AI Feature Flags + Alert Thresholds */}
         <form onSubmit={handleSaveControls} className="p-6 rounded-2xl vv-card space-y-5">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-[#073C32] text-[#D8F69B] flex items-center justify-center shrink-0">
+            <div className="h-9 w-9 rounded-xl bg-[#0E1322] text-[#FBBF24] flex items-center justify-center shrink-0">
               <SlidersHorizontal className="h-4.5 w-4.5" />
             </div>
             <div>
-              <h2 className="font-display font-bold text-lg text-[#073C32] dark:text-white">Platform Controls &amp; Feature Flags</h2>
+              <h2 className="font-display font-bold text-lg text-[#0E1322] dark:text-white">Platform Controls &amp; Feature Flags</h2>
               <p className="text-xs text-[#64748B]">Control the global maintenance banner, AI modules &amp; health alerts</p>
             </div>
           </div>
 
-          <div className="p-4 rounded-xl bg-[#F6F7F2] dark:bg-[#0E1C18] border border-[#E4E9E4] dark:border-[#243D35] space-y-3">
+          <div className="p-4 rounded-xl bg-[#F5F6F8] dark:bg-[#0D111A] border border-[#E2E5EC] dark:border-[#252D42] space-y-3">
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-bold text-[#073C32] dark:text-white">Global Maintenance Banner</p>
+                <p className="text-sm font-bold text-[#0E1322] dark:text-white">Global Maintenance Banner</p>
                 <p className="text-xs text-[#64748B]">Displayed live at the top of every shopkeeper screen</p>
               </div>
               <input
                 type="checkbox"
                 checked={bannerEnabled}
                 onChange={(e) => setBannerEnabled(e.target.checked)}
-                className="h-5 w-5 accent-[#059669]"
+                className="h-5 w-5 accent-[#2553EB]"
               />
             </div>
             <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
@@ -1857,12 +1857,12 @@ export function AdminSettingsPage() {
                 value={bannerMsg}
                 onChange={(e) => setBannerMsg(e.target.value)}
                 placeholder="e.g. Scheduled maintenance tonight 11:30 PM – 12:00 AM IST"
-                className="sm:col-span-3 px-3 py-2 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+                className="sm:col-span-3 px-3 py-2 rounded-xl border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs"
               />
               <select
                 value={bannerSeverity}
                 onChange={(e) => setBannerSeverity(e.target.value as 'info' | 'warning' | 'danger')}
-                className="px-3 py-2 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+                className="px-3 py-2 rounded-xl border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs"
               >
                 <option value="info">Info</option>
                 <option value="warning">Warning</option>
@@ -1873,7 +1873,7 @@ export function AdminSettingsPage() {
 
           <div className="space-y-2">
             <p className="text-xs font-bold uppercase tracking-wider text-[#64748B]">AI Module Feature Flags</p>
-            <div className="divide-y divide-[#E4E9E4] dark:divide-[#243D35] rounded-xl border border-[#E4E9E4] dark:border-[#243D35] px-3.5">
+            <div className="divide-y divide-[#E2E5EC] dark:divide-[#252D42] rounded-xl border border-[#E2E5EC] dark:border-[#252D42] px-3.5">
               {aiToggleLabels.map((f) => (
                 <label key={f.key} className="py-2.5 flex items-center justify-between gap-3 cursor-pointer">
                   <div>
@@ -1884,7 +1884,7 @@ export function AdminSettingsPage() {
                     type="checkbox"
                     checked={aiFeatures[f.key]}
                     onChange={(e) => setAiFeatures((prev) => ({ ...prev, [f.key]: e.target.checked }))}
-                    className="h-4.5 w-4.5 accent-[#059669]"
+                    className="h-4.5 w-4.5 accent-[#2553EB]"
                   />
                 </label>
               ))}
@@ -1900,7 +1900,7 @@ export function AdminSettingsPage() {
                 max={100000}
                 value={dailyAiSoftLimit}
                 onChange={(e) => setDailyAiSoftLimit(Number(e.target.value))}
-                className="mt-1 w-full px-3 py-2 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-transparent text-sm font-mono"
+                className="mt-1 w-full px-3 py-2 rounded-xl border border-[#E2E5EC] dark:border-[#252D42] bg-transparent text-sm font-mono"
               />
             </div>
             <div>
@@ -1911,7 +1911,7 @@ export function AdminSettingsPage() {
                 max={100}
                 value={errorRateAlertPct}
                 onChange={(e) => setErrorRateAlertPct(Number(e.target.value))}
-                className="mt-1 w-full px-3 py-2 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-transparent text-sm font-mono"
+                className="mt-1 w-full px-3 py-2 rounded-xl border border-[#E2E5EC] dark:border-[#252D42] bg-transparent text-sm font-mono"
               />
             </div>
           </div>
@@ -1919,7 +1919,7 @@ export function AdminSettingsPage() {
           <button
             type="submit"
             disabled={!isLiveAdmin || savingControls}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#059669] text-white text-xs font-bold hover:bg-[#073C32] disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#2553EB] text-white text-xs font-bold hover:bg-[#0E1322] disabled:opacity-50"
           >
             <span>{savingControls ? 'Saving...' : isLiveAdmin ? 'Save Platform Controls' : 'Requires live admin login'}</span>
           </button>
@@ -1928,11 +1928,11 @@ export function AdminSettingsPage() {
         {/* Broadcast Announcement Composer */}
         <form onSubmit={sendBroadcast} className="p-6 rounded-2xl vv-card space-y-4">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-[#073C32] text-[#D8F69B] flex items-center justify-center shrink-0">
+            <div className="h-9 w-9 rounded-xl bg-[#0E1322] text-[#FBBF24] flex items-center justify-center shrink-0">
               <Megaphone className="h-4.5 w-4.5" />
             </div>
             <div>
-              <h2 className="font-display font-bold text-lg text-[#073C32] dark:text-white">Broadcast Announcement</h2>
+              <h2 className="font-display font-bold text-lg text-[#0E1322] dark:text-white">Broadcast Announcement</h2>
               <p className="text-xs text-[#64748B]">Send an in-app notification directly to shopkeepers</p>
             </div>
           </div>
@@ -1943,13 +1943,13 @@ export function AdminSettingsPage() {
               value={bTitle}
               onChange={(e) => setBTitle(e.target.value)}
               placeholder="Announcement title"
-              className="px-3.5 py-2 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-transparent text-sm"
+              className="px-3.5 py-2 rounded-xl border border-[#E2E5EC] dark:border-[#252D42] bg-transparent text-sm"
             />
             <div className="grid grid-cols-2 gap-2">
               <select
                 value={bSeverity}
                 onChange={(e) => setBSeverity(e.target.value as 'info' | 'warning' | 'success' | 'danger')}
-                className="px-3 py-2 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+                className="px-3 py-2 rounded-xl border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs"
               >
                 <option value="info">Info</option>
                 <option value="success">Success</option>
@@ -1959,7 +1959,7 @@ export function AdminSettingsPage() {
               <select
                 value={bTarget}
                 onChange={(e) => setBTarget(e.target.value)}
-                className="px-3 py-2 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+                className="px-3 py-2 rounded-xl border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs"
               >
                 <option value="all">All active shops</option>
                 {(overview?.businesses || []).map((b) => (
@@ -1975,20 +1975,20 @@ export function AdminSettingsPage() {
             value={bMessage}
             onChange={(e) => setBMessage(e.target.value)}
             placeholder="Write your message for shopkeepers (feature update, maintenance notice, festival tip...)"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-transparent text-sm"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2E5EC] dark:border-[#252D42] bg-transparent text-sm"
           />
 
           <button
             type="submit"
             disabled={!isLiveAdmin || sending}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#073C32] text-white text-xs font-bold hover:bg-[#059669] disabled:opacity-50"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0E1322] text-white text-xs font-bold hover:bg-[#2553EB] disabled:opacity-50"
           >
-            <Megaphone className="h-3.5 w-3.5 text-[#D8F69B]" />
+            <Megaphone className="h-3.5 w-3.5 text-[#FBBF24]" />
             <span>{sending ? 'Sending...' : isLiveAdmin ? 'Send Announcement' : 'Requires live admin login'}</span>
           </button>
 
           {sentAnnouncements.length > 0 && (
-            <div className="pt-3 border-t border-[#E4E9E4] dark:border-[#243D35] space-y-2">
+            <div className="pt-3 border-t border-[#E2E5EC] dark:border-[#252D42] space-y-2">
               <p className="text-[11px] font-bold uppercase tracking-wider text-[#64748B]">Recent Sent History</p>
               {sentAnnouncements.map((a) => (
                 <div key={a.id} className="flex items-center justify-between gap-2 text-xs">
@@ -2001,8 +2001,8 @@ export function AdminSettingsPage() {
         </form>
 
         <div className="p-6 rounded-2xl vv-card space-y-4">
-          <h2 className="font-display font-bold text-lg text-[#073C32] dark:text-white">Runtime Environment Checklist</h2>
-          <div className="divide-y divide-[#E4E9E4] dark:divide-[#243D35]">
+          <h2 className="font-display font-bold text-lg text-[#0E1322] dark:text-white">Runtime Environment Checklist</h2>
+          <div className="divide-y divide-[#E2E5EC] dark:divide-[#252D42]">
             {checks.map((c) => (
               <div key={c.label} className="py-3 flex items-center justify-between gap-4">
                 <div>
@@ -2011,7 +2011,7 @@ export function AdminSettingsPage() {
                 </div>
                 <span
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold shrink-0 ${
-                    c.ok ? 'bg-[#D1FAE5] text-[#073C32]' : 'bg-amber-100 text-amber-900'
+                    c.ok ? 'bg-[#DBEAFE] text-[#0E1322]' : 'bg-amber-100 text-amber-900'
                   }`}
                 >
                   {c.ok ? <CheckCircle2 className="h-3.5 w-3.5" /> : <AlertCircle className="h-3.5 w-3.5" />}
@@ -2023,10 +2023,10 @@ export function AdminSettingsPage() {
         </div>
 
         <div className="p-6 rounded-2xl vv-card space-y-3">
-          <h3 className="font-display font-bold text-base text-[#073C32] dark:text-white">
+          <h3 className="font-display font-bold text-base text-[#0E1322] dark:text-white">
             How to Grant Your First Live Admin User
           </h3>
-          <ol className="list-decimal list-inside text-xs sm:text-sm text-[#476058] dark:text-[#DCEBE6] space-y-2 leading-relaxed">
+          <ol className="list-decimal list-inside text-xs sm:text-sm text-[#475569] dark:text-[#CBD5E1] space-y-2 leading-relaxed">
             <li>Configure Supabase &amp; Gemini secrets in AI Studio <strong>Settings → Secrets</strong>.</li>
             <li>Run <code className="font-mono">supabase/migrations/0001_initial_schema.sql</code> in the Supabase SQL Editor.</li>
             <li>Sign up normally inside the app so your account exists in <code className="font-mono">auth.users</code>.</li>

@@ -126,7 +126,7 @@ export function Visual3DPage() {
 
   return (
     <AppShell title="3D Business Visual">
-      <div className="relative w-full h-[calc(100svh-196px)] sm:h-[calc(100vh-152px)] min-h-[480px] sm:min-h-[560px] max-h-[820px] rounded-2xl sm:rounded-3xl overflow-hidden border border-[#0D5245] bg-[#06231D] shadow-xl">
+      <div className="relative w-full h-[calc(100svh-196px)] sm:h-[calc(100vh-152px)] min-h-[480px] sm:min-h-[560px] max-h-[820px] rounded-2xl sm:rounded-3xl overflow-hidden border border-[#1F2942] bg-[#06231D] shadow-xl">
         {/* Isolated Full-Viewport WebGL Mount */}
         <Scene3DCanvas
           ref={canvasRef}
@@ -143,14 +143,14 @@ export function Visual3DPage() {
           className="pointer-events-none absolute top-3 left-3 sm:top-4 sm:left-4 z-10 max-w-[min(320px,calc(100%-24px))] rounded-2xl border border-white/15 px-3.5 py-2.5 text-white shadow-lg"
           style={{ backgroundColor: 'rgba(5, 40, 33, 0.92)' }}
         >
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#D8F69B]">
+          <div className="flex flex-wrap items-center gap-2 text-[11px] font-semibold text-[#FBBF24]">
             {dataset.isOverallLoss ? (
               <TrendingDown className="h-3.5 w-3.5 text-[#FDA4AF] shrink-0" />
             ) : (
               <TrendingUp className="h-3.5 w-3.5 shrink-0" />
             )}
             <span>{activeModeMeta.label}</span>
-            <span className="text-[#8EB3A8]">· {dataset.periodLabel}</span>
+            <span className="text-[#8294B2]">· {dataset.periodLabel}</span>
           </div>
           <div className="mt-1 flex flex-wrap items-baseline gap-2">
             <span
@@ -162,7 +162,7 @@ export function Visual3DPage() {
                 ? `−${formatINRFromPaise(Math.abs(dataset.totalNetProfitPaise))}`
                 : formatINRFromPaise(dataset.totalNetProfitPaise)}
             </span>
-            <span className="text-[11px] text-[#A7C4BB]">
+            <span className="text-[11px] text-[#94A3B8]">
               {dataset.isInventoryFallback
                 ? 'Est. margin'
                 : dataset.isOverallLoss
@@ -170,7 +170,7 @@ export function Visual3DPage() {
                   : 'Net profit'}
             </span>
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#A7C4BB]">
+          <div className="mt-1 flex flex-wrap items-center gap-1.5 text-[10.5px] text-[#94A3B8]">
             <span>Sales {formatINRFromPaise(dataset.totalNetSalesPaise)}</span>
             {dataset.isSamplePreview && (
               <span className="rounded px-1.5 py-0.5 bg-amber-400/20 text-[#FDE68A] border border-amber-300/30 font-semibold">
@@ -178,23 +178,23 @@ export function Visual3DPage() {
               </span>
             )}
           </div>
-          <div className="mt-1.5 pt-1.5 border-t border-white/10 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] font-semibold text-[#DCEBE6]">
+          <div className="mt-1.5 pt-1.5 border-t border-white/10 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[10px] font-semibold text-[#CBD5E1]">
             {mode === 'pnl_comparison' ? (
               <>
                 <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#0F766E]" />Sales</span>
-                <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#10B981]" />Profit</span>
+                <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#3B82F6]" />Profit</span>
                 <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#F59E0B]" />Expenses</span>
               </>
             ) : mode === 'net_pnl' ? (
               <>
-                <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#10B981]" />Profit (Up)</span>
+                <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#3B82F6]" />Profit (Up)</span>
                 <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#D4B16A]" />Zero</span>
                 <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#E11D48]" />Loss (Down)</span>
               </>
             ) : (
               <>
                 <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#0F766E]" />{dataset.isInventoryFallback ? 'Retail' : 'Revenue'}</span>
-                <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#10B981]" />{dataset.isInventoryFallback ? 'Margin' : 'Profit'}</span>
+                <span className="inline-flex items-center gap-1"><span className="h-2 w-2 rounded-sm bg-[#3B82F6]" />{dataset.isInventoryFallback ? 'Margin' : 'Profit'}</span>
               </>
             )}
           </div>
@@ -203,12 +203,12 @@ export function Visual3DPage() {
         {/* Transient Selected / Hovered Column Inspector (only visible when interacting with a tower) */}
         {activeInfo && (
           <div
-            className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10 w-[212px] sm:w-[238px] rounded-2xl border border-[#D8F69B]/35 p-3 text-white shadow-xl"
+            className="absolute top-3 right-3 sm:top-4 sm:right-4 z-10 w-[212px] sm:w-[238px] rounded-2xl border border-[#FBBF24]/35 p-3 text-white shadow-xl"
             style={{ backgroundColor: 'rgba(5, 40, 33, 0.94)' }}
           >
             <div className="flex items-start justify-between gap-2">
               <div className="min-w-0">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#D8F69B]">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-[#FBBF24]">
                   {selected ? 'Selected Tower' : 'Inspecting'}
                 </p>
                 <p className="font-display font-bold text-sm truncate">{activeInfo.label}</p>
@@ -218,7 +218,7 @@ export function Visual3DPage() {
                   type="button"
                   onClick={() => setSelected(null)}
                   aria-label="Clear selected column"
-                  className="p-1 rounded-lg text-[#A7C4BB] hover:text-white hover:bg-white/10"
+                  className="p-1 rounded-lg text-[#94A3B8] hover:text-white hover:bg-white/10"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -226,20 +226,20 @@ export function Visual3DPage() {
             </div>
             <div className="mt-2 pt-2 border-t border-white/10 space-y-1 text-[11px] font-mono tabular-nums">
               <div className="flex justify-between gap-2">
-                <span className="text-[#A7C4BB] font-sans">
+                <span className="text-[#94A3B8] font-sans">
                   {activeInfo.isInventoryFallback ? 'Retail Value' : 'Net Sales'}
                 </span>
                 <span className="font-bold text-[#5EEAD4]">{formatINRFromPaise(activeInfo.revenuePaise)}</span>
               </div>
               <div className="flex justify-between gap-2">
-                <span className="text-[#A7C4BB] font-sans">
+                <span className="text-[#94A3B8] font-sans">
                   {activeInfo.isInventoryFallback ? 'Est. Margin' : 'Gross Profit'}
                 </span>
                 <span className="font-bold text-[#6EE7B7]">{formatINRFromPaise(activeInfo.grossProfitPaise)}</span>
               </div>
               {activeInfo.expensesPaise > 0 && (
                 <div className="flex justify-between gap-2">
-                  <span className="text-[#A7C4BB] font-sans">Expenses</span>
+                  <span className="text-[#94A3B8] font-sans">Expenses</span>
                   <span className="font-bold text-[#FCD34D]">{formatINRFromPaise(activeInfo.expensesPaise)}</span>
                 </div>
               )}
@@ -247,14 +247,14 @@ export function Visual3DPage() {
                 <span className="text-white font-sans font-semibold">
                   {activeInfo.isLoss ? 'Net Loss' : 'Net Profit'}
                 </span>
-                <span className={`font-extrabold ${activeInfo.isLoss ? 'text-[#FDA4AF]' : 'text-[#D8F69B]'}`}>
+                <span className={`font-extrabold ${activeInfo.isLoss ? 'text-[#FDA4AF]' : 'text-[#FBBF24]'}`}>
                   {activeInfo.isLoss
                     ? `−${formatINRFromPaise(Math.abs(activeInfo.netProfitPaise))}`
                     : formatINRFromPaise(activeInfo.netProfitPaise)}
                 </span>
               </div>
               <div className="flex justify-between gap-2 text-[10.5px]">
-                <span className="text-[#A7C4BB] font-sans">Margin</span>
+                <span className="text-[#94A3B8] font-sans">Margin</span>
                 <span>{activeInfo.marginPct}%</span>
               </div>
             </div>
@@ -268,7 +268,7 @@ export function Visual3DPage() {
             type="button"
             onClick={() => setDockOpen((prev) => !prev)}
             aria-expanded={dockOpen}
-            className="pointer-events-auto mb-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/15 text-[11px] font-semibold text-[#DCEBE6] hover:text-white transition-colors shadow-md"
+            className="pointer-events-auto mb-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-white/15 text-[11px] font-semibold text-[#CBD5E1] hover:text-white transition-colors shadow-md"
             style={{ backgroundColor: 'rgba(5, 40, 33, 0.94)' }}
           >
             {dockOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
@@ -295,8 +295,8 @@ export function Visual3DPage() {
                         onClick={() => setMode(opt.id)}
                         className={`inline-flex items-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-bold transition-colors whitespace-nowrap ${
                           active
-                            ? 'bg-[#D8F69B] text-[#052C25]'
-                            : 'text-[#DCEBE6] hover:text-white hover:bg-white/10'
+                            ? 'bg-[#FBBF24] text-[#090D18]'
+                            : 'text-[#CBD5E1] hover:text-white hover:bg-white/10'
                         }`}
                       >
                         <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -318,8 +318,8 @@ export function Visual3DPage() {
                       onClick={() => setPeriod(p.id)}
                       className={`px-2 py-1.5 rounded-lg text-[11.5px] font-bold transition-colors whitespace-nowrap ${
                         period === p.id
-                          ? 'bg-[#10B981] text-[#052C25]'
-                          : 'text-[#DCEBE6] hover:text-white hover:bg-white/10'
+                          ? 'bg-[#FBBF24] text-[#090D18]'
+                          : 'text-[#CBD5E1] hover:text-white hover:bg-white/10'
                       }`}
                     >
                       {p.label}
@@ -333,7 +333,7 @@ export function Visual3DPage() {
                   onClick={() => setUseSamplePreview((v) => !v)}
                   className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-[11.5px] font-bold border transition-colors whitespace-nowrap ${
                     useSamplePreview
-                      ? 'bg-amber-300 text-[#052C25] border-amber-200 hover:bg-amber-200'
+                      ? 'bg-amber-300 text-[#090D18] border-amber-200 hover:bg-amber-200'
                       : 'bg-white/10 text-white border-white/15 hover:bg-white/20'
                   }`}
                 >
@@ -350,8 +350,8 @@ export function Visual3DPage() {
                       onClick={() => handlePresetClick(cam.id)}
                       className={`px-2 py-1.5 rounded-lg text-[11px] font-semibold transition-colors whitespace-nowrap ${
                         cameraPreset === cam.id
-                          ? 'bg-white/20 text-[#D8F69B]'
-                          : 'text-[#A7C4BB] hover:text-white hover:bg-white/10'
+                          ? 'bg-white/20 text-[#FBBF24]'
+                          : 'text-[#94A3B8] hover:text-white hover:bg-white/10'
                       }`}
                     >
                       {cam.label}
@@ -362,7 +362,7 @@ export function Visual3DPage() {
                     onClick={() => handlePresetClick('iso')}
                     title="Reset camera"
                     aria-label="Reset camera view"
-                    className="p-1.5 rounded-lg text-[#A7C4BB] hover:text-white hover:bg-white/10"
+                    className="p-1.5 rounded-lg text-[#94A3B8] hover:text-white hover:bg-white/10"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
                   </button>
@@ -382,7 +382,7 @@ export function Visual3DPage() {
                   <Link
                     to="/profit-loss"
                     title="Open Profit & Loss PDF Report"
-                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#0D5245] border border-[#10B981]/40 text-[11.5px] font-semibold text-[#D8F69B] hover:bg-[#059669] hover:text-white whitespace-nowrap"
+                    className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-[#1F2942] border border-[#3B82F6]/40 text-[11.5px] font-semibold text-[#FBBF24] hover:bg-[#2553EB] hover:text-white whitespace-nowrap"
                   >
                     <FileDown className="h-3.5 w-3.5" />
                     <span className="hidden md:inline">P&amp;L PDF</span>

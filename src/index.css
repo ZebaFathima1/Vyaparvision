@@ -2,24 +2,27 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --color-forest: #073c32;
-  --color-forest-deep: #052c25;
-  --color-forest-soft: #0d5245;
-  --color-emerald-brand: #059669;
-  --color-emerald-bright: #10b981;
-  --color-mint-soft: #d1fae5;
-  --color-lime-accent: #d8f69b;
-  --color-canvas: #f6f7f2;
+  --color-forest: #0e1322;
+  --color-forest-deep: #090d18;
+  --color-forest-soft: #1f2942;
+  --color-emerald-brand: #2553eb;
+  --color-emerald-bright: #3b82f6;
+  --color-mint-soft: #dbeafe;
+  --color-lime-accent: #fbbf24;
+  --color-saffron: #f59e0b;
+  --color-cobalt: #2553eb;
+  --color-obsidian: #0e1322;
+  --color-canvas: #f5f6f8;
   --color-surface: #ffffff;
-  --color-ink: #102d25;
+  --color-ink: #0f172a;
   --color-ink-muted: #64748b;
-  --color-border-subtle: #e5e7eb;
+  --color-border-subtle: #e2e5ec;
   --color-warning: #f59e0b;
-  --color-danger: #ef4444;
-  --color-ai-accent: #6366f1;
+  --color-danger: #dc2626;
+  --color-ai-accent: #2553eb;
 
-  --font-display: "Manrope", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, sans-serif;
-  --font-sans: "DM Sans", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-display: "Bricolage Grotesque", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
 }
 
@@ -36,15 +39,15 @@
   }
 
   body {
-    background-color: #f6f7f2;
-    color: #102d25;
+    background-color: #f5f6f8;
+    color: #0f172a;
     overflow-x: hidden;
   }
 
   .dark body,
   html.dark body {
-    background-color: #0b1613;
-    color: #edf4f1;
+    background-color: #090b10;
+    color: #f1f5f9;
   }
 
   button:not(:disabled),
@@ -58,34 +61,54 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Tactile daily-use SaaS surfaces */
+/* Architectural Swiss-Ledger Atelier surfaces */
 .vv-card {
   background-color: #ffffff;
-  border: 1px solid #e4e9e4;
-  box-shadow: 0 1px 2px rgba(7, 60, 50, 0.04), 0 4px 12px -4px rgba(7, 60, 50, 0.04);
+  border: 1px solid #e2e5ec;
+  box-shadow: 0 1px 2px rgba(14, 19, 34, 0.04);
 }
 
 .dark .vv-card {
-  background-color: #13241f;
-  border-color: #213a32;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25);
+  background-color: #111520;
+  border-color: #222a3d;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
 }
 
 .vv-card-hover {
-  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1), border-color 180ms ease, box-shadow 180ms ease;
 }
 
 .vv-card-hover:hover {
   transform: translateY(-2px);
-  border-color: #059669;
-  box-shadow: 0 8px 24px -8px rgba(5, 150, 105, 0.18), 0 2px 6px rgba(7, 60, 50, 0.06);
+  border-color: #2553eb;
+  box-shadow: 0 10px 26px -12px rgba(37, 83, 235, 0.22), 0 2px 6px rgba(14, 19, 34, 0.05);
 }
 
 .vv-hero-surface {
-  background-color: #073c32;
+  background-color: #0e1322;
   background-image:
-    radial-gradient(620px circle at 92% -10%, rgba(16, 185, 129, 0.34), transparent 55%),
-    radial-gradient(420px circle at 8% 110%, rgba(216, 246, 155, 0.14), transparent 50%);
+    linear-gradient(to right, rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.055) 1px, transparent 1px),
+    radial-gradient(640px circle at 92% -10%, rgba(37, 83, 235, 0.34), transparent 56%),
+    radial-gradient(460px circle at 6% 112%, rgba(245, 158, 11, 0.2), transparent 52%);
+  background-size: 32px 32px, 32px 32px, 100% 100%, 100% 100%;
+}
+
+/* Subtle architectural grid wash for light editorial sections */
+.vv-grid-paper {
+  background-color: #f5f6f8;
+  background-image:
+    linear-gradient(to right, rgba(15, 23, 42, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.035) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+.dark .vv-grid-paper {
+  background-color: #090b10;
+  background-image:
+    linear-gradient(to right, rgba(148, 163, 184, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.04) 1px, transparent 1px);
+  background-size: 40px 40px;
 }
 
 @keyframes vv-cube-rotate {
@@ -157,12 +180,12 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: rgba(16, 45, 37, 0.16);
+  background: rgba(15, 23, 42, 0.16);
   border-radius: 9999px;
 }
 
 .dark ::-webkit-scrollbar-thumb {
-  background: rgba(209, 250, 229, 0.18);
+  background: rgba(148, 163, 184, 0.2);
 }
 
 /* Print receipts & reports cleanly */

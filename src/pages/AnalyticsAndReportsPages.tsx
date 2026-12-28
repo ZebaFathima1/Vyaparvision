@@ -66,44 +66,44 @@ export function AnalyticsPage() {
             <button
               type="button"
               onClick={exportAnalyticsPDF}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
             >
-              <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+              <FileDown className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Export PDF</span>
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
             >
-              <Printer className="h-3.5 w-3.5 text-[#059669]" />
+              <Printer className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Print</span>
             </button>
           </div>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-4 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35]">
+          <div className="p-4 rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42]">
             <p className="text-xs text-[#64748B]">Confirmed revenue</p>
             <p className="font-display font-extrabold text-2xl tabular-nums mt-1">{formatINRFromPaise(metrics.revenuePaise)}</p>
           </div>
-          <div className="p-4 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35]">
+          <div className="p-4 rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42]">
             <p className="text-xs text-[#64748B]">Gross profit ({metrics.grossMarginPct}%)</p>
-            <p className="font-display font-extrabold text-2xl tabular-nums mt-1 text-[#059669]">{formatINRFromPaise(metrics.grossProfitPaise)}</p>
+            <p className="font-display font-extrabold text-2xl tabular-nums mt-1 text-[#2553EB]">{formatINRFromPaise(metrics.grossProfitPaise)}</p>
           </div>
-          <div className="p-4 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35]">
+          <div className="p-4 rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42]">
             <p className="text-xs text-[#64748B]">Operating expenses</p>
             <p className="font-display font-extrabold text-2xl tabular-nums mt-1">{formatINRFromPaise(metrics.operatingExpensesPaise)}</p>
           </div>
-          <div className="p-4 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35]">
+          <div className="p-4 rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42]">
             <p className="text-xs text-[#64748B]">Estimated operating result</p>
-            <p className={`font-display font-extrabold text-2xl tabular-nums mt-1 ${metrics.operatingResultPaise >= 0 ? 'text-[#059669]' : 'text-[#EF4444]'}`}>
+            <p className={`font-display font-extrabold text-2xl tabular-nums mt-1 ${metrics.operatingResultPaise >= 0 ? 'text-[#2553EB]' : 'text-[#EF4444]'}`}>
               {formatINRFromPaise(metrics.operatingResultPaise)}
             </p>
           </div>
         </div>
 
-        <section className="p-5 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35]">
+        <section className="p-5 rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42]">
           <h2 className="font-display font-bold text-base mb-1">Product Profitability</h2>
           <p className="text-xs text-[#64748B] mb-4">Revenue vs Gross Profit per product (INR)</p>
           {productProfitability.length === 0 ? (
@@ -116,20 +116,20 @@ export function AnalyticsPage() {
                   <XAxis dataKey="name" tick={{ fontSize: 12, fill: '#64748B' }} />
                   <YAxis tick={{ fontSize: 12, fill: '#64748B' }} />
                   <Tooltip formatter={(val) => `₹${Number(val ?? 0).toLocaleString('en-IN')}`} />
-                  <Bar dataKey="revenue" name="Revenue" fill="#073C32" radius={[4, 4, 0, 0]} />
-                  <Bar dataKey="profit" name="Gross Profit" fill="#10B981" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="revenue" name="Revenue" fill="#0E1322" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="profit" name="Gross Profit" fill="#3B82F6" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             </div>
           )}
         </section>
 
-        <section className="p-5 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35]">
+        <section className="p-5 rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42]">
           <h2 className="font-display font-bold text-base mb-3">Inventory Valuation Snapshot</h2>
           <div className="overflow-x-auto">
             <table className="w-full text-xs">
               <thead>
-                <tr className="border-b border-[#E5E7EB] dark:border-[#243D35] text-left text-[#64748B]">
+                <tr className="border-b border-[#E5E7EB] dark:border-[#252D42] text-left text-[#64748B]">
                   <th className="py-2 pr-3">Product</th>
                   <th className="py-2 px-3 text-right">Qty</th>
                   <th className="py-2 px-3 text-right">Weighted Cost</th>
@@ -137,7 +137,7 @@ export function AnalyticsPage() {
                   <th className="py-2 pl-3 text-right">Stock Value</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#243D35]">
+              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#252D42]">
                 {workspace.products.filter((p) => !p.isArchived).map((p) => (
                   <tr key={p.id}>
                     <td className="py-2.5 pr-3 font-semibold">{p.name}</td>
@@ -210,21 +210,21 @@ export function ReportsPage() {
       <div className="space-y-5">
         <div className="rounded-2xl vv-hero-surface text-white p-5 flex flex-wrap items-center justify-between gap-4 no-print">
           <div className="flex items-center gap-3.5">
-            <span className="h-11 w-11 rounded-xl bg-[#D8F69B] text-[#052C25] flex items-center justify-center shrink-0">
+            <span className="h-11 w-11 rounded-xl bg-[#FBBF24] text-[#090D18] flex items-center justify-center shrink-0">
               <TrendingUp className="h-5 w-5" />
             </span>
             <div>
               <h2 className="font-display font-extrabold text-base sm:text-lg">
                 Profit, Loss &amp; Sales Charts Dashboard
               </h2>
-              <p className="text-xs text-[#DCEBE6]">
+              <p className="text-xs text-[#CBD5E1]">
                 View Daily, Monthly, 3 Months, 6 Months, Yearly &amp; All-Time P&amp;L charts and export detailed PDF reports.
               </p>
             </div>
           </div>
           <Link
             to="/profit-loss"
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D8F69B] text-[#052C25] text-xs font-extrabold hover:bg-[#c8ee7a] transition-colors shrink-0"
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FBBF24] text-[#090D18] text-xs font-extrabold hover:bg-[#F59E0B] transition-colors shrink-0"
           >
             <span>Open P&amp;L Dashboard</span>
             <ArrowRight className="h-4 w-4" />
@@ -232,13 +232,13 @@ export function ReportsPage() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] space-y-3">
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] space-y-3">
           <h2 className="font-display font-bold text-base">Profit &amp; Loss Summary</h2>
           <p className="text-xs text-[#64748B]">Timezone: Asia/Kolkata (IST) · Currency: INR</p>
-          <div className="space-y-1.5 text-sm font-mono tabular-nums border-y border-[#E5E7EB] dark:border-[#243D35] py-3">
+          <div className="space-y-1.5 text-sm font-mono tabular-nums border-y border-[#E5E7EB] dark:border-[#252D42] py-3">
             <div className="flex justify-between"><span>Sales Revenue</span><span>{formatINRFromPaise(metrics.revenuePaise)}</span></div>
             <div className="flex justify-between text-[#64748B]"><span>COGS</span><span>−{formatINRFromPaise(metrics.cogsPaise)}</span></div>
-            <div className="flex justify-between font-semibold text-[#059669]"><span>Gross Profit</span><span>{formatINRFromPaise(metrics.grossProfitPaise)}</span></div>
+            <div className="flex justify-between font-semibold text-[#2553EB]"><span>Gross Profit</span><span>{formatINRFromPaise(metrics.grossProfitPaise)}</span></div>
             <div className="flex justify-between text-[#64748B]"><span>Operating Expenses</span><span>−{formatINRFromPaise(metrics.operatingExpensesPaise)}</span></div>
             <div className="flex justify-between font-bold pt-1"><span>Operating Result</span><span>{formatINRFromPaise(metrics.operatingResultPaise)}</span></div>
           </div>
@@ -246,7 +246,7 @@ export function ReportsPage() {
             <button
               type="button"
               onClick={exportPnLPDF}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#073C32] text-[#D8F69B] text-xs font-bold hover:bg-[#059669] hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0E1322] text-[#FBBF24] text-xs font-bold hover:bg-[#2553EB] hover:text-white transition-colors"
             >
               <FileDown className="h-3.5 w-3.5" />
               <span>Export PDF</span>
@@ -254,21 +254,21 @@ export function ReportsPage() {
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669] transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB] transition-colors"
             >
-              <Printer className="h-3.5 w-3.5 text-[#059669]" />
+              <Printer className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Print</span>
             </button>
           </div>
         </div>
 
-        <div className="p-5 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] space-y-3">
+        <div className="p-5 rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="font-display font-bold text-base">Export Ledgers (PDF)</h2>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1 text-xs font-semibold text-[#059669] hover:underline no-print"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#2553EB] hover:underline no-print"
             >
               <Printer className="h-3.5 w-3.5" />
               <span>Print</span>
@@ -303,10 +303,10 @@ export function ReportsPage() {
                 });
                 pushToast({ variant: 'success', title: 'Sales Ledger PDF downloaded' });
               }}
-              className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold hover:bg-[#F6F7F2] dark:hover:bg-white/5"
+              className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] text-xs font-semibold hover:bg-[#F5F6F8] dark:hover:bg-white/5"
             >
               <span>Sales Ledger PDF ({workspace.sales.length} rows)</span>
-              <FileDown className="h-4 w-4 text-[#059669]" />
+              <FileDown className="h-4 w-4 text-[#2553EB]" />
             </button>
             <button
               type="button"
@@ -334,10 +334,10 @@ export function ReportsPage() {
                 });
                 pushToast({ variant: 'success', title: 'Inventory Valuation PDF downloaded' });
               }}
-              className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold hover:bg-[#F6F7F2] dark:hover:bg-white/5"
+              className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] text-xs font-semibold hover:bg-[#F5F6F8] dark:hover:bg-white/5"
             >
               <span>Inventory Valuation PDF ({workspace.products.length} rows)</span>
-              <FileDown className="h-4 w-4 text-[#059669]" />
+              <FileDown className="h-4 w-4 text-[#2553EB]" />
             </button>
             <button
               type="button"
@@ -365,10 +365,10 @@ export function ReportsPage() {
                 });
                 pushToast({ variant: 'success', title: 'Expenses Ledger PDF downloaded' });
               }}
-              className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold hover:bg-[#F6F7F2] dark:hover:bg-white/5"
+              className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] text-xs font-semibold hover:bg-[#F5F6F8] dark:hover:bg-white/5"
             >
               <span>Expenses Ledger PDF ({workspace.expenses.length} rows)</span>
-              <FileDown className="h-4 w-4 text-[#059669]" />
+              <FileDown className="h-4 w-4 text-[#2553EB]" />
             </button>
             <button
               type="button"
@@ -395,10 +395,10 @@ export function ReportsPage() {
                 });
                 pushToast({ variant: 'success', title: 'Customer Credit PDF downloaded' });
               }}
-              className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold hover:bg-[#F6F7F2] dark:hover:bg-white/5"
+              className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] text-xs font-semibold hover:bg-[#F5F6F8] dark:hover:bg-white/5"
             >
               <span>Customer Credit Ledger PDF ({workspace.customers.length} rows)</span>
-              <FileDown className="h-4 w-4 text-[#059669]" />
+              <FileDown className="h-4 w-4 text-[#2553EB]" />
             </button>
             <button
               type="button"
@@ -423,17 +423,17 @@ export function ReportsPage() {
                 });
                 pushToast({ variant: 'success', title: 'Low Stock Reorder PDF downloaded' });
               }}
-              className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold hover:bg-[#F6F7F2] dark:hover:bg-white/5"
+              className="w-full flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] text-xs font-semibold hover:bg-[#F5F6F8] dark:hover:bg-white/5"
             >
               <span>Low Stock Reorder List PDF ({lowStockProducts.length} rows)</span>
-              <FileDown className="h-4 w-4 text-[#059669]" />
+              <FileDown className="h-4 w-4 text-[#2553EB]" />
             </button>
           </div>
         </div>
         </div>
 
         {/* CSV / GSTR-1 Exports */}
-        <section className="p-5 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] space-y-3 no-print">
+        <section className="p-5 rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] space-y-3 no-print">
           <div>
             <h2 className="font-display font-bold text-base">Export Spreadsheets (CSV / Excel &amp; GSTR-1 Ready)</h2>
             <p className="text-xs text-[#64748B]">Clean spreadsheet exports ready for Excel, Google Sheets, or your CA.</p>
@@ -459,10 +459,10 @@ export function ReportsPage() {
                   ])
                 )
               }
-              className="flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold hover:border-[#059669]"
+              className="flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] text-xs font-semibold hover:border-[#2553EB]"
             >
               <span>GSTR-1 Sales CSV</span>
-              <Download className="h-4 w-4 text-[#059669]" />
+              <Download className="h-4 w-4 text-[#2553EB]" />
             </button>
             <button
               type="button"
@@ -483,10 +483,10 @@ export function ReportsPage() {
                   ])
                 )
               }
-              className="flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold hover:border-[#059669]"
+              className="flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] text-xs font-semibold hover:border-[#2553EB]"
             >
               <span>Inventory &amp; Expiry CSV</span>
-              <Download className="h-4 w-4 text-[#059669]" />
+              <Download className="h-4 w-4 text-[#2553EB]" />
             </button>
             <button
               type="button"
@@ -504,10 +504,10 @@ export function ReportsPage() {
                   ])
                 )
               }
-              className="flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold hover:border-[#059669]"
+              className="flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] text-xs font-semibold hover:border-[#2553EB]"
             >
               <span>Expenses CSV</span>
-              <Download className="h-4 w-4 text-[#059669]" />
+              <Download className="h-4 w-4 text-[#2553EB]" />
             </button>
             <button
               type="button"
@@ -526,10 +526,10 @@ export function ReportsPage() {
                   ])
                 )
               }
-              className="flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold hover:border-[#059669]"
+              className="flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] text-xs font-semibold hover:border-[#2553EB]"
             >
               <span>Dues Aging CSV</span>
-              <Download className="h-4 w-4 text-[#059669]" />
+              <Download className="h-4 w-4 text-[#2553EB]" />
             </button>
           </div>
         </section>
@@ -544,12 +544,12 @@ export function NotificationsPage() {
     <AppShell title="Notification Centre">
       <div className="max-w-3xl space-y-4">
         <div className="flex justify-end">
-          <button type="button" onClick={markAllNotificationsRead} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#059669]">
+          <button type="button" onClick={markAllNotificationsRead} className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2553EB]">
             <CheckCheck className="h-4 w-4" />
             <span>Mark all as read</span>
           </button>
         </div>
-        <div className="rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] divide-y divide-[#E5E7EB] dark:divide-[#243D35]">
+        <div className="rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] divide-y divide-[#E5E7EB] dark:divide-[#252D42]">
           {workspace.notifications.length === 0 ? (
             <p className="p-8 text-center text-xs text-[#64748B]">You&apos;re all caught up.</p>
           ) : (
@@ -558,7 +558,7 @@ export function NotificationsPage() {
                 key={n.id}
                 type="button"
                 onClick={() => markNotificationRead(n.id)}
-                className={`w-full text-left p-4 flex items-start justify-between gap-4 hover:bg-[#F6F7F2]/60 dark:hover:bg-white/5 ${n.isRead ? 'opacity-70' : ''}`}
+                className={`w-full text-left p-4 flex items-start justify-between gap-4 hover:bg-[#F5F6F8]/60 dark:hover:bg-white/5 ${n.isRead ? 'opacity-70' : ''}`}
               >
                 <div>
                   <p className="text-sm font-semibold">{n.title}</p>
@@ -578,7 +578,7 @@ export function ProfilePage() {
   const { user, workspace, language, setLanguage } = useAppStore();
   return (
     <AppShell title="User Profile">
-      <div className="max-w-xl p-6 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] space-y-4">
+      <div className="max-w-xl p-6 rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] space-y-4">
         <div>
           <p className="text-xs text-[#64748B]">Full name</p>
           <p className="font-semibold text-base">{user?.fullName || 'Shop Owner'}</p>
@@ -596,7 +596,7 @@ export function ProfilePage() {
           <select
             value={language}
             onChange={(e) => setLanguage(e.target.value as SupportedLanguage)}
-            className="px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-sm"
+            className="px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-sm"
           >
             <option value="en">English</option>
             <option value="te">తెలుగు (Telugu)</option>
@@ -620,15 +620,15 @@ export function SettingsPage() {
     <AppShell title="Business Settings">
       <div className="max-w-3xl space-y-6">
         {/* Integration Status */}
-        <section className="p-5 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] space-y-3">
+        <section className="p-5 rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] space-y-3">
           <h2 className="font-display font-bold text-base flex items-center gap-2">
-            <ShieldCheck className="h-4 w-4 text-[#059669]" />
+            <ShieldCheck className="h-4 w-4 text-[#2553EB]" />
             <span>Environment Configuration</span>
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-            <div className="p-3 rounded-xl bg-[#F6F7F2] dark:bg-[#0E1C18]">
+            <div className="p-3 rounded-xl bg-[#F5F6F8] dark:bg-[#0D111A]">
               <p className="text-[#64748B]">Supabase Cloud Backend</p>
-              <p className={`font-semibold mt-0.5 ${config?.supabaseConfigured ? 'text-[#059669]' : 'text-[#D97706]'}`}>
+              <p className={`font-semibold mt-0.5 ${config?.supabaseConfigured ? 'text-[#2553EB]' : 'text-[#D97706]'}`}>
                 {config?.supabaseConfigured
                   ? authMode === 'supabase'
                     ? 'Connected & Synced'
@@ -636,9 +636,9 @@ export function SettingsPage() {
                   : 'Not configured (using Local Demo Workspace)'}
               </p>
             </div>
-            <div className="p-3 rounded-xl bg-[#F6F7F2] dark:bg-[#0E1C18]">
+            <div className="p-3 rounded-xl bg-[#F5F6F8] dark:bg-[#0D111A]">
               <p className="text-[#64748B]">Gemini Server API ({config?.geminiModel || 'gemini-helium'})</p>
-              <p className={`font-semibold mt-0.5 ${config?.geminiConfigured ? 'text-[#059669]' : 'text-[#D97706]'}`}>
+              <p className={`font-semibold mt-0.5 ${config?.geminiConfigured ? 'text-[#2553EB]' : 'text-[#D97706]'}`}>
                 {config?.geminiConfigured ? 'Configured on server (with offline fallback)' : 'Offline fallback active (add GEMINI_API_KEY in Secrets)'}
               </p>
             </div>
@@ -649,32 +649,32 @@ export function SettingsPage() {
         </section>
 
         {/* Business Details */}
-        <section className="p-5 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] space-y-4">
+        <section className="p-5 rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] space-y-4">
           <h2 className="font-display font-bold text-base">Store &amp; UPI Payment Details</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
               <label className="block font-semibold mb-1">Shop name</label>
-              <input value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent" />
+              <input value={name} onChange={(e) => setName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent" />
             </div>
             <div>
               <label className="block font-semibold mb-1">City</label>
-              <input value={city} onChange={(e) => setCity(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent" />
+              <input value={city} onChange={(e) => setCity(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent" />
             </div>
             <div>
               <label className="block font-semibold mb-1">Shop Phone (shown in reminders)</label>
-              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 9876543210" className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent font-mono" />
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 9876543210" className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent font-mono" />
             </div>
             <div>
               <label className="block font-semibold mb-1">Shop UPI ID (for QR &amp; WhatsApp pay links)</label>
-              <input value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="e.g. yourshop@ybl" className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent font-mono" />
+              <input value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="e.g. yourshop@ybl" className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent font-mono" />
             </div>
             <div className="sm:col-span-2">
               <label className="block font-semibold mb-1">GST Number (optional)</label>
-              <input value={gst} onChange={(e) => setGst(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent font-mono" />
+              <input value={gst} onChange={(e) => setGst(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent font-mono" />
             </div>
           </div>
           <div className="flex items-center justify-between pt-2">
-            <button type="button" onClick={toggleTheme} className="px-4 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold">
+            <button type="button" onClick={toggleTheme} className="px-4 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] text-xs font-semibold">
               Theme: {theme === 'dark' ? 'Dark' : 'Light'} (switch)
             </button>
             <button
@@ -694,7 +694,7 @@ export function SettingsPage() {
                 });
                 pushToast({ variant: 'success', title: 'Business & UPI settings saved' });
               }}
-              className="px-5 py-2 rounded-lg bg-[#059669] text-white text-xs font-semibold hover:bg-[#073C32]"
+              className="px-5 py-2 rounded-lg bg-[#2553EB] text-white text-xs font-semibold hover:bg-[#0E1322]"
             >
               Save changes
             </button>
@@ -703,7 +703,7 @@ export function SettingsPage() {
 
         {/* Demo Reset Helpers (hidden during live Supabase sessions) */}
         {authMode !== 'supabase' && (
-          <section className="p-5 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] space-y-3">
+          <section className="p-5 rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] space-y-3">
             <h2 className="font-display font-bold text-base">Local Demo Workspace Controls</h2>
             <p className="text-xs text-[#64748B]">Reset your local browser preview to test fresh VV-028 invoice imports or start completely empty.</p>
             <div className="flex flex-wrap gap-2.5">
@@ -713,7 +713,7 @@ export function SettingsPage() {
                   resetDemoWorkspace(false);
                   pushToast({ variant: 'info', title: 'Workspace cleared to empty state' });
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] text-xs font-semibold"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>Start empty</span>
@@ -724,7 +724,7 @@ export function SettingsPage() {
                   resetDemoWorkspace(true);
                   pushToast({ variant: 'success', title: 'Reset to sample invoice VV-028' });
                 }}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#073C32] text-white text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0E1322] text-white text-xs font-semibold"
               >
                 <RefreshCw className="h-3.5 w-3.5" />
                 <span>Reload VV-028 Demo</span>

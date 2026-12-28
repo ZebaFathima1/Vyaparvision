@@ -26,13 +26,13 @@ export function ToastHost() {
             role="status"
             className={cn(
               'flex items-start gap-3 rounded-xl border px-4 py-3 shadow-lg transition-all',
-              'bg-white text-[#102D25] border-[#E5E7EB] dark:bg-[#13241F] dark:text-[#EDF4F1] dark:border-[#243D35]'
+              'bg-white text-[#0F172A] border-[#E5E7EB] dark:bg-[#111520] dark:text-[#F1F5F9] dark:border-[#252D42]'
             )}
           >
             <Icon
               className={cn(
                 'h-5 w-5 shrink-0 mt-0.5',
-                t.variant === 'success' && 'text-[#059669]',
+                t.variant === 'success' && 'text-[#2553EB]',
                 t.variant === 'error' && 'text-[#EF4444]',
                 t.variant === 'warning' && 'text-[#F59E0B]',
                 t.variant === 'info' && 'text-[#6366F1]'
@@ -41,14 +41,14 @@ export function ToastHost() {
             <div className="min-w-0 flex-1">
               <p className="text-sm font-semibold leading-tight">{t.title}</p>
               {t.description && (
-                <p className="mt-1 text-xs text-[#64748B] dark:text-[#9CB3AA] leading-relaxed">{t.description}</p>
+                <p className="mt-1 text-xs text-[#64748B] dark:text-[#94A3B8] leading-relaxed">{t.description}</p>
               )}
             </div>
             <button
               type="button"
               onClick={() => dismissToast(t.id)}
               aria-label="Dismiss notification"
-              className="text-[#64748B] hover:text-[#102D25] dark:hover:text-white shrink-0"
+              className="text-[#64748B] hover:text-[#0F172A] dark:hover:text-white shrink-0"
             >
               <X className="h-4 w-4" />
             </button>

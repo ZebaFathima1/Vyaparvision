@@ -188,7 +188,7 @@ export function Brand3DCube({ size = 'md', className }: { size?: 'sm' | 'md' | '
         ].map((transform, idx) => (
           <div
             key={idx}
-            className="absolute inset-0 overflow-hidden rounded-lg border border-[#D8F69B]/40 bg-[#073C32] shadow-[0_0_24px_rgba(16,185,129,0.28)]"
+            className="absolute inset-0 overflow-hidden rounded-lg border border-[#FBBF24]/40 bg-[#0E1322] shadow-[0_0_24px_rgba(16,185,129,0.28)]"
             style={{ transform, backfaceVisibility: 'hidden' }}
           >
             <img
@@ -253,19 +253,19 @@ export function BrandSplash3D() {
             className="flex flex-col items-center gap-5"
           >
             <div className="relative flex items-center justify-center">
-              <div className="absolute h-36 w-36 rounded-full bg-[#10B981]/25 blur-2xl animate-pulse" />
+              <div className="absolute h-36 w-36 rounded-full bg-[#3B82F6]/25 blur-2xl animate-pulse" />
               <Brand3DCube size="lg" />
             </div>
             <div className="text-center space-y-1.5">
               <p className="font-display font-extrabold text-2xl tracking-tight">
-                VyaparVision<span className="text-[#D8F69B]"> AI</span>
+                VyaparVision<span className="text-[#FBBF24]"> AI</span>
               </p>
               <div className="h-1 w-32 mx-auto rounded-full bg-white/15 overflow-hidden">
                 <motion.div
                   initial={{ x: '-100%' }}
                   animate={{ x: '0%' }}
                   transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-                  className="h-full w-full bg-gradient-to-r from-[#10B981] to-[#D8F69B] rounded-full"
+                  className="h-full w-full bg-gradient-to-r from-[#3B82F6] to-[#FBBF24] rounded-full"
                 />
               </div>
             </div>

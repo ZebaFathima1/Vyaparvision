@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Radio, Play, Square, Sparkles, RefreshCw, AlertTriangle, TrendingUp, Wallet } from 'lucide-react';
+import { Radio, Play, Square, Sparkles, RefreshCw } from 'lucide-react';
 import { AudioWaveform } from './AudioWaveform';
 import { useAppStore } from '../store/useAppStore';
 import { buildLocalMorningBriefing } from '../lib/intelligenceEngine';
@@ -118,27 +118,26 @@ export function MorningBriefingCard() {
   };
 
   return (
-    <section className="rounded-3xl vv-hero-surface text-white p-5 sm:p-6 shadow-lg overflow-hidden relative">
-      <div className="absolute -right-12 -top-12 h-44 w-44 rounded-full bg-[#D8F69B]/10 blur-2xl pointer-events-none" />
-      <div className="relative z-10 flex flex-col lg:flex-row lg:items-center gap-5">
-        {/* Left radio control */}
-        <div className="flex-1 min-w-0 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex items-center gap-2">
-              <div className="h-9 w-9 rounded-xl bg-[#D8F69B] text-[#073C32] flex items-center justify-center shrink-0">
-                <Radio className="h-4.5 w-4.5" />
+    <section className="rounded-xl vv-card overflow-hidden border border-[#E2E5EC] dark:border-[#222A3D]">
+      <div className="grid grid-cols-1 lg:grid-cols-12">
+        {/* Left radio player deck */}
+        <div className="lg:col-span-9 p-5 sm:p-6 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="inline-flex items-center gap-2.5">
+              <div className="h-9 w-9 rounded-lg bg-[#0E1322] dark:bg-[#FBBF24] text-[#FBBF24] dark:text-[#090D18] flex items-center justify-center shrink-0">
+                <Radio className="h-4 w-4" />
               </div>
               <div>
-                <h2 className="font-display font-extrabold text-base sm:text-lg leading-tight">
+                <h2 className="font-display font-bold text-base sm:text-[17px] text-[#0E1322] dark:text-white leading-tight">
                   Morning Shop Briefing
                 </h2>
-                <p className="text-[11.5px] text-[#DCEBE6]">
-                  30-second radio update · Spoken directly from your live ledger
+                <p className="text-xs text-[#64748B]">
+                  30-second audio update · Read directly from your live ledger
                 </p>
               </div>
             </div>
 
-            <div className="inline-flex items-center rounded-lg bg-white/10 p-0.5 border border-white/15">
+            <div className="inline-flex items-center rounded-lg bg-[#F5F6F8] dark:bg-[#090B10] p-0.5 border border-[#E2E5EC] dark:border-[#222A3D]">
               {LANG_OPTIONS.map((opt) => (
                 <button
                   key={opt.code}
@@ -149,10 +148,10 @@ export function MorningBriefingCard() {
                     setPlaying(false);
                     setBriefLang(opt.code);
                   }}
-                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                  className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors whitespace-nowrap ${
                     briefLang === opt.code
-                      ? 'bg-[#D8F69B] text-[#073C32]'
-                      : 'text-[#DCEBE6] hover:text-white'
+                      ? 'bg-[#0E1322] text-white dark:bg-[#FBBF24] dark:text-[#090D18]'
+                      : 'text-[#64748B] hover:text-[#0F172A] dark:hover:text-white'
                   }`}
                 >
                   {opt.label}
@@ -161,7 +160,7 @@ export function MorningBriefingCard() {
             </div>
           </div>
 
-          <p className="text-sm text-[#EAF5F1] leading-relaxed bg-black/15 border border-white/10 rounded-2xl px-4 py-3">
+          <p className="text-sm text-[#334155] dark:text-[#CBD5E1] leading-relaxed bg-[#F8FAFC] dark:bg-[#0D111A] border border-[#E2E5EC] dark:border-[#1E2536] rounded-lg px-4 py-3">
             {activeScript}
           </p>
 
@@ -169,7 +168,7 @@ export function MorningBriefingCard() {
             <button
               type="button"
               onClick={handleTogglePlay}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D8F69B] text-[#073C32] text-sm font-bold hover:bg-[#c9ee7e] transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-[#2553EB] text-white text-sm font-semibold hover:bg-[#1D4ED8] transition-colors whitespace-nowrap"
             >
               {loadingVoice ? (
                 <RefreshCw className="h-4 w-4 animate-spin" />
@@ -195,47 +194,38 @@ export function MorningBriefingCard() {
               type="button"
               onClick={handleRefreshAI}
               disabled={loadingAI}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/12 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white transition-colors disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] hover:border-[#2553EB] text-xs font-semibold text-[#0E1322] dark:text-[#F1F5F9] transition-colors disabled:opacity-60 whitespace-nowrap"
             >
-              {loadingAI ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 text-[#D8F69B]" />}
+              {loadingAI ? <RefreshCw className="h-3.5 w-3.5 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 text-[#D97706] dark:text-[#FBBF24]" />}
               <span>{aiScript[briefLang] ? 'Rewrite with AI' : 'Fresh AI Host Script'}</span>
             </button>
 
             {playing && (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/10">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#DBEAFE] dark:bg-[#162038]">
                 <AudioWaveform active bars={8} />
-                <span className="text-[11px] font-semibold text-[#D8F69B]">On Air</span>
+                <span className="text-[11px] font-semibold text-[#1E40AF] dark:text-[#93C5FD]">On Air</span>
               </div>
             )}
           </div>
         </div>
 
-        {/* Right live headline chips */}
-        <div className="grid grid-cols-3 lg:grid-cols-1 gap-2.5 lg:w-56 shrink-0">
-          <div className="rounded-2xl bg-white/10 border border-white/12 px-3.5 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] text-[#DCEBE6]">
-              <TrendingUp className="h-3.5 w-3.5 text-[#D8F69B]" />
-              <span>Gross Profit</span>
-            </div>
-            <p className="font-display font-extrabold text-base sm:text-lg tabular-nums mt-0.5">
+        {/* Right summary column separated by hairline */}
+        <div className="lg:col-span-3 bg-[#0E1322] text-white border-t lg:border-t-0 lg:border-l border-[#1F2942] grid grid-cols-3 lg:grid-cols-1 divide-x lg:divide-x-0 lg:divide-y divide-white/10">
+          <div className="p-4 flex flex-col justify-center">
+            <span className="text-[11px] text-[#94A3B8]">Gross profit</span>
+            <p className="font-display font-extrabold text-base sm:text-lg tabular-nums text-[#FBBF24] mt-0.5">
               ₹{localBrief.stats.profitRupees.toLocaleString('en-IN')}
             </p>
           </div>
-          <div className="rounded-2xl bg-white/10 border border-white/12 px-3.5 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] text-[#DCEBE6]">
-              <Wallet className="h-3.5 w-3.5 text-[#D8F69B]" />
-              <span>Udhar Due</span>
-            </div>
-            <p className="font-display font-extrabold text-base sm:text-lg tabular-nums mt-0.5">
+          <div className="p-4 flex flex-col justify-center">
+            <span className="text-[11px] text-[#94A3B8]">Udhaar due</span>
+            <p className="font-display font-extrabold text-base sm:text-lg tabular-nums text-white mt-0.5">
               ₹{localBrief.stats.pendingCreditRupees.toLocaleString('en-IN')}
             </p>
           </div>
-          <div className="rounded-2xl bg-white/10 border border-white/12 px-3.5 py-2.5">
-            <div className="flex items-center gap-1.5 text-[11px] text-[#DCEBE6]">
-              <AlertTriangle className="h-3.5 w-3.5 text-[#FDE68A]" />
-              <span>Leaks Found</span>
-            </div>
-            <p className="font-display font-extrabold text-base sm:text-lg tabular-nums mt-0.5">
+          <div className="p-4 flex flex-col justify-center">
+            <span className="text-[11px] text-[#94A3B8]">Leaks found</span>
+            <p className="font-display font-extrabold text-base sm:text-lg tabular-nums text-[#60A5FA] mt-0.5">
               {localBrief.stats.leakCount}
             </p>
           </div>

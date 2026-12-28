@@ -153,15 +153,15 @@ export function AdminStoreDrawer({
       <aside
         role="dialog"
         aria-modal="true"
-        className="relative z-10 w-full max-w-xl bg-white dark:bg-[#0E1C18] border-l border-[#E4E9E4] dark:border-[#243D35] shadow-2xl h-full overflow-y-auto p-6 space-y-5"
+        className="relative z-10 w-full max-w-xl bg-white dark:bg-[#0D111A] border-l border-[#E2E5EC] dark:border-[#252D42] shadow-2xl h-full overflow-y-auto p-6 space-y-5"
       >
-        <div className="flex items-start justify-between gap-3 border-b border-[#E4E9E4] dark:border-[#243D35] pb-4">
+        <div className="flex items-start justify-between gap-3 border-b border-[#E2E5EC] dark:border-[#252D42] pb-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div className="h-11 w-11 rounded-2xl bg-[#073C32] text-[#D8F69B] flex items-center justify-center shrink-0">
+            <div className="h-11 w-11 rounded-2xl bg-[#0E1322] text-[#FBBF24] flex items-center justify-center shrink-0">
               <Store className="h-5 w-5" />
             </div>
             <div className="min-w-0">
-              <h3 className="font-display font-extrabold text-lg text-[#073C32] dark:text-white truncate">
+              <h3 className="font-display font-extrabold text-lg text-[#0E1322] dark:text-white truncate">
                 {detail?.business.name || businessNameHint || 'Store Drill-Down'}
               </h3>
               <p className="text-xs text-[#64748B] truncate">
@@ -175,7 +175,7 @@ export function AdminStoreDrawer({
             type="button"
             onClick={onClose}
             aria-label="Close store drawer"
-            className="p-2 rounded-xl hover:bg-[#F6F7F2] dark:hover:bg-white/10 text-[#64748B]"
+            className="p-2 rounded-xl hover:bg-[#F5F6F8] dark:hover:bg-white/10 text-[#64748B]"
           >
             <X className="h-5 w-5" />
           </button>
@@ -186,8 +186,8 @@ export function AdminStoreDrawer({
         )}
 
         {!loading && !detail && (
-          <div className="p-6 rounded-2xl bg-[#F6F7F2] dark:bg-[#13241F] text-center space-y-2">
-            <p className="text-sm font-semibold text-[#073C32] dark:text-white">Live drill-down requires verified Admin session</p>
+          <div className="p-6 rounded-2xl bg-[#F5F6F8] dark:bg-[#111520] text-center space-y-2">
+            <p className="text-sm font-semibold text-[#0E1322] dark:text-white">Live drill-down requires verified Admin session</p>
             <p className="text-xs text-[#64748B]">Sign in as a verified platform_admin to inspect real store P&amp;L, staff, and recent bills.</p>
           </div>
         )}
@@ -200,7 +200,7 @@ export function AdminStoreDrawer({
                 className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold ${
                   isSuspended
                     ? 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300'
-                    : 'bg-[#D1FAE5] text-[#073C32] dark:bg-[#0D3D31] dark:text-[#D8F69B]'
+                    : 'bg-[#DBEAFE] text-[#0E1322] dark:bg-[#162038] dark:text-[#FBBF24]'
                 }`}
               >
                 {isSuspended ? <ShieldAlert className="h-3.5 w-3.5" /> : <ShieldCheck className="h-3.5 w-3.5" />}
@@ -210,17 +210,17 @@ export function AdminStoreDrawer({
                 <button
                   type="button"
                   onClick={() => onMessageStore(detail.business.id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] text-xs font-semibold hover:border-[#059669]"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] text-xs font-semibold hover:border-[#2553EB]"
                 >
-                  <Megaphone className="h-3.5 w-3.5 text-[#059669]" />
+                  <Megaphone className="h-3.5 w-3.5 text-[#2553EB]" />
                   <span>Message</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleExportPdf}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E4E9E4] dark:border-[#243D35] text-xs font-semibold hover:border-[#059669]"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] text-xs font-semibold hover:border-[#2553EB]"
                 >
-                  <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+                  <FileDown className="h-3.5 w-3.5 text-[#2553EB]" />
                   <span>PDF Report</span>
                 </button>
                 <button
@@ -228,7 +228,7 @@ export function AdminStoreDrawer({
                   onClick={() => setShowStatusForm((v) => !v)}
                   className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold ${
                     isSuspended
-                      ? 'bg-[#059669] text-white'
+                      ? 'bg-[#2553EB] text-white'
                       : 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100'
                   }`}
                 >
@@ -239,7 +239,7 @@ export function AdminStoreDrawer({
 
             {showStatusForm && (
               <form onSubmit={handleToggleStatus} className="p-4 rounded-2xl bg-amber-50/70 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 space-y-2.5">
-                <p className="text-xs font-bold text-[#073C32] dark:text-amber-200">
+                <p className="text-xs font-bold text-[#0E1322] dark:text-amber-200">
                   {isSuspended ? 'Reason to reactivate this store:' : 'Mandatory audit reason to suspend this store:'}
                 </p>
                 <input
@@ -248,7 +248,7 @@ export function AdminStoreDrawer({
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
                   placeholder="e.g. Policy review completed / suspicious billing activity"
-                  className="w-full px-3 py-2 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-[#0E1C18] text-xs"
+                  className="w-full px-3 py-2 rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-[#0D111A] text-xs"
                 />
                 <div className="flex justify-end gap-2">
                   <button type="button" onClick={() => setShowStatusForm(false)} className="px-3 py-1.5 rounded-lg text-xs text-[#64748B]">
@@ -258,7 +258,7 @@ export function AdminStoreDrawer({
                     type="submit"
                     disabled={updating}
                     className={`px-3.5 py-1.5 rounded-lg text-xs font-bold text-white disabled:opacity-60 ${
-                      isSuspended ? 'bg-[#059669]' : 'bg-red-600'
+                      isSuspended ? 'bg-[#2553EB]' : 'bg-red-600'
                     }`}
                   >
                     {updating ? 'Saving...' : 'Confirm & Log'}
@@ -277,36 +277,36 @@ export function AdminStoreDrawer({
                 { label: 'Udhaar Receivable', val: formatINRFromPaise(detail.metrics.receivablePaise) },
                 { label: 'Supplier Payable', val: formatINRFromPaise(detail.metrics.payablePaise) },
               ].map((m) => (
-                <div key={m.label} className="p-3 rounded-xl bg-[#F6F7F2] dark:bg-[#13241F] border border-[#E4E9E4] dark:border-[#243D35]">
+                <div key={m.label} className="p-3 rounded-xl bg-[#F5F6F8] dark:bg-[#111520] border border-[#E2E5EC] dark:border-[#252D42]">
                   <p className="text-[10.5px] text-[#64748B] font-semibold">{m.label}</p>
-                  <p className="font-mono font-extrabold text-sm text-[#073C32] dark:text-white mt-0.5 tabular-nums">{m.val}</p>
+                  <p className="font-mono font-extrabold text-sm text-[#0E1322] dark:text-white mt-0.5 tabular-nums">{m.val}</p>
                 </div>
               ))}
             </div>
 
             <div className="flex flex-wrap gap-3 text-xs text-[#64748B]">
-              <span>Active SKUs: <strong className="text-[#073C32] dark:text-white">{detail.metrics.skuCount}</strong></span>
-              <span>Low Stock: <strong className={detail.metrics.lowStockCount > 0 ? 'text-amber-600' : 'text-[#059669]'}>{detail.metrics.lowStockCount}</strong></span>
-              <span>Confirmed Bills: <strong className="text-[#073C32] dark:text-white">{detail.metrics.billsCount}</strong></span>
+              <span>Active SKUs: <strong className="text-[#0E1322] dark:text-white">{detail.metrics.skuCount}</strong></span>
+              <span>Low Stock: <strong className={detail.metrics.lowStockCount > 0 ? 'text-amber-600' : 'text-[#2553EB]'}>{detail.metrics.lowStockCount}</strong></span>
+              <span>Confirmed Bills: <strong className="text-[#0E1322] dark:text-white">{detail.metrics.billsCount}</strong></span>
             </div>
 
             {/* Staff / Members */}
             <div className="space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-[#64748B] inline-flex items-center gap-1.5">
-                <Users className="h-3.5 w-3.5 text-[#059669]" />
+                <Users className="h-3.5 w-3.5 text-[#2553EB]" />
                 <span>Team Members ({detail.members.length})</span>
               </h4>
-              <div className="rounded-xl border border-[#E4E9E4] dark:border-[#243D35] divide-y divide-[#E4E9E4] dark:divide-[#243D35]">
+              <div className="rounded-xl border border-[#E2E5EC] dark:border-[#252D42] divide-y divide-[#E2E5EC] dark:divide-[#252D42]">
                 {detail.members.length === 0 ? (
                   <p className="p-3 text-xs text-[#64748B]">No members recorded.</p>
                 ) : (
                   detail.members.map((m) => (
                     <div key={m.id} className="px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs">
                       <div className="min-w-0">
-                        <p className="font-semibold text-[#073C32] dark:text-white truncate">{m.name}</p>
+                        <p className="font-semibold text-[#0E1322] dark:text-white truncate">{m.name}</p>
                         <p className="text-[#64748B] truncate">{m.email}</p>
                       </div>
-                      <span className="px-2 py-0.5 rounded-md bg-[#D1FAE5]/70 dark:bg-[#0D3D31] text-[#073C32] dark:text-[#D8F69B] font-bold uppercase text-[10px]">
+                      <span className="px-2 py-0.5 rounded-md bg-[#DBEAFE]/70 dark:bg-[#162038] text-[#0E1322] dark:text-[#FBBF24] font-bold uppercase text-[10px]">
                         {m.role}
                       </span>
                     </div>
@@ -318,10 +318,10 @@ export function AdminStoreDrawer({
             {/* Top Stock Items */}
             <div className="space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-[#64748B] inline-flex items-center gap-1.5">
-                <Package className="h-3.5 w-3.5 text-[#059669]" />
+                <Package className="h-3.5 w-3.5 text-[#2553EB]" />
                 <span>Top Stocked Items</span>
               </h4>
-              <div className="rounded-xl border border-[#E4E9E4] dark:border-[#243D35] divide-y divide-[#E4E9E4] dark:divide-[#243D35]">
+              <div className="rounded-xl border border-[#E2E5EC] dark:border-[#252D42] divide-y divide-[#E2E5EC] dark:divide-[#252D42]">
                 {detail.topProducts.length === 0 ? (
                   <p className="p-3 text-xs text-[#64748B]">No active products yet.</p>
                 ) : (
@@ -329,7 +329,7 @@ export function AdminStoreDrawer({
                     <div key={`${p.name}-${i}`} className="px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
                       <span className="font-medium truncate">{p.name}</span>
                       <span className="font-mono text-[#64748B] whitespace-nowrap">
-                        {p.stock} {p.unit} · <strong className="text-[#073C32] dark:text-white">{formatINRFromPaise(p.valuePaise)}</strong>
+                        {p.stock} {p.unit} · <strong className="text-[#0E1322] dark:text-white">{formatINRFromPaise(p.valuePaise)}</strong>
                       </span>
                     </div>
                   ))
@@ -340,17 +340,17 @@ export function AdminStoreDrawer({
             {/* Recent Bills */}
             <div className="space-y-2">
               <h4 className="text-xs font-bold uppercase tracking-wider text-[#64748B] inline-flex items-center gap-1.5">
-                <Receipt className="h-3.5 w-3.5 text-[#059669]" />
+                <Receipt className="h-3.5 w-3.5 text-[#2553EB]" />
                 <span>Recent Bills</span>
               </h4>
-              <div className="rounded-xl border border-[#E4E9E4] dark:border-[#243D35] divide-y divide-[#E4E9E4] dark:divide-[#243D35]">
+              <div className="rounded-xl border border-[#E2E5EC] dark:border-[#252D42] divide-y divide-[#E2E5EC] dark:divide-[#252D42]">
                 {detail.recentBills.length === 0 ? (
                   <p className="p-3 text-xs text-[#64748B]">No confirmed sales yet.</p>
                 ) : (
                   detail.recentBills.map((b) => (
                     <div key={b.id} className="px-3.5 py-2 flex items-center justify-between gap-2 text-xs">
                       <div>
-                        <p className="font-mono font-semibold text-[#073C32] dark:text-white">{b.receiptNumber}</p>
+                        <p className="font-mono font-semibold text-[#0E1322] dark:text-white">{b.receiptNumber}</p>
                         <p className="text-[10.5px] text-[#64748B]">
                           {formatISTDate(b.createdAt)} · {formatISTTime(b.createdAt)} · {b.paymentMethod.toUpperCase()}
                         </p>

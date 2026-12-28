@@ -548,7 +548,7 @@ export function buildDataRig(
     const absMax = Math.max(dataset.maxPositiveRupees, dataset.maxNegativeRupees, 1000);
     addScaleTick(ZERO_PLANE_Y, '₹0', '#FDE68A');
     addScaleTick(ZERO_PLANE_Y + MAX_NET_POS_HEIGHT, `+${formatCompactAxisINR(absMax)}`, '#6EE7B7');
-    addScaleTick(ZERO_PLANE_Y + MAX_NET_POS_HEIGHT * 0.5, `+${formatCompactAxisINR(absMax * 0.5)}`, '#A7F3D0');
+    addScaleTick(ZERO_PLANE_Y + MAX_NET_POS_HEIGHT * 0.5, `+${formatCompactAxisINR(absMax * 0.5)}`, '#BFDBFE');
     if (dataset.maxNegativeRupees > 0) {
       addScaleTick(ZERO_PLANE_Y - MAX_NET_NEG_HEIGHT * 0.65, `-${formatCompactAxisINR(absMax * 0.35)}`, '#FDA4AF');
     }
@@ -601,9 +601,9 @@ export function buildDataRig(
     }
   } else {
     const maxR = Math.max(dataset.maxPositiveRupees, 1000);
-    addScaleTick(STAGE_TOP_Y + MAX_COMP_HEIGHT, formatCompactAxisINR(maxR), '#D8F69B');
-    addScaleTick(STAGE_TOP_Y + MAX_COMP_HEIGHT * 0.5, formatCompactAxisINR(maxR * 0.5), '#A7F3D0');
-    addScaleTick(STAGE_TOP_Y + 0.04, '₹0', '#A7C4BB');
+    addScaleTick(STAGE_TOP_Y + MAX_COMP_HEIGHT, formatCompactAxisINR(maxR), '#FBBF24');
+    addScaleTick(STAGE_TOP_Y + MAX_COMP_HEIGHT * 0.5, formatCompactAxisINR(maxR * 0.5), '#BFDBFE');
+    addScaleTick(STAGE_TOP_Y + 0.04, '₹0', '#94A3B8');
   }
 
   // --- 4. Data Stations & Multi-Part Composite 3D Towers ---
@@ -633,10 +633,10 @@ export function buildDataRig(
       dataset.mode === 'net_pnl'
         ? item.isLoss
           ? '#F43F5E'
-          : '#10B981'
+          : '#3B82F6'
         : dataset.mode === 'categories'
-          ? '#D8F69B'
-          : '#10B981';
+          ? '#FBBF24'
+          : '#3B82F6';
 
     const animatedBars: AnimatedBarHandle[] = [];
 
@@ -758,7 +758,7 @@ export function buildDataRig(
 
     // Angled crisp CanvasTexture station label plate in front of the column stack
     const labelDefault = createLabelPlateTexture(item.shortLabel, accentHex, maxAnisotropy, false);
-    const labelActive = createLabelPlateTexture(item.shortLabel, '#D8F69B', maxAnisotropy, true);
+    const labelActive = createLabelPlateTexture(item.shortLabel, '#FBBF24', maxAnisotropy, true);
     textures.push(labelDefault, labelActive);
     const labelMat = new THREE.MeshBasicMaterial({ map: labelDefault, transparent: true });
     disposables.push(labelMat);
@@ -880,7 +880,7 @@ export function applyStationHighlight(
     const isActive = st.id === activeId;
     const ringMat = st.selectionRing.material as THREE.MeshBasicMaterial;
     ringMat.opacity = isActive ? 0.85 : 0;
-    _tempColor.set(isActive ? '#D8F69B' : st.accentHex);
+    _tempColor.set(isActive ? '#FBBF24' : st.accentHex);
     ringMat.color.copy(_tempColor);
 
     const lblMat = st.labelMesh.material as THREE.MeshBasicMaterial;

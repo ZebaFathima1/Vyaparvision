@@ -110,7 +110,7 @@ export function InventoryPage() {
       case 'expired':
         return <span className="inline-flex px-2 py-0.5 rounded-md bg-red-100 text-red-700 text-[11px] font-bold">Expired</span>;
       default:
-        return <span className="inline-flex px-2 py-0.5 rounded-md bg-[#D1FAE5]/80 text-[#073C32] dark:bg-[#0D3D31] dark:text-[#D8F69B] text-[11px] font-bold">In stock</span>;
+        return <span className="inline-flex px-2 py-0.5 rounded-md bg-[#DBEAFE]/80 text-[#0E1322] dark:bg-[#162038] dark:text-[#FBBF24] text-[11px] font-bold">In stock</span>;
     }
   };
 
@@ -121,13 +121,13 @@ export function InventoryPage() {
           <div className="md:col-span-8 grid grid-cols-2 sm:grid-cols-3 gap-3">
             <div className="p-4 rounded-2xl vv-card">
               <p className="text-[11px] font-semibold text-[#64748B]">Inventory Value</p>
-              <p className="font-display font-extrabold text-xl tabular-nums text-[#073C32] dark:text-white mt-0.5">
+              <p className="font-display font-extrabold text-xl tabular-nums text-[#0E1322] dark:text-white mt-0.5">
                 {formatINRFromPaise(totalValuePaise)}
               </p>
             </div>
             <div className="p-4 rounded-2xl vv-card">
               <p className="text-[11px] font-semibold text-[#64748B]">Active SKUs</p>
-              <p className="font-display font-extrabold text-xl tabular-nums text-[#073C32] dark:text-white mt-0.5">
+              <p className="font-display font-extrabold text-xl tabular-nums text-[#0E1322] dark:text-white mt-0.5">
                 {workspace.products.filter((p) => !p.isArchived).length}
               </p>
             </div>
@@ -142,23 +142,23 @@ export function InventoryPage() {
             <button
               type="button"
               onClick={handleExport}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB] transition-colors"
             >
-              <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+              <FileDown className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Export PDF</span>
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB] transition-colors"
             >
-              <Printer className="h-3.5 w-3.5 text-[#059669]" />
+              <Printer className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Print</span>
             </button>
             <button
               type="button"
               onClick={openNewProduct}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#073C32] text-white text-xs font-bold hover:bg-[#059669] shadow-sm transition-colors"
+              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0E1322] text-white text-xs font-bold hover:bg-[#2553EB] shadow-sm transition-colors"
             >
               <Plus className="h-4 w-4" />
               <span>Add Product</span>
@@ -175,10 +175,10 @@ export function InventoryPage() {
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search by product name or SKU..."
-              className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-sm"
+              className="w-full pl-9 pr-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-sm"
             />
           </div>
-          <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] overflow-x-auto max-w-full">
+          <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] overflow-x-auto max-w-full">
             {([
               { id: 'all', label: 'All' },
               { id: 'in_stock', label: 'In stock' },
@@ -190,18 +190,18 @@ export function InventoryPage() {
                 type="button"
                 onClick={() => setStatusFilter(f.id)}
                 className={`px-3 py-1 rounded-md text-xs font-semibold ${
-                  statusFilter === f.id ? 'bg-[#073C32] text-white' : 'text-[#64748B]'
+                  statusFilter === f.id ? 'bg-[#0E1322] text-white' : 'text-[#64748B]'
                 }`}
               >
                 {f.label}
               </button>
             ))}
           </div>
-          <div className="inline-flex items-center rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] p-1">
-            <button type="button" onClick={() => setViewMode('table')} aria-label="Table view" className={`p-1.5 rounded ${viewMode === 'table' ? 'bg-[#F6F7F2] dark:bg-white/10' : ''}`}>
+          <div className="inline-flex items-center rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] p-1">
+            <button type="button" onClick={() => setViewMode('table')} aria-label="Table view" className={`p-1.5 rounded ${viewMode === 'table' ? 'bg-[#F5F6F8] dark:bg-white/10' : ''}`}>
               <List className="h-4 w-4" />
             </button>
-            <button type="button" onClick={() => setViewMode('grid')} aria-label="Grid view" className={`p-1.5 rounded ${viewMode === 'grid' ? 'bg-[#F6F7F2] dark:bg-white/10' : ''}`}>
+            <button type="button" onClick={() => setViewMode('grid')} aria-label="Grid view" className={`p-1.5 rounded ${viewMode === 'grid' ? 'bg-[#F5F6F8] dark:bg-white/10' : ''}`}>
               <LayoutGrid className="h-4 w-4" />
             </button>
           </div>
@@ -209,14 +209,14 @@ export function InventoryPage() {
 
         {/* Content */}
         {products.length === 0 ? (
-          <div className="p-12 rounded-2xl border border-dashed border-[#CBD5D0] bg-white dark:bg-[#13241F] text-center space-y-3">
+          <div className="p-12 rounded-2xl border border-dashed border-[#CBD2DF] bg-white dark:bg-[#111520] text-center space-y-3">
             <p className="font-semibold text-sm">No products found</p>
             <p className="text-xs text-[#64748B]">Add a product manually or scan sample invoice VV-028 to populate stock.</p>
             <div className="flex justify-center gap-2">
-              <Link to="/scanner" className="px-4 py-2 rounded-lg border border-[#059669] text-[#059669] text-xs font-semibold">
+              <Link to="/scanner" className="px-4 py-2 rounded-lg border border-[#2553EB] text-[#2553EB] text-xs font-semibold">
                 Go to AI Scanner
               </Link>
-              <button type="button" onClick={openNewProduct} className="px-4 py-2 rounded-lg bg-[#073C32] text-white text-xs font-semibold">
+              <button type="button" onClick={openNewProduct} className="px-4 py-2 rounded-lg bg-[#0E1322] text-white text-xs font-semibold">
                 Add Product
               </button>
             </div>
@@ -225,7 +225,7 @@ export function InventoryPage() {
           <div className="rounded-2xl vv-card overflow-x-auto">
             <table className="w-full min-w-[680px] text-xs sm:text-[13px]">
               <thead>
-                <tr className="border-b border-[#E5E7EB] dark:border-[#243D35] text-left text-[#64748B]">
+                <tr className="border-b border-[#E5E7EB] dark:border-[#252D42] text-left text-[#64748B]">
                   <th className="py-3 px-4">Product</th>
                   <th className="py-3 px-3">Category</th>
                   <th className="py-3 px-3 text-right">Cost</th>
@@ -236,11 +236,11 @@ export function InventoryPage() {
                   <th className="py-3 px-4 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#243D35]">
+              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#252D42]">
                 {products.map((p) => (
-                  <tr key={p.id} className="hover:bg-[#F6F7F2]/60 dark:hover:bg-white/5">
+                  <tr key={p.id} className="hover:bg-[#F5F6F8]/60 dark:hover:bg-white/5">
                     <td className="py-3 px-4 font-semibold">
-                      <Link to={`/products/${p.id}`} className="text-[#073C32] dark:text-white hover:text-[#059669]">
+                      <Link to={`/products/${p.id}`} className="text-[#0E1322] dark:text-white hover:text-[#2553EB]">
                         {p.name}
                       </Link>
                     </td>
@@ -295,24 +295,24 @@ export function InventoryPage() {
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {products.map((p) => (
-              <div key={p.id} className="p-5 rounded-2xl border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] space-y-3">
+              <div key={p.id} className="p-5 rounded-2xl border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] space-y-3">
                 <div className="flex items-start justify-between">
                   <div>
                     <p className="text-xs text-[#64748B]">{p.category}</p>
-                    <Link to={`/products/${p.id}`} className="font-display font-bold text-base hover:text-[#059669]">
+                    <Link to={`/products/${p.id}`} className="font-display font-bold text-base hover:text-[#2553EB]">
                       {p.name}
                     </Link>
                   </div>
                   <span className="text-xs">{statusLabel(getProductStatus(p))}</span>
                 </div>
-                <div className="grid grid-cols-3 gap-2 text-xs font-mono tabular-nums pt-2 border-t border-[#E5E7EB] dark:border-[#243D35]">
+                <div className="grid grid-cols-3 gap-2 text-xs font-mono tabular-nums pt-2 border-t border-[#E5E7EB] dark:border-[#252D42]">
                   <div>
                     <p className="text-[#64748B] font-sans text-[11px]">Cost</p>
                     <p className="font-semibold">{formatINRFromPaise(p.purchaseCostPaise)}</p>
                   </div>
                   <div>
                     <p className="text-[#64748B] font-sans text-[11px]">Price</p>
-                    <p className="font-semibold text-[#059669]">{formatINRFromPaise(p.sellingPricePaise)}</p>
+                    <p className="font-semibold text-[#2553EB]">{formatINRFromPaise(p.sellingPricePaise)}</p>
                   </div>
                   <div>
                     <p className="text-[#64748B] font-sans text-[11px]">Stock</p>
@@ -328,7 +328,7 @@ export function InventoryPage() {
       {/* Add / Edit Product Modal */}
       {editing && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <form onSubmit={handleSave} className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] p-6 space-y-4 shadow-2xl">
+          <form onSubmit={handleSave} className="w-full max-w-lg rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] p-6 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="font-display font-bold text-lg">{editing.id ? 'Edit Product' : 'Add Product'}</h3>
               <button type="button" onClick={() => setEditing(null)} aria-label="Close">
@@ -338,46 +338,46 @@ export function InventoryPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
               <div className="sm:col-span-2">
                 <label className="block font-semibold mb-1">Product name</label>
-                <input required value={editing.name || ''} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent" />
+                <input required value={editing.name || ''} onChange={(e) => setEditing({ ...editing, name: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent" />
               </div>
               <div>
                 <label className="block font-semibold mb-1">Category</label>
-                <input value={editing.category || ''} onChange={(e) => setEditing({ ...editing, category: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent" />
+                <input value={editing.category || ''} onChange={(e) => setEditing({ ...editing, category: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent" />
               </div>
               <div>
                 <label className="block font-semibold mb-1">Unit</label>
-                <input value={editing.unit || 'units'} onChange={(e) => setEditing({ ...editing, unit: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent" />
+                <input value={editing.unit || 'units'} onChange={(e) => setEditing({ ...editing, unit: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent" />
               </div>
               <div>
                 <label className="block font-semibold mb-1">Purchase cost (₹)</label>
-                <input type="number" min={0} step="0.01" value={(editing.purchaseCostPaise || 0) / 100} onChange={(e) => setEditing({ ...editing, purchaseCostPaise: rupeesToPaise(Number(e.target.value) || 0) })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent font-mono" />
+                <input type="number" min={0} step="0.01" value={(editing.purchaseCostPaise || 0) / 100} onChange={(e) => setEditing({ ...editing, purchaseCostPaise: rupeesToPaise(Number(e.target.value) || 0) })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent font-mono" />
               </div>
               <div>
                 <label className="block font-semibold mb-1">Selling price (₹)</label>
-                <input type="number" min={0} step="0.01" value={(editing.sellingPricePaise || 0) / 100} onChange={(e) => setEditing({ ...editing, sellingPricePaise: rupeesToPaise(Number(e.target.value) || 0) })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent font-mono" />
+                <input type="number" min={0} step="0.01" value={(editing.sellingPricePaise || 0) / 100} onChange={(e) => setEditing({ ...editing, sellingPricePaise: rupeesToPaise(Number(e.target.value) || 0) })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent font-mono" />
               </div>
               <div>
                 <label className="block font-semibold mb-1">Current stock</label>
-                <input type="number" min={0} value={editing.currentStock || 0} onChange={(e) => setEditing({ ...editing, currentStock: Math.max(0, Number(e.target.value) || 0) })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent font-mono" />
+                <input type="number" min={0} value={editing.currentStock || 0} onChange={(e) => setEditing({ ...editing, currentStock: Math.max(0, Number(e.target.value) || 0) })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent font-mono" />
               </div>
               <div>
                 <label className="block font-semibold mb-1">Reorder threshold</label>
-                <input type="number" min={0} value={editing.reorderThreshold || 0} onChange={(e) => setEditing({ ...editing, reorderThreshold: Math.max(0, Number(e.target.value) || 0) })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent font-mono" />
+                <input type="number" min={0} value={editing.reorderThreshold || 0} onChange={(e) => setEditing({ ...editing, reorderThreshold: Math.max(0, Number(e.target.value) || 0) })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent font-mono" />
               </div>
               <div>
                 <label className="block font-semibold mb-1">Target stock</label>
-                <input type="number" min={0} value={editing.targetStock || 0} onChange={(e) => setEditing({ ...editing, targetStock: Math.max(0, Number(e.target.value) || 0) })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent font-mono" />
+                <input type="number" min={0} value={editing.targetStock || 0} onChange={(e) => setEditing({ ...editing, targetStock: Math.max(0, Number(e.target.value) || 0) })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent font-mono" />
               </div>
               <div>
                 <label className="block font-semibold mb-1">Expiry date (optional)</label>
-                <input type="date" value={editing.expiryDate || ''} onChange={(e) => setEditing({ ...editing, expiryDate: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent" />
+                <input type="date" value={editing.expiryDate || ''} onChange={(e) => setEditing({ ...editing, expiryDate: e.target.value })} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent" />
               </div>
             </div>
             <div className="flex justify-end gap-2 pt-2">
               <button type="button" onClick={() => setEditing(null)} className="px-4 py-2 rounded-lg border border-[#E5E7EB] text-xs font-semibold">
                 Cancel
               </button>
-              <button type="submit" className="px-5 py-2 rounded-lg bg-[#059669] text-white text-xs font-semibold">
+              <button type="submit" className="px-5 py-2 rounded-lg bg-[#2553EB] text-white text-xs font-semibold">
                 Save product
               </button>
             </div>
@@ -388,7 +388,7 @@ export function InventoryPage() {
       {/* Stock Adjustment Modal */}
       {adjusting && (
         <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] p-6 space-y-4">
+          <div className="w-full max-w-sm rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] p-6 space-y-4">
             <h3 className="font-display font-bold text-lg">Adjust Stock — {adjusting.name}</h3>
             <p className="text-xs text-[#64748B]">Current stock: {adjusting.currentStock} {adjusting.unit}</p>
             <input
@@ -396,13 +396,13 @@ export function InventoryPage() {
               value={adjDelta}
               onChange={(e) => setAdjDelta(Number(e.target.value) || 0)}
               placeholder="+10 or -2"
-              className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent font-mono text-sm"
+              className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent font-mono text-sm"
             />
             <input
               value={adjNote}
               onChange={(e) => setAdjNote(e.target.value)}
               placeholder="Reason (e.g., recount, damaged pack)"
-              className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs"
+              className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-xs"
             />
             <div className="flex justify-end gap-2">
               <button type="button" onClick={() => setAdjusting(null)} className="px-3 py-2 rounded-lg border border-[#E5E7EB] text-xs">Cancel</button>
@@ -413,7 +413,7 @@ export function InventoryPage() {
                   pushToast({ variant: 'success', title: 'Stock adjusted' });
                   setAdjusting(null);
                 }}
-                className="px-4 py-2 rounded-lg bg-[#059669] text-white text-xs font-semibold"
+                className="px-4 py-2 rounded-lg bg-[#2553EB] text-white text-xs font-semibold"
               >
                 Apply adjustment
               </button>
@@ -436,7 +436,7 @@ export function ProductDetailPage() {
       <AppShell title="Product Detail">
         <div className="py-12 text-center space-y-3">
           <p className="text-sm text-[#64748B]">Product not found.</p>
-          <Link to="/inventory" className="text-xs font-semibold text-[#059669] hover:underline">Back to Inventory</Link>
+          <Link to="/inventory" className="text-xs font-semibold text-[#2553EB] hover:underline">Back to Inventory</Link>
         </div>
       </AppShell>
     );
@@ -449,7 +449,7 @@ export function ProductDetailPage() {
     <AppShell title={product.name}>
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2 no-print">
-          <Link to="/inventory" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#059669] hover:underline">
+          <Link to="/inventory" className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#2553EB] hover:underline">
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Back to Inventory</span>
           </Link>
@@ -480,47 +480,47 @@ export function ProductDetailPage() {
                   ]),
                 })
               }
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold"
             >
-              <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+              <FileDown className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Export PDF</span>
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold"
             >
-              <Printer className="h-3.5 w-3.5 text-[#059669]" />
+              <Printer className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Print</span>
             </button>
           </div>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="p-4 rounded-xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35]">
+          <div className="p-4 rounded-xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42]">
             <p className="text-xs text-[#64748B]">Current stock</p>
             <p className="font-display font-bold text-2xl tabular-nums mt-1">{product.currentStock} {product.unit}</p>
           </div>
-          <div className="p-4 rounded-xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35]">
+          <div className="p-4 rounded-xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42]">
             <p className="text-xs text-[#64748B]">Avg. purchase cost</p>
             <p className="font-display font-bold text-2xl tabular-nums mt-1">{formatINRFromPaise(product.purchaseCostPaise)}</p>
           </div>
-          <div className="p-4 rounded-xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35]">
+          <div className="p-4 rounded-xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42]">
             <p className="text-xs text-[#64748B]">Selling price</p>
-            <p className="font-display font-bold text-2xl tabular-nums mt-1 text-[#059669]">{formatINRFromPaise(product.sellingPricePaise)}</p>
+            <p className="font-display font-bold text-2xl tabular-nums mt-1 text-[#2553EB]">{formatINRFromPaise(product.sellingPricePaise)}</p>
           </div>
-          <div className="p-4 rounded-xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35]">
+          <div className="p-4 rounded-xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42]">
             <p className="text-xs text-[#64748B]">Unit margin</p>
             <p className="font-display font-bold text-2xl tabular-nums mt-1">{formatINRFromPaise(margin)} ({marginPct}%)</p>
           </div>
         </div>
 
-        <section className="p-5 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35]">
+        <section className="p-5 rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42]">
           <h3 className="font-display font-bold text-base mb-3">Stock Movement History</h3>
           {history.length === 0 ? (
             <p className="text-xs text-[#64748B]">No movements recorded yet.</p>
           ) : (
-            <div className="divide-y divide-[#E5E7EB] dark:divide-[#243D35] text-xs">
+            <div className="divide-y divide-[#E5E7EB] dark:divide-[#252D42] text-xs">
               {history.map((m) => (
                 <div key={m.id} className="py-2.5 flex items-center justify-between">
                   <div>
@@ -528,7 +528,7 @@ export function ProductDetailPage() {
                     <p className="text-[#64748B]">{m.note} · {formatISTDate(m.createdAt)}</p>
                   </div>
                   <div className="text-right font-mono tabular-nums">
-                    <p className={m.quantityDelta >= 0 ? 'text-[#059669] font-semibold' : 'text-[#EF4444] font-semibold'}>
+                    <p className={m.quantityDelta >= 0 ? 'text-[#2553EB] font-semibold' : 'text-[#EF4444] font-semibold'}>
                       {m.quantityDelta >= 0 ? `+${m.quantityDelta}` : m.quantityDelta}
                     </p>
                     <p className="text-[#64748B]">Balance: {m.stockAfter}</p>

@@ -120,7 +120,7 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
   const severityStyles: Record<LeakSeverity, string> = {
     critical: 'border-red-300 dark:border-red-800 bg-red-50/70 dark:bg-red-950/25',
     warning: 'border-amber-300 dark:border-amber-800 bg-amber-50/70 dark:bg-amber-950/20',
-    watch: 'border-[#E5E7EB] dark:border-[#243D35] bg-[#F6F7F2] dark:bg-[#0E1C18]',
+    watch: 'border-[#E5E7EB] dark:border-[#252D42] bg-[#F5F6F8] dark:bg-[#0D111A]',
   };
 
   const severityLabel: Record<LeakSeverity, string> = {
@@ -135,14 +135,14 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
         {/* Hero + Tab Switch */}
         <section className="rounded-3xl vv-hero-surface text-white p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
-            <p className="text-xs font-semibold text-[#D8F69B] inline-flex items-center gap-1.5">
+            <p className="text-xs font-semibold text-[#FBBF24] inline-flex items-center gap-1.5">
               {tab === 'leaks' ? <ShieldAlert className="h-4 w-4" /> : <SlidersHorizontal className="h-4 w-4" />}
               <span>Profit Intelligence Suite · Instant local analysis</span>
             </p>
             <h2 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight">
               {tab === 'leaks' ? 'Invisible Profit Leak Detective' : '"What-If" Profit Simulator'}
             </h2>
-            <p className="text-sm text-[#DCEBE6]">
+            <p className="text-sm text-[#CBD5E1]">
               {tab === 'leaks'
                 ? 'Automatically scans margins, reversals, discounts, dead stock, expenses, and udhar to uncover silent money drains.'
                 : 'Move sliders to see how small price tweaks, less waste, and faster UPI collection transform your take-home profit.'}
@@ -159,7 +159,7 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
                   setTab('leaks');
                 }}
                 className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
-                  tab === 'leaks' ? 'bg-[#D8F69B] text-[#073C32]' : 'text-[#DCEBE6] hover:text-white'
+                  tab === 'leaks' ? 'bg-[#FBBF24] text-[#0E1322]' : 'text-[#CBD5E1] hover:text-white'
                 }`}
               >
                 Leak Detective ({report.leaks.length})
@@ -172,7 +172,7 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
                   setTab('simulator');
                 }}
                 className={`px-3.5 py-2 rounded-lg text-xs font-bold transition-colors ${
-                  tab === 'simulator' ? 'bg-[#D8F69B] text-[#073C32]' : 'text-[#DCEBE6] hover:text-white'
+                  tab === 'simulator' ? 'bg-[#FBBF24] text-[#0E1322]' : 'text-[#CBD5E1] hover:text-white'
                 }`}
               >
                 What-If Simulator
@@ -183,7 +183,7 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
               onClick={() => speakSummary(tab === 'leaks' ? leakSpeechText : simSpeechText)}
               className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/12 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white"
             >
-              {speaking ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4 text-[#D8F69B]" />}
+              {speaking ? <VolumeX className="h-4 w-4" /> : <Volume2 className="h-4 w-4 text-[#FBBF24]" />}
               <span>{speaking ? 'Stop' : 'Speak Report'}</span>
             </button>
           </div>
@@ -202,26 +202,26 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
               </div>
               <div className="vv-card rounded-2xl p-4">
                 <p className="text-xs text-[#64748B]">Profit Health Score</p>
-                <p className="font-display font-extrabold text-2xl text-[#073C32] dark:text-[#D8F69B] tabular-nums mt-1">
+                <p className="font-display font-extrabold text-2xl text-[#0E1322] dark:text-[#FBBF24] tabular-nums mt-1">
                   {report.healthScore}/100
                 </p>
-                <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] dark:bg-[#243D35] mt-2 overflow-hidden">
+                <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] dark:bg-[#252D42] mt-2 overflow-hidden">
                   <div
-                    className={`h-full rounded-full ${report.healthScore >= 75 ? 'bg-[#059669]' : report.healthScore >= 50 ? 'bg-amber-500' : 'bg-[#EF4444]'}`}
+                    className={`h-full rounded-full ${report.healthScore >= 75 ? 'bg-[#2553EB]' : report.healthScore >= 50 ? 'bg-amber-500' : 'bg-[#EF4444]'}`}
                     style={{ width: `${report.healthScore}%` }}
                   />
                 </div>
               </div>
               <div className="vv-card rounded-2xl p-4">
                 <p className="text-xs text-[#64748B]">Critical Drains</p>
-                <p className="font-display font-extrabold text-2xl text-[#102D25] dark:text-white tabular-nums mt-1">
+                <p className="font-display font-extrabold text-2xl text-[#0F172A] dark:text-white tabular-nums mt-1">
                   {report.criticalCount}
                 </p>
                 <p className="text-[11px] text-[#64748B] mt-0.5">Fix immediately</p>
               </div>
               <div className="vv-card rounded-2xl p-4">
                 <p className="text-xs text-[#64748B]">Warnings & Watch</p>
-                <p className="font-display font-extrabold text-2xl text-[#102D25] dark:text-white tabular-nums mt-1">
+                <p className="font-display font-extrabold text-2xl text-[#0F172A] dark:text-white tabular-nums mt-1">
                   {report.warningCount + report.watchCount}
                 </p>
                 <p className="text-[11px] text-[#64748B] mt-0.5">{report.warningCount} warning · {report.watchCount} watch</p>
@@ -240,8 +240,8 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
                         onClick={() => setSeverityFilter(s)}
                         className={`px-3 py-1.5 rounded-lg text-xs font-semibold capitalize transition-colors ${
                           severityFilter === s
-                            ? 'bg-[#073C32] text-[#D8F69B]'
-                            : 'bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] text-[#64748B]'
+                            ? 'bg-[#0E1322] text-[#FBBF24]'
+                            : 'bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] text-[#64748B]'
                         }`}
                       >
                         {s}
@@ -256,7 +256,7 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
                           ? 'నా ప్రాఫిట్ లీక్‌లను ఎలా ఆపాలి?'
                           : 'How can I fix my top profit leaks?'
                     )}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#059669] hover:underline"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#2553EB] hover:underline"
                   >
                     <Sparkles className="h-3.5 w-3.5" />
                     <span>Ask AI Action Plan</span>
@@ -265,8 +265,8 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
 
                 {visibleLeaks.length === 0 ? (
                   <div className="vv-card rounded-3xl p-10 text-center space-y-2">
-                    <CheckCircle2 className="h-10 w-10 text-[#059669] mx-auto" />
-                    <h3 className="font-display font-bold text-lg text-[#073C32] dark:text-white">No leaks in this category</h3>
+                    <CheckCircle2 className="h-10 w-10 text-[#2553EB] mx-auto" />
+                    <h3 className="font-display font-bold text-lg text-[#0E1322] dark:text-white">No leaks in this category</h3>
                     <p className="text-xs text-[#64748B]">Your pricing, discounts, and cash records look healthy here.</p>
                   </div>
                 ) : (
@@ -281,26 +281,26 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
                                   ? 'bg-[#EF4444] text-white'
                                   : leak.severity === 'warning'
                                     ? 'bg-amber-500 text-white'
-                                    : 'bg-[#073C32]/15 text-[#073C32] dark:text-[#D8F69B]'
+                                    : 'bg-[#0E1322]/15 text-[#0E1322] dark:text-[#FBBF24]'
                               }`}
                             >
                               {severityLabel[leak.severity]}
                             </span>
-                            <h3 className="font-display font-bold text-sm sm:text-base text-[#102D25] dark:text-white">
+                            <h3 className="font-display font-bold text-sm sm:text-base text-[#0F172A] dark:text-white">
                               {leak.title}
                             </h3>
                           </div>
-                          <p className="text-xs sm:text-sm text-[#476058] dark:text-[#DCEBE6]">{leak.summary}</p>
+                          <p className="text-xs sm:text-sm text-[#475569] dark:text-[#CBD5E1]">{leak.summary}</p>
                           <p className="text-[11.5px] text-[#64748B]">{leak.evidence}</p>
                         </div>
 
                         <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
-                          <p className="font-display font-extrabold text-lg text-[#073C32] dark:text-[#D8F69B] tabular-nums">
+                          <p className="font-display font-extrabold text-lg text-[#0E1322] dark:text-[#FBBF24] tabular-nums">
                             {formatINRFromPaise(leak.impactPaise)}
                           </p>
                           <Link
                             to={leak.actionRoute}
-                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#073C32] text-white text-xs font-semibold hover:bg-[#059669] whitespace-nowrap"
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#0E1322] text-white text-xs font-semibold hover:bg-[#2553EB] whitespace-nowrap"
                           >
                             <span>{leak.actionLabel}</span>
                             <ArrowRight className="h-3 w-3" />
@@ -314,7 +314,7 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
 
               {/* Category Breakdown Chart */}
               <div className="lg:col-span-4 vv-card rounded-3xl p-5 space-y-3 h-fit">
-                <h3 className="font-display font-bold text-base text-[#073C32] dark:text-white">Leak Breakdown (₹)</h3>
+                <h3 className="font-display font-bold text-base text-[#0E1322] dark:text-white">Leak Breakdown (₹)</h3>
                 {report.byCategory.length === 0 ? (
                   <p className="text-xs text-[#64748B] py-10 text-center">No profit leaks to chart yet.</p>
                 ) : (
@@ -325,7 +325,7 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
                         <XAxis type="number" tick={{ fontSize: 11, fill: '#64748B' }} />
                         <YAxis dataKey="name" type="category" width={78} tick={{ fontSize: 11, fill: '#64748B' }} />
                         <Tooltip formatter={(val) => `₹${Number(val ?? 0).toLocaleString('en-IN')}`} />
-                        <Bar dataKey="value" fill="#059669" radius={[0, 6, 6, 0]} />
+                        <Bar dataKey="value" fill="#2553EB" radius={[0, 6, 6, 0]} />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -338,11 +338,11 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
             {/* Controls */}
             <div className="lg:col-span-5 vv-card rounded-3xl p-5 sm:p-6 space-y-5">
               <div className="flex items-center justify-between">
-                <h3 className="font-display font-bold text-base text-[#073C32] dark:text-white">Tune Your Scenario</h3>
+                <h3 className="font-display font-bold text-base text-[#0E1322] dark:text-white">Tune Your Scenario</h3>
                 <button
                   type="button"
                   onClick={() => setSim({ ...DEFAULT_SIM, selectedProductId: activeProducts[0]?.id })}
-                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#64748B] hover:text-[#059669]"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-[#64748B] hover:text-[#2553EB]"
                 >
                   <RotateCcw className="h-3.5 w-3.5" /> Reset
                 </button>
@@ -358,7 +358,7 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
                     key={preset.label}
                     type="button"
                     onClick={() => setSim((prev) => ({ ...prev, ...preset.patch }))}
-                    className="px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-[#F6F7F2] dark:bg-[#0E1C18] text-xs font-semibold hover:border-[#059669]"
+                    className="px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-[#F5F6F8] dark:bg-[#0D111A] text-xs font-semibold hover:border-[#2553EB]"
                   >
                     {preset.label}
                   </button>
@@ -369,7 +369,7 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
                 <div>
                   <div className="flex justify-between text-xs font-semibold mb-1">
                     <span>Overall Price Change</span>
-                    <span className="text-[#059669] tabular-nums">{sim.priceChangePct > 0 ? `+${sim.priceChangePct}%` : `${sim.priceChangePct}%`}</span>
+                    <span className="text-[#2553EB] tabular-nums">{sim.priceChangePct > 0 ? `+${sim.priceChangePct}%` : `${sim.priceChangePct}%`}</span>
                   </div>
                   <input
                     type="range"
@@ -378,7 +378,7 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
                     step={1}
                     value={sim.priceChangePct}
                     onChange={(e) => setSim((s) => ({ ...s, priceChangePct: Number(e.target.value) }))}
-                    className="w-full accent-[#059669]"
+                    className="w-full accent-[#2553EB]"
                   />
                   <p className="text-[11px] text-[#64748B]">Includes mild demand dip automatically above +5%.</p>
                 </div>
@@ -386,15 +386,15 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
                 <div>
                   <div className="flex justify-between text-xs font-semibold mb-1">
                     <span>Test Price Bump on One Product</span>
-                    <span className="text-[#059669] tabular-nums">+₹{sim.extraItemBumpRupees}</span>
+                    <span className="text-[#2553EB] tabular-nums">+₹{sim.extraItemBumpRupees}</span>
                   </div>
                   <select
                     value={sim.selectedProductId || ''}
                     onChange={(e) => setSim((s) => ({ ...s, selectedProductId: e.target.value }))}
-                    className="w-full px-3 py-2 mb-2 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs"
+                    className="w-full px-3 py-2 mb-2 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-xs"
                   >
                     {activeProducts.map((p) => (
-                      <option key={p.id} value={p.id} className="text-[#102D25]">
+                      <option key={p.id} value={p.id} className="text-[#0F172A]">
                         {p.name} (₹{(p.sellingPricePaise / 100).toFixed(0)}/{p.unit})
                       </option>
                     ))}
@@ -406,7 +406,7 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
                     step={1}
                     value={sim.extraItemBumpRupees}
                     onChange={(e) => setSim((s) => ({ ...s, extraItemBumpRupees: Number(e.target.value) }))}
-                    className="w-full accent-[#059669]"
+                    className="w-full accent-[#2553EB]"
                   />
                   <p className="text-[11px] text-[#64748B]">{simResult.itemBumpLabel}</p>
                 </div>
@@ -414,7 +414,7 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
                 <div>
                   <div className="flex justify-between text-xs font-semibold mb-1">
                     <span>Shift Udhar (Credit) to UPI/Cash</span>
-                    <span className="text-[#059669] tabular-nums">{sim.udharToUpiShiftPct}%</span>
+                    <span className="text-[#2553EB] tabular-nums">{sim.udharToUpiShiftPct}%</span>
                   </div>
                   <input
                     type="range"
@@ -423,14 +423,14 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
                     step={5}
                     value={sim.udharToUpiShiftPct}
                     onChange={(e) => setSim((s) => ({ ...s, udharToUpiShiftPct: Number(e.target.value) }))}
-                    className="w-full accent-[#059669]"
+                    className="w-full accent-[#2553EB]"
                   />
                 </div>
 
                 <div>
                   <div className="flex justify-between text-xs font-semibold mb-1">
                     <span>Clear Dead / Slow Stock</span>
-                    <span className="text-[#059669] tabular-nums">{sim.stockWasteTrimPct}%</span>
+                    <span className="text-[#2553EB] tabular-nums">{sim.stockWasteTrimPct}%</span>
                   </div>
                   <input
                     type="range"
@@ -439,14 +439,14 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
                     step={5}
                     value={sim.stockWasteTrimPct}
                     onChange={(e) => setSim((s) => ({ ...s, stockWasteTrimPct: Number(e.target.value) }))}
-                    className="w-full accent-[#059669]"
+                    className="w-full accent-[#2553EB]"
                   />
                 </div>
 
                 <div>
                   <div className="flex justify-between text-xs font-semibold mb-1">
                     <span>Trim Operating Expenses</span>
-                    <span className="text-[#059669] tabular-nums">-{sim.expenseTrimPct}%</span>
+                    <span className="text-[#2553EB] tabular-nums">-{sim.expenseTrimPct}%</span>
                   </div>
                   <input
                     type="range"
@@ -455,7 +455,7 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
                     step={1}
                     value={sim.expenseTrimPct}
                     onChange={(e) => setSim((s) => ({ ...s, expenseTrimPct: Number(e.target.value) }))}
-                    className="w-full accent-[#059669]"
+                    className="w-full accent-[#2553EB]"
                   />
                 </div>
               </div>
@@ -466,12 +466,12 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="vv-card rounded-2xl p-4">
                   <div className="flex items-center gap-1.5 text-xs text-[#64748B]">
-                    <TrendingUp className="h-3.5 w-3.5 text-[#059669]" /> Simulated Net Profit
+                    <TrendingUp className="h-3.5 w-3.5 text-[#2553EB]" /> Simulated Net Profit
                   </div>
-                  <p className="font-display font-extrabold text-2xl text-[#073C32] dark:text-[#D8F69B] tabular-nums mt-1">
+                  <p className="font-display font-extrabold text-2xl text-[#0E1322] dark:text-[#FBBF24] tabular-nums mt-1">
                     {formatINRFromPaise(simResult.simulatedNetProfitPaise)}
                   </p>
-                  <p className={`text-[11.5px] font-semibold mt-0.5 tabular-nums ${simResult.profitDeltaPaise >= 0 ? 'text-[#059669]' : 'text-[#EF4444]'}`}>
+                  <p className={`text-[11.5px] font-semibold mt-0.5 tabular-nums ${simResult.profitDeltaPaise >= 0 ? 'text-[#2553EB]' : 'text-[#EF4444]'}`}>
                     {simResult.profitDeltaPaise >= 0 ? '+' : ''}
                     {formatINRFromPaise(simResult.profitDeltaPaise)} vs current
                   </p>
@@ -479,9 +479,9 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
 
                 <div className="vv-card rounded-2xl p-4">
                   <div className="flex items-center gap-1.5 text-xs text-[#64748B]">
-                    <Wallet className="h-3.5 w-3.5 text-[#059669]" /> Working Cash Freed
+                    <Wallet className="h-3.5 w-3.5 text-[#2553EB]" /> Working Cash Freed
                   </div>
-                  <p className="font-display font-extrabold text-2xl text-[#102D25] dark:text-white tabular-nums mt-1">
+                  <p className="font-display font-extrabold text-2xl text-[#0F172A] dark:text-white tabular-nums mt-1">
                     {formatINRFromPaise(simResult.cashFreedPaise)}
                   </p>
                   <p className="text-[11px] text-[#64748B] mt-0.5">From udhar + slow stock</p>
@@ -489,7 +489,7 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
 
                 <div className="vv-card rounded-2xl p-4">
                   <p className="text-xs text-[#64748B]">Gross Margin Shift</p>
-                  <p className="font-display font-extrabold text-2xl text-[#102D25] dark:text-white tabular-nums mt-1">
+                  <p className="font-display font-extrabold text-2xl text-[#0F172A] dark:text-white tabular-nums mt-1">
                     {simResult.simulatedMarginPct}%
                   </p>
                   <p className="text-[11px] text-[#64748B] mt-0.5">From {simResult.baselineMarginPct}% today</p>
@@ -497,7 +497,7 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
               </div>
 
               <div className="vv-card rounded-3xl p-5 space-y-3">
-                <h3 className="font-display font-bold text-base text-[#073C32] dark:text-white">Current vs. Simulated (₹)</h3>
+                <h3 className="font-display font-bold text-base text-[#0E1322] dark:text-white">Current vs. Simulated (₹)</h3>
                 <div className="h-72 w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <BarChart data={simResult.chartData}>
@@ -507,7 +507,7 @@ export function ProfitLeaksPage({ initialTab = 'leaks' }: { initialTab?: Tab }) 
                       <Tooltip formatter={(val) => `₹${Number(val ?? 0).toLocaleString('en-IN')}`} />
                       <Legend wrapperStyle={{ fontSize: 12 }} />
                       <Bar dataKey="current" name="Current" fill="#94A3B8" radius={[6, 6, 0, 0]} />
-                      <Bar dataKey="simulated" name="Simulated" fill="#059669" radius={[6, 6, 0, 0]} />
+                      <Bar dataKey="simulated" name="Simulated" fill="#2553EB" radius={[6, 6, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

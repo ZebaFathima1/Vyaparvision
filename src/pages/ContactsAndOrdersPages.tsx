@@ -38,7 +38,7 @@ import { exportTablePDF, formatPdfMoney } from '../lib/pdfExport';
 import { formatINRFromPaise, formatISTDate, rupeesToPaise } from '../lib/utils';
 import type { PaymentMethod } from '../types/domain';
 
-const AGING_COLORS = ['#059669', '#6366F1', '#F59E0B', '#EF4444'];
+const AGING_COLORS = ['#2553EB', '#6366F1', '#F59E0B', '#EF4444'];
 
 export function CustomersPage() {
   const { workspace, language, upsertCustomer, settleCredit, pushToast } = useAppStore();
@@ -123,14 +123,14 @@ export function CustomersPage() {
         <div className="flex flex-wrap items-center justify-between gap-2 no-print">
           <p className="text-xs text-[#64748B]">
             Total outstanding udhaar:{' '}
-            <strong className="font-mono text-[#073C32] dark:text-white">
+            <strong className="font-mono text-[#0E1322] dark:text-white">
               {formatINRFromPaise(workspace.customers.reduce((a, c) => a + c.creditBalancePaise, 0))}
             </strong>
           </p>
           <div className="flex flex-wrap items-center gap-2">
             <Link
               to="/customer-memory"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#073C32] text-[#D8F69B] text-xs font-bold hover:bg-[#059669] hover:text-white transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0E1322] text-[#FBBF24] text-xs font-bold hover:bg-[#2553EB] hover:text-white transition-colors"
             >
               <Crown className="h-3.5 w-3.5" />
               <span>VIP Memory Cards</span>
@@ -160,25 +160,25 @@ export function CustomersPage() {
                 });
                 pushToast({ variant: 'success', title: 'Customers PDF downloaded' });
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
             >
-              <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+              <FileDown className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Export PDF</span>
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
             >
-              <Printer className="h-3.5 w-3.5 text-[#059669]" />
+              <Printer className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Print</span>
             </button>
           </div>
         </div>
 
         <form onSubmit={handleAdd} className="flex flex-wrap gap-2.5 p-4 rounded-2xl vv-card no-print">
-          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Customer name" className="flex-1 min-w-[160px] px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs" />
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone number" className="flex-1 min-w-[140px] px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs" />
+          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Customer name" className="flex-1 min-w-[160px] px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-xs" />
+          <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone number" className="flex-1 min-w-[140px] px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-xs" />
           <input
             type="number"
             min={0}
@@ -187,9 +187,9 @@ export function CustomersPage() {
             onChange={(e) => setOpeningCredit(e.target.value)}
             placeholder="Outstanding udhaar (₹)"
             aria-label="Outstanding credit amount in rupees"
-            className="w-48 px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs font-mono"
+            className="w-48 px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-xs font-mono"
           />
-          <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#073C32] text-white text-xs font-semibold hover:bg-[#059669]">
+          <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0E1322] text-white text-xs font-semibold hover:bg-[#2553EB]">
             <Plus className="h-4 w-4" />
             <span>Add Customer</span>
           </button>
@@ -199,10 +199,10 @@ export function CustomersPage() {
           <section className="rounded-2xl vv-card p-4 sm:p-5 space-y-3 no-print">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-display font-bold text-sm text-[#073C32] dark:text-white">Customer Udhaar Aging Report Chart</h2>
+                <h2 className="font-display font-bold text-sm text-[#0E1322] dark:text-white">Customer Udhaar Aging Report Chart</h2>
                 <p className="text-[11px] text-[#64748B]">Receivables grouped by days pending (₹)</p>
               </div>
-              <span className="text-xs font-mono font-bold text-[#059669]">
+              <span className="text-xs font-mono font-bold text-[#2553EB]">
                 Total: {formatINRFromPaise(agingReport.totalReceivablePaise)}
               </span>
             </div>
@@ -227,7 +227,7 @@ export function CustomersPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {workspace.customers.length === 0 ? (
             <div className="md:col-span-2 p-10 text-center text-xs text-[#64748B] border border-dashed rounded-2xl">
-              <Users className="h-7 w-7 mx-auto mb-2 text-[#059669]" />
+              <Users className="h-7 w-7 mx-auto mb-2 text-[#2553EB]" />
               No customers yet. Add regular buyers to track udhaar balances.
             </div>
           ) : (
@@ -249,7 +249,7 @@ export function CustomersPage() {
               <div key={c.id} className="p-5 rounded-2xl vv-card vv-card-hover space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="h-10 w-10 rounded-full bg-[#073C32] text-[#D8F69B] font-bold text-xs flex items-center justify-center shrink-0">
+                    <span className="h-10 w-10 rounded-full bg-[#0E1322] text-[#FBBF24] font-bold text-xs flex items-center justify-center shrink-0">
                       {c.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
                     </span>
                     <div className="min-w-0">
@@ -257,7 +257,7 @@ export function CustomersPage() {
                         <h3 className="font-display font-bold text-base truncate">{c.name}</h3>
                         {badge && <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${badge.cls}`}>{badge.label}</span>}
                         {latestLog && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#D1FAE5] text-[#073C32] text-[10px] font-bold">
+                          <span className="px-1.5 py-0.5 rounded bg-[#DBEAFE] text-[#0E1322] text-[10px] font-bold">
                             {latestLog.channel} · {formatReminderTimeAgo(latestLog.sentAt)}
                           </span>
                         )}
@@ -267,14 +267,14 @@ export function CustomersPage() {
                   </div>
                   <div className="text-right shrink-0">
                     <p className="text-[11px] text-[#64748B]">Outstanding credit</p>
-                    <p className={`font-mono font-bold text-lg tabular-nums ${c.creditBalancePaise > 0 ? 'text-[#F59E0B]' : 'text-[#059669]'}`}>
+                    <p className={`font-mono font-bold text-lg tabular-nums ${c.creditBalancePaise > 0 ? 'text-[#F59E0B]' : 'text-[#2553EB]'}`}>
                       {formatINRFromPaise(c.creditBalancePaise)}
                     </p>
                   </div>
                 </div>
 
                 {editCreditId === c.id ? (
-                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#243D35] no-print">
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#252D42] no-print">
                     <input
                       type="number"
                       min={0}
@@ -282,19 +282,19 @@ export function CustomersPage() {
                       value={editCreditAmount}
                       onChange={(e) => setEditCreditAmount(e.target.value)}
                       placeholder="Amount (₹)"
-                      className="w-28 px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs font-mono"
+                      className="w-28 px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-xs font-mono"
                     />
                     <button
                       type="button"
                       onClick={() => handleUpdateCredit(c, 'add')}
-                      className="px-3 py-1.5 rounded-lg bg-[#073C32] text-white text-xs font-semibold hover:bg-[#059669]"
+                      className="px-3 py-1.5 rounded-lg bg-[#0E1322] text-white text-xs font-semibold hover:bg-[#2553EB]"
                     >
                       + Add udhaar
                     </button>
                     <button
                       type="button"
                       onClick={() => handleUpdateCredit(c, 'set')}
-                      className="px-3 py-1.5 rounded-lg border border-[#073C32] dark:border-[#D8F69B] text-[#073C32] dark:text-[#D8F69B] text-xs font-semibold hover:bg-[#073C32]/10"
+                      className="px-3 py-1.5 rounded-lg border border-[#0E1322] dark:border-[#FBBF24] text-[#0E1322] dark:text-[#FBBF24] text-xs font-semibold hover:bg-[#0E1322]/10"
                     >
                       Set exact
                     </button>
@@ -303,7 +303,7 @@ export function CustomersPage() {
                     </button>
                   </div>
                 ) : settleId === c.id ? (
-                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#243D35] no-print">
+                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#252D42] no-print">
                     <input
                       type="number"
                       min={1}
@@ -313,12 +313,12 @@ export function CustomersPage() {
                       placeholder={`Max ₹${c.creditBalancePaise / 100}`}
                       className="w-28 px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] bg-transparent text-xs font-mono"
                     />
-                    <select value={settleMethod} onChange={(e) => setSettleMethod(e.target.value as PaymentMethod)} className="px-2 py-1.5 rounded-lg border border-[#E5E7EB] bg-white dark:bg-[#13241F] text-xs">
+                    <select value={settleMethod} onChange={(e) => setSettleMethod(e.target.value as PaymentMethod)} className="px-2 py-1.5 rounded-lg border border-[#E5E7EB] bg-white dark:bg-[#111520] text-xs">
                       <option value="upi">UPI</option>
                       <option value="cash">Cash</option>
                       <option value="card">Card</option>
                     </select>
-                    <button type="button" onClick={() => handleSettle(c.id)} className="px-3 py-1.5 rounded-lg bg-[#059669] text-white text-xs font-semibold">
+                    <button type="button" onClick={() => handleSettle(c.id)} className="px-3 py-1.5 rounded-lg bg-[#2553EB] text-white text-xs font-semibold">
                       Confirm payment
                     </button>
                     <button type="button" onClick={() => setSettleId(null)} className="text-xs text-[#64748B]">Cancel</button>
@@ -332,7 +332,7 @@ export function CustomersPage() {
                         setEditCreditId(c.id);
                         setEditCreditAmount(c.creditBalancePaise > 0 ? String(c.creditBalancePaise / 100) : '');
                       }}
-                      className="text-xs font-semibold text-[#073C32] dark:text-[#D8F69B] hover:underline"
+                      className="text-xs font-semibold text-[#0E1322] dark:text-[#FBBF24] hover:underline"
                     >
                       + Add / edit udhaar
                     </button>
@@ -345,7 +345,7 @@ export function CustomersPage() {
                             setSettleId(c.id);
                             setSettleAmount(String(c.creditBalancePaise / 100));
                           }}
-                          className="text-xs font-semibold text-[#059669] hover:underline"
+                          className="text-xs font-semibold text-[#2553EB] hover:underline"
                         >
                           Settle credit balance
                         </button>
@@ -363,7 +363,7 @@ export function CustomersPage() {
                             );
                             setQrTarget({ id: c.id, name: c.name, amountPaise: c.creditBalancePaise });
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#073C32]/25 dark:border-[#D8F69B]/40 text-[#073C32] dark:text-[#D8F69B] text-[11px] font-bold hover:border-[#059669]"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#0E1322]/25 dark:border-[#FBBF24]/40 text-[#0E1322] dark:text-[#FBBF24] text-[11px] font-bold hover:border-[#2553EB]"
                         >
                           <QrCode className="h-3 w-3" />
                           <span>UPI QR</span>
@@ -388,7 +388,7 @@ export function CustomersPage() {
                               description: `Opened WhatsApp payment reminder for ${c.name}.`,
                             });
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#25D366] text-[#052C25] text-[11px] font-bold hover:bg-[#1ebe5d]"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#25D366] text-[#090D18] text-[11px] font-bold hover:bg-[#1ebe5d]"
                         >
                           <MessageCircle className="h-3 w-3" />
                           <span>WhatsApp</span>
@@ -411,9 +411,9 @@ export function CustomersPage() {
                               description: `Opened payment reminder SMS for ${c.name}.`,
                             });
                           }}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#073C32] text-white text-[11px] font-bold hover:bg-[#059669]"
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0E1322] text-white text-[11px] font-bold hover:bg-[#2553EB]"
                         >
-                          <MessageSquareText className="h-3 w-3 text-[#D8F69B]" />
+                          <MessageSquareText className="h-3 w-3 text-[#FBBF24]" />
                           <span>SMS</span>
                         </a>
                       </>
@@ -504,7 +504,7 @@ export function SuppliersPage() {
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-2 no-print">
           <p className="text-xs text-[#64748B]">
-            Active suppliers: <strong className="font-mono text-[#073C32] dark:text-white">{workspace.suppliers.length}</strong>
+            Active suppliers: <strong className="font-mono text-[#0E1322] dark:text-white">{workspace.suppliers.length}</strong>
             {' · '}Total payable:{' '}
             <strong className="font-mono text-amber-700 dark:text-amber-300">
               {formatINRFromPaise(workspace.suppliers.reduce((a, s) => a + s.outstandingPaise, 0))}
@@ -536,26 +536,26 @@ export function SuppliersPage() {
                 });
                 pushToast({ variant: 'success', title: 'Suppliers PDF downloaded' });
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
             >
-              <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+              <FileDown className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Export PDF</span>
             </button>
             <button
               type="button"
               onClick={() => window.print()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
             >
-              <Printer className="h-3.5 w-3.5 text-[#059669]" />
+              <Printer className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Print</span>
             </button>
           </div>
         </div>
 
         <form onSubmit={handleAdd} className="flex flex-wrap gap-2.5 p-4 rounded-2xl vv-card no-print">
-          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Supplier name" className="flex-1 min-w-[160px] px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs" />
-          <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" className="flex-1 min-w-[120px] sm:flex-none sm:w-36 px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs" />
-          <input value={gst} onChange={(e) => setGst(e.target.value)} placeholder="GST (optional)" className="flex-1 min-w-[140px] sm:flex-none sm:w-36 px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs font-mono" />
+          <input required value={name} onChange={(e) => setName(e.target.value)} placeholder="Supplier name" className="flex-1 min-w-[160px] px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-xs" />
+          <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Phone" className="flex-1 min-w-[120px] sm:flex-none sm:w-36 px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-xs" />
+          <input value={gst} onChange={(e) => setGst(e.target.value)} placeholder="GST (optional)" className="flex-1 min-w-[140px] sm:flex-none sm:w-36 px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-xs font-mono" />
           <input
             type="number"
             min={0}
@@ -564,9 +564,9 @@ export function SuppliersPage() {
             onChange={(e) => setOpeningDue(e.target.value)}
             placeholder="Payable due (₹)"
             aria-label="Supplier outstanding payable in rupees"
-            className="w-36 px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs font-mono"
+            className="w-36 px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-xs font-mono"
           />
-          <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#073C32] text-white text-xs font-semibold hover:bg-[#059669]">
+          <button type="submit" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#0E1322] text-white text-xs font-semibold hover:bg-[#2553EB]">
             <Plus className="h-4 w-4" />
             <span>Add Supplier</span>
           </button>
@@ -576,7 +576,7 @@ export function SuppliersPage() {
           <section className="rounded-2xl vv-card p-4 sm:p-5 space-y-3 no-print">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="font-display font-bold text-sm text-[#073C32] dark:text-white">Supplier Payables Aging Report Chart</h2>
+                <h2 className="font-display font-bold text-sm text-[#0E1322] dark:text-white">Supplier Payables Aging Report Chart</h2>
                 <p className="text-[11px] text-[#64748B]">Outstanding payables grouped by days pending (₹)</p>
               </div>
               <span className="text-xs font-mono font-bold text-amber-700 dark:text-amber-300">
@@ -604,7 +604,7 @@ export function SuppliersPage() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {workspace.suppliers.length === 0 ? (
             <div className="md:col-span-2 p-10 text-center text-xs text-[#64748B] border border-dashed rounded-2xl">
-              <Truck className="h-7 w-7 mx-auto mb-2 text-[#059669]" />
+              <Truck className="h-7 w-7 mx-auto mb-2 text-[#2553EB]" />
               No suppliers added yet.
             </div>
           ) : (
@@ -625,7 +625,7 @@ export function SuppliersPage() {
                 <div key={s.id} className="p-5 rounded-2xl vv-card vv-card-hover space-y-3">
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex items-center gap-3 min-w-0">
-                      <span className="h-10 w-10 rounded-xl bg-[#D1FAE5] dark:bg-[#0D3D31] text-[#073C32] dark:text-[#D8F69B] flex items-center justify-center shrink-0">
+                      <span className="h-10 w-10 rounded-xl bg-[#DBEAFE] dark:bg-[#162038] text-[#0E1322] dark:text-[#FBBF24] flex items-center justify-center shrink-0">
                         <Truck className="h-5 w-5" />
                       </span>
                       <div className="min-w-0">
@@ -638,13 +638,13 @@ export function SuppliersPage() {
                     </div>
                     <div className="text-right shrink-0">
                       <p className="text-[11px] text-[#64748B]">Payable due</p>
-                      <p className={`font-mono font-bold text-lg tabular-nums ${s.outstandingPaise > 0 ? 'text-[#F59E0B]' : 'text-[#059669]'}`}>
+                      <p className={`font-mono font-bold text-lg tabular-nums ${s.outstandingPaise > 0 ? 'text-[#F59E0B]' : 'text-[#2553EB]'}`}>
                         {formatINRFromPaise(s.outstandingPaise)}
                       </p>
                     </div>
                   </div>
                   {s.gstNumber && <p className="text-xs font-mono text-[#64748B]">GST: {s.gstNumber}</p>}
-                  <div className="pt-2 border-t border-[#E4E9E4] dark:border-[#243D35] space-y-2">
+                  <div className="pt-2 border-t border-[#E2E5EC] dark:border-[#252D42] space-y-2">
                     <p className="text-xs">
                       Confirmed invoices: <strong>{invCount}</strong>
                     </p>
@@ -657,12 +657,12 @@ export function SuppliersPage() {
                           value={editDueAmount}
                           onChange={(e) => setEditDueAmount(e.target.value)}
                           placeholder="Amount (₹)"
-                          className="w-28 px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs font-mono"
+                          className="w-28 px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-xs font-mono"
                         />
-                        <button type="button" onClick={() => handleUpdateDue(s, 'add')} className="px-3 py-1.5 rounded-lg bg-[#073C32] text-white text-xs font-semibold hover:bg-[#059669]">
+                        <button type="button" onClick={() => handleUpdateDue(s, 'add')} className="px-3 py-1.5 rounded-lg bg-[#0E1322] text-white text-xs font-semibold hover:bg-[#2553EB]">
                           + Add due
                         </button>
-                        <button type="button" onClick={() => handleUpdateDue(s, 'set')} className="px-3 py-1.5 rounded-lg border border-[#073C32] dark:border-[#D8F69B] text-[#073C32] dark:text-[#D8F69B] text-xs font-semibold">
+                        <button type="button" onClick={() => handleUpdateDue(s, 'set')} className="px-3 py-1.5 rounded-lg border border-[#0E1322] dark:border-[#FBBF24] text-[#0E1322] dark:text-[#FBBF24] text-xs font-semibold">
                           Set exact
                         </button>
                         <button type="button" onClick={() => setEditDueId(null)} className="text-xs text-[#64748B]">Cancel</button>
@@ -675,7 +675,7 @@ export function SuppliersPage() {
                             setEditDueId(s.id);
                             setEditDueAmount(s.outstandingPaise > 0 ? String(s.outstandingPaise / 100) : '');
                           }}
-                          className="text-xs font-semibold text-[#073C32] dark:text-[#D8F69B] hover:underline"
+                          className="text-xs font-semibold text-[#0E1322] dark:text-[#FBBF24] hover:underline"
                         >
                           + Add / edit due
                         </button>
@@ -692,7 +692,7 @@ export function SuppliersPage() {
                                   description: `Opened WhatsApp payable follow-up for ${s.name}.`,
                                 })
                               }
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#25D366] text-[#052C25] text-[11px] font-bold hover:bg-[#1ebe5d]"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#25D366] text-[#090D18] text-[11px] font-bold hover:bg-[#1ebe5d]"
                             >
                               <MessageCircle className="h-3 w-3" />
                               <span>WhatsApp</span>
@@ -706,9 +706,9 @@ export function SuppliersPage() {
                                   description: `Opened payable SMS draft for ${s.name}.`,
                                 })
                               }
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#073C32] text-white text-[11px] font-bold hover:bg-[#059669]"
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0E1322] text-white text-[11px] font-bold hover:bg-[#2553EB]"
                             >
-                              <MessageSquareText className="h-3 w-3 text-[#D8F69B]" />
+                              <MessageSquareText className="h-3 w-3 text-[#FBBF24]" />
                               <span>SMS</span>
                             </a>
                           </>
@@ -772,13 +772,13 @@ export function OrdersPage() {
             </p>
           </div>
           {recommendations.length === 0 ? (
-            <div className="p-6 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] text-sm text-[#64748B]">
+            <div className="p-6 rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] text-sm text-[#64748B]">
               All products are currently above their reorder threshold. Sell items or lower stock to see automatic suggestions.
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {recommendations.map((rec) => (
-                <div key={rec.productId} className="p-5 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] space-y-3">
+                <div key={rec.productId} className="p-5 rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] space-y-3">
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <h3 className="font-display font-bold text-base">{rec.productName}</h3>
@@ -786,20 +786,20 @@ export function OrdersPage() {
                     </div>
                     <div className="text-right">
                       <p className="text-[11px] text-[#64748B]">Estimated cost</p>
-                      <p className="font-mono font-bold text-lg text-[#059669] tabular-nums">
+                      <p className="font-mono font-bold text-lg text-[#2553EB] tabular-nums">
                         {formatINRFromPaise(rec.estimatedCostPaise)}
                       </p>
                     </div>
                   </div>
-                  <p className="text-xs text-[#476058] dark:text-[#9CB3AA] leading-relaxed">{rec.explanation}</p>
-                  <div className="flex items-center justify-between pt-2 border-t border-[#E5E7EB] dark:border-[#243D35]">
+                  <p className="text-xs text-[#475569] dark:text-[#94A3B8] leading-relaxed">{rec.explanation}</p>
+                  <div className="flex items-center justify-between pt-2 border-t border-[#E5E7EB] dark:border-[#252D42]">
                     <span className="text-xs font-mono font-semibold tabular-nums">
                       Order {rec.recommendedQty} {rec.unit}
                     </span>
                     <button
                       type="button"
                       onClick={() => handleGenerateDraft(rec)}
-                      className="px-4 py-2 rounded-lg bg-[#073C32] text-white text-xs font-semibold hover:bg-[#059669]"
+                      className="px-4 py-2 rounded-lg bg-[#0E1322] text-white text-xs font-semibold hover:bg-[#2553EB]"
                     >
                       Generate PO Draft
                     </button>
@@ -811,7 +811,7 @@ export function OrdersPage() {
         </section>
 
         {/* Purchase Order Ledger */}
-        <section className="rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] p-5 space-y-4">
+        <section className="rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="font-display font-bold text-base">Purchase Orders</h2>
             <div className="flex items-center gap-2 no-print">
@@ -842,17 +842,17 @@ export function OrdersPage() {
                   });
                   pushToast({ variant: 'success', title: 'Purchase Orders PDF downloaded' });
                 }}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
               >
-                <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+                <FileDown className="h-3.5 w-3.5 text-[#2553EB]" />
                 <span>Export PDF</span>
               </button>
               <button
                 type="button"
                 onClick={() => window.print()}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
               >
-                <Printer className="h-3.5 w-3.5 text-[#059669]" />
+                <Printer className="h-3.5 w-3.5 text-[#2553EB]" />
                 <span>Print</span>
               </button>
             </div>
@@ -860,14 +860,14 @@ export function OrdersPage() {
           {workspace.purchaseOrders.length === 0 ? (
             <p className="text-xs text-[#64748B] py-4">No purchase order drafts yet. Creating a draft does not increase inventory until you mark it received.</p>
           ) : (
-            <div className="divide-y divide-[#E5E7EB] dark:divide-[#243D35]">
+            <div className="divide-y divide-[#E5E7EB] dark:divide-[#252D42]">
               {workspace.purchaseOrders.map((po) => (
                 <div key={po.id} className="py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
                       <span className="font-mono font-bold text-sm">{po.poNumber}</span>
                       <span className="text-xs text-[#64748B]">· {po.supplierName}</span>
-                      <span className={`text-xs font-semibold capitalize ${po.status === 'received' ? 'text-[#059669]' : 'text-[#D97706]'}`}>
+                      <span className={`text-xs font-semibold capitalize ${po.status === 'received' ? 'text-[#2553EB]' : 'text-[#D97706]'}`}>
                         · {po.status}
                       </span>
                     </div>
@@ -903,9 +903,9 @@ export function OrdersPage() {
                         });
                         pushToast({ variant: 'success', title: `${po.poNumber} PDF downloaded` });
                       }}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold hover:border-[#059669] no-print"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] text-xs font-semibold hover:border-[#2553EB] no-print"
                     >
-                      <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+                      <FileDown className="h-3.5 w-3.5 text-[#2553EB]" />
                       <span>PDF</span>
                     </button>
                     <a
@@ -922,7 +922,7 @@ export function OrdersPage() {
                           description: `Opened ${po.poNumber} draft for ${po.supplierName}.`,
                         })
                       }
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#25D366] text-[#052C25] text-xs font-bold hover:bg-[#1ebe5d] no-print"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#25D366] text-[#090D18] text-xs font-bold hover:bg-[#1ebe5d] no-print"
                     >
                       <MessageCircle className="h-3.5 w-3.5" />
                       <span>WhatsApp PO</span>
@@ -930,7 +930,7 @@ export function OrdersPage() {
                     <button
                       type="button"
                       onClick={() => copySupplierMessage(po.id)}
-                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold no-print"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] text-xs font-semibold no-print"
                     >
                       <Copy className="h-3.5 w-3.5" />
                       <span>Copy msg</span>
@@ -946,13 +946,13 @@ export function OrdersPage() {
                             pushToast({ variant: 'error', title: 'Could not receive PO', description: res.error });
                           }
                         }}
-                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-[#059669] text-white text-xs font-semibold hover:bg-[#073C32]"
+                        className="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-lg bg-[#2553EB] text-white text-xs font-semibold hover:bg-[#0E1322]"
                       >
                         <PackageCheck className="h-3.5 w-3.5" />
                         <span>Mark Received</span>
                       </button>
                     ) : (
-                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#059669]">
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#2553EB]">
                         <CheckCircle2 className="h-4 w-4" />
                         <span>Received</span>
                       </span>

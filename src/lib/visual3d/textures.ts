@@ -216,13 +216,13 @@ export function createFrontPlaqueTexture(
   ctx.lineWidth = 4;
   ctx.strokeRect(4, 4, w - 8, h - 8);
 
-  ctx.fillStyle = '#D8F69B';
+  ctx.fillStyle = '#FBBF24';
   ctx.font = '800 32px Inter, system-ui, -apple-system, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   ctx.fillText(title.toUpperCase(), w / 2, 36);
 
-  ctx.fillStyle = '#A7C4BB';
+  ctx.fillStyle = '#94A3B8';
   ctx.font = '600 21px Inter, system-ui, -apple-system, sans-serif';
   ctx.fillText(subtitle, w / 2, 69);
 

@@ -541,13 +541,13 @@ export function SmartCounterPage() {
   // Customer-Facing Display Mode (Strictly hides purchase costs, profit margins, suppliers, analytics, internal AI!)
   if (customerDisplayMode) {
     return (
-      <div className="min-h-screen bg-[#073C32] text-white p-6 flex flex-col justify-between">
+      <div className="min-h-screen bg-[#0E1322] text-white p-6 flex flex-col justify-between">
         <div className="max-w-xl mx-auto w-full space-y-6">
           <div className="flex items-center justify-between no-print">
             <button
               type="button"
               onClick={() => setCustomerDisplayMode(false)}
-              className="inline-flex items-center gap-2 text-xs font-semibold text-[#D8F69B] hover:underline"
+              className="inline-flex items-center gap-2 text-xs font-semibold text-[#FBBF24] hover:underline"
             >
               <ArrowLeft className="h-4 w-4" />
               <span>Return to counter</span>
@@ -556,7 +556,7 @@ export function SmartCounterPage() {
               <button
                 type="button"
                 onClick={handleExportGSTInvoice}
-                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#D8F69B] text-[#052C25] text-xs font-bold hover:bg-[#c8ee7a]"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#FBBF24] text-[#090D18] text-xs font-bold hover:bg-[#F59E0B]"
               >
                 <FileDown className="h-3.5 w-3.5" />
                 <span>Export GST Invoice PDF</span>
@@ -572,9 +572,9 @@ export function SmartCounterPage() {
             </div>
           </div>
 
-          <div className="rounded-3xl bg-white text-[#102D25] p-8 shadow-2xl space-y-6">
-            <div className="text-center border-b border-dashed border-[#CBD5D0] pb-4">
-              <h1 className="font-display font-extrabold text-2xl text-[#073C32]">{workspace.business.name}</h1>
+          <div className="rounded-3xl bg-white text-[#0F172A] p-8 shadow-2xl space-y-6">
+            <div className="text-center border-b border-dashed border-[#CBD2DF] pb-4">
+              <h1 className="font-display font-extrabold text-2xl text-[#0E1322]">{workspace.business.name}</h1>
               <p className="text-xs text-[#64748B] mt-1">
                 {workspace.business.city || 'Hyderabad'} · {formatISTDate(new Date().toISOString())} · {formatISTTime(new Date().toISOString())}
               </p>
@@ -611,7 +611,7 @@ export function SmartCounterPage() {
                   <span className="font-mono tabular-nums">−{formatINRFromPaise(discountPaise)}</span>
                 </div>
               )}
-              <div className="flex justify-between items-center text-xl font-display font-extrabold text-[#073C32] pt-2">
+              <div className="flex justify-between items-center text-xl font-display font-extrabold text-[#0E1322] pt-2">
                 <span>Total Payable</span>
                 <span className="tabular-nums">{formatINRFromPaise(totals.totalPaise)}</span>
               </div>
@@ -630,17 +630,17 @@ export function SmartCounterPage() {
     <AppShell title="Smart AI Counter">
       <div className="space-y-5">
         {/* Voice & Natural Language Command Bar */}
-        <section className="rounded-3xl vv-hero-surface text-white p-5 lg:p-6 space-y-4 shadow-lg border border-[#0D5245]">
+        <section className="rounded-3xl vv-hero-surface text-white p-5 lg:p-6 space-y-4 shadow-lg border border-[#1F2942]">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="font-display font-bold text-lg">Voice &amp; AI Billing</h2>
-              <p className="text-xs text-[#DCEBE6]">Speak in English, Telugu, or Hindi — or type corrections like “Sorry, seven packets.”</p>
+              <p className="text-xs text-[#CBD5E1]">Speak in English, Telugu, or Hindi — or type corrections like “Sorry, seven packets.”</p>
             </div>
             <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
                 onClick={() => setBarcodeModalOpen(true)}
-                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-[#D8F69B] text-[#052C25] hover:bg-[#c8ee7a] text-xs font-bold transition-colors no-print whitespace-nowrap"
+                className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-[#FBBF24] text-[#090D18] hover:bg-[#F59E0B] text-xs font-bold transition-colors no-print whitespace-nowrap"
               >
                 <ScanBarcode className="h-4 w-4 shrink-0" />
                 <span className="truncate">Quick Barcode</span>
@@ -684,7 +684,7 @@ export function SmartCounterPage() {
               onClick={recorder.toggleRecording}
               aria-label={recorder.isRecording ? 'Stop voice recording' : 'Start voice recording'}
               className={`h-11 px-4 rounded-xl inline-flex items-center justify-center gap-2 text-xs font-bold transition-colors shrink-0 ${
-                recorder.isRecording ? 'bg-[#EF4444] text-white' : 'bg-[#D8F69B] text-[#073C32]'
+                recorder.isRecording ? 'bg-[#EF4444] text-white' : 'bg-[#FBBF24] text-[#0E1322]'
               }`}
             >
               {recorder.isRecording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
@@ -696,12 +696,12 @@ export function SmartCounterPage() {
               value={command}
               onChange={(e) => setCommand(e.target.value)}
               placeholder='e.g. "I sold five biscuit packets at twenty rupees each"'
-              className="flex-1 px-4 py-2.5 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder:text-[#A7C4BB] focus:outline-none focus:ring-2 focus:ring-[#D8F69B]"
+              className="flex-1 px-4 py-2.5 rounded-xl bg-white/10 border border-white/15 text-sm text-white placeholder:text-[#94A3B8] focus:outline-none focus:ring-2 focus:ring-[#FBBF24]"
             />
             <button
               type="submit"
               disabled={parsing || !command.trim()}
-              className="px-5 py-2.5 rounded-xl bg-[#10B981] text-[#052C25] text-sm font-bold disabled:opacity-60 whitespace-nowrap"
+              className="px-5 py-2.5 rounded-xl bg-[#FBBF24] text-[#090D18] text-sm font-bold disabled:opacity-60 whitespace-nowrap"
             >
               {parsing ? 'Parsing...' : 'Parse with Gemini'}
             </button>
@@ -709,7 +709,7 @@ export function SmartCounterPage() {
 
           {/* Transparent interactive test scenarios */}
           <div className="flex flex-wrap items-center gap-2 text-xs">
-            <span className="text-[#A7C4BB]">Try quick draft scenarios:</span>
+            <span className="text-[#94A3B8]">Try quick draft scenarios:</span>
             <button type="button" onClick={() => applyDemoCorrectionFlow('5_biscuits')} className="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20">
               5 biscuits @ ₹20
             </button>
@@ -724,7 +724,7 @@ export function SmartCounterPage() {
           {parseFeedback && (
             <div className="rounded-2xl bg-white/10 border border-white/15 p-3.5 text-xs text-[#F0FDF4] space-y-2.5">
               <div className="flex items-start gap-2 leading-relaxed">
-                <Sparkles className="h-4 w-4 text-[#D8F69B] shrink-0 mt-0.5" />
+                <Sparkles className="h-4 w-4 text-[#FBBF24] shrink-0 mt-0.5" />
                 <p className="whitespace-pre-wrap flex-1">{parseFeedback}</p>
               </div>
               <div className="flex flex-wrap items-center gap-2 pl-6">
@@ -738,7 +738,7 @@ export function SmartCounterPage() {
                       speakReply(parseFeedback, parseFeedbackLang);
                     }
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#D8F69B] text-[#052C25] text-[11px] font-bold hover:bg-[#c8ee7a] transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-[#FBBF24] text-[#090D18] text-[11px] font-bold hover:bg-[#F59E0B] transition-colors"
                 >
                   {isSpeaking ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
                   <span>{isSpeaking ? 'Stop audio' : 'Listen again'}</span>
@@ -770,7 +770,7 @@ export function SmartCounterPage() {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search products..."
-                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-sm"
+                  className="w-full pl-9 pr-3 py-2 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-sm"
                 />
               </div>
               <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
@@ -781,8 +781,8 @@ export function SmartCounterPage() {
                     onClick={() => setCategory(cat)}
                     className={`px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap ${
                       category === cat
-                        ? 'bg-[#073C32] text-white dark:bg-[#10B981] dark:text-[#052C25]'
-                        : 'bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35]'
+                        ? 'bg-[#0E1322] text-white dark:bg-[#FBBF24] dark:text-[#090D18]'
+                        : 'bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42]'
                     }`}
                   >
                     {cat}
@@ -792,7 +792,7 @@ export function SmartCounterPage() {
             </div>
 
             {filteredProducts.length === 0 ? (
-              <div className="p-10 rounded-2xl border border-dashed border-[#CBD5D0] bg-white dark:bg-[#13241F] text-center text-sm text-[#64748B]">
+              <div className="p-10 rounded-2xl border border-dashed border-[#CBD2DF] bg-white dark:bg-[#111520] text-center text-sm text-[#64748B]">
                 No products match your search. Import invoice VV-028 in AI Scanner or add products in Inventory.
               </div>
             ) : (
@@ -810,16 +810,16 @@ export function SmartCounterPage() {
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-[11px] font-medium text-[#64748B] truncate">{p.category}</p>
                           <span
-                            className={`h-2 w-2 rounded-full shrink-0 ${isLow ? 'bg-[#F59E0B]' : 'bg-[#10B981]'}`}
+                            className={`h-2 w-2 rounded-full shrink-0 ${isLow ? 'bg-[#F59E0B]' : 'bg-[#3B82F6]'}`}
                             aria-hidden="true"
                           />
                         </div>
-                        <p className="font-display font-bold text-[15px] text-[#073C32] dark:text-white mt-1 truncate">
+                        <p className="font-display font-bold text-[15px] text-[#0E1322] dark:text-white mt-1 truncate">
                           {p.name}
                         </p>
                       </div>
-                      <div className="flex items-end justify-between gap-2 pt-2 border-t border-[#F0F3F0] dark:border-[#1E352E]">
-                        <span className="font-mono font-extrabold text-[15px] text-[#059669] tabular-nums">
+                      <div className="flex items-end justify-between gap-2 pt-2 border-t border-[#F0F3F0] dark:border-[#1E2536]">
+                        <span className="font-mono font-extrabold text-[15px] text-[#2553EB] tabular-nums">
                           {formatINRFromPaise(p.sellingPricePaise)}
                         </span>
                         <span className={`text-[11px] tabular-nums ${isLow ? 'text-[#D97706] font-bold' : 'text-[#64748B]'}`}>
@@ -835,9 +835,9 @@ export function SmartCounterPage() {
 
           {/* Right: Cart & Confirmation */}
           <div className="lg:col-span-5 rounded-3xl vv-card p-4 sm:p-5 lg:p-6 space-y-4 lg:sticky lg:top-20">
-            <div className="flex items-center justify-between pb-3 border-b border-dashed border-[#CBD5D0] dark:border-[#243D35]">
+            <div className="flex items-center justify-between pb-3 border-b border-dashed border-[#CBD2DF] dark:border-[#252D42]">
               <div>
-                <h3 className="font-display font-extrabold text-base text-[#073C32] dark:text-white">Bill Preview</h3>
+                <h3 className="font-display font-extrabold text-base text-[#0E1322] dark:text-white">Bill Preview</h3>
                 <p className="text-[11px] text-[#64748B]">Confirm to deduct stock &amp; save receipt</p>
               </div>
               {cart.length > 0 && (
@@ -882,11 +882,11 @@ export function SmartCounterPage() {
             )}
 
             {cart.length === 0 ? (
-              <div className="py-10 text-center text-xs text-[#64748B] border border-dashed border-[#E5E7EB] dark:border-[#243D35] rounded-xl">
+              <div className="py-10 text-center text-xs text-[#64748B] border border-dashed border-[#E5E7EB] dark:border-[#252D42] rounded-xl">
                 {lastReceipt ? (
                   <div className="space-y-1">
-                    <CheckCircle2 className="h-6 w-6 text-[#059669] mx-auto" />
-                    <p className="font-semibold text-[#073C32] dark:text-white">Last sale confirmed: {lastReceipt.receiptNumber}</p>
+                    <CheckCircle2 className="h-6 w-6 text-[#2553EB] mx-auto" />
+                    <p className="font-semibold text-[#0E1322] dark:text-white">Last sale confirmed: {lastReceipt.receiptNumber}</p>
                     <p>{formatINRFromPaise(lastReceipt.totalPaise)}</p>
                   </div>
                 ) : (
@@ -894,7 +894,7 @@ export function SmartCounterPage() {
                 )}
               </div>
             ) : (
-              <div className="divide-y divide-[#E5E7EB] dark:divide-[#243D35]">
+              <div className="divide-y divide-[#E5E7EB] dark:divide-[#252D42]">
                 {cart.map((item) => {
                   const prod = activeProducts.find((p) => p.id === item.productId);
                   return (
@@ -911,12 +911,12 @@ export function SmartCounterPage() {
                         </button>
                       </div>
                       <div className="flex items-center justify-between gap-3">
-                        <div className="inline-flex items-center border border-[#E5E7EB] dark:border-[#243D35] rounded-lg">
+                        <div className="inline-flex items-center border border-[#E5E7EB] dark:border-[#252D42] rounded-lg">
                           <button
                             type="button"
                             onClick={() => updateCartItem(item.productId, { quantity: Math.max(1, item.quantity - 1) })}
                             aria-label="Decrease quantity"
-                            className="p-1.5 hover:bg-[#F6F7F2] dark:hover:bg-white/10"
+                            className="p-1.5 hover:bg-[#F5F6F8] dark:hover:bg-white/10"
                           >
                             <Minus className="h-3.5 w-3.5" />
                           </button>
@@ -931,7 +931,7 @@ export function SmartCounterPage() {
                             type="button"
                             onClick={() => updateCartItem(item.productId, { quantity: item.quantity + 1 })}
                             aria-label="Increase quantity"
-                            className="p-1.5 hover:bg-[#F6F7F2] dark:hover:bg-white/10"
+                            className="p-1.5 hover:bg-[#F5F6F8] dark:hover:bg-white/10"
                           >
                             <Plus className="h-3.5 w-3.5" />
                           </button>
@@ -950,7 +950,7 @@ export function SmartCounterPage() {
                               })
                             }
                             aria-label={`${item.productName} unit price`}
-                            className="w-16 px-2 py-1 rounded-md border border-[#E5E7EB] dark:border-[#243D35] bg-transparent font-mono text-xs text-[#102D25] dark:text-white tabular-nums"
+                            className="w-16 px-2 py-1 rounded-md border border-[#E5E7EB] dark:border-[#252D42] bg-transparent font-mono text-xs text-[#0F172A] dark:text-white tabular-nums"
                           />
                         </label>
 
@@ -961,7 +961,7 @@ export function SmartCounterPage() {
                       {prod && (
                         <p className="text-[11px] text-[#64748B] tabular-nums">
                           Unit cost: {formatINRFromPaise(prod.purchaseCostPaise)} · Line profit:{' '}
-                          <span className={item.unitPricePaise >= prod.purchaseCostPaise ? 'text-[#059669]' : 'text-[#EF4444]'}>
+                          <span className={item.unitPricePaise >= prod.purchaseCostPaise ? 'text-[#2553EB]' : 'text-[#EF4444]'}>
                             {formatINRFromPaise((item.unitPricePaise - prod.purchaseCostPaise) * item.quantity)}
                           </span>
                         </p>
@@ -973,7 +973,7 @@ export function SmartCounterPage() {
             )}
 
             {/* Payment & Discount */}
-            <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#243D35] space-y-3">
+            <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#252D42] space-y-3">
               <div className="flex items-center justify-between text-xs">
                 <label htmlFor="discount-input" className="text-[#64748B]">Discount (₹)</label>
                 <input
@@ -982,7 +982,7 @@ export function SmartCounterPage() {
                   min={0}
                   value={discountRupees}
                   onChange={(e) => setDiscountRupees(Math.max(0, Number(e.target.value) || 0))}
-                  className="w-24 px-2 py-1 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-right font-mono tabular-nums"
+                  className="w-24 px-2 py-1 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-right font-mono tabular-nums"
                 />
               </div>
 
@@ -994,8 +994,8 @@ export function SmartCounterPage() {
                     onClick={() => setPaymentMethod(m)}
                     className={`py-1.5 rounded-lg text-xs font-semibold uppercase ${
                       paymentMethod === m
-                        ? 'bg-[#073C32] text-white dark:bg-[#10B981] dark:text-[#052C25]'
-                        : 'bg-[#F6F7F2] dark:bg-white/5 text-[#64748B]'
+                        ? 'bg-[#0E1322] text-white dark:bg-[#FBBF24] dark:text-[#090D18]'
+                        : 'bg-[#F5F6F8] dark:bg-white/5 text-[#64748B]'
                     }`}
                   >
                     {m}
@@ -1007,7 +1007,7 @@ export function SmartCounterPage() {
                 <select
                   value={customerId}
                   onChange={(e) => setCustomerId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs"
                 >
                   <option value="">Select customer for udhaar...</option>
                   {workspace.customers.map((c) => (
@@ -1028,8 +1028,8 @@ export function SmartCounterPage() {
                       onClick={() => setGstRatePct(rate)}
                       className={`px-2 py-1 rounded-md text-[11px] font-bold transition-colors ${
                         gstRatePct === rate
-                          ? 'bg-[#073C32] text-[#D8F69B]'
-                          : 'bg-[#F6F7F2] dark:bg-white/5 text-[#64748B] hover:text-[#073C32]'
+                          ? 'bg-[#0E1322] text-[#FBBF24]'
+                          : 'bg-[#F5F6F8] dark:bg-white/5 text-[#64748B] hover:text-[#0E1322]'
                       }`}
                     >
                       {rate === 0 ? 'None' : `${rate}%`}
@@ -1043,7 +1043,7 @@ export function SmartCounterPage() {
                   <span>Estimated COGS</span>
                   <span className="font-mono tabular-nums">{formatINRFromPaise(totals.cogsPaise)}</span>
                 </div>
-                <div className="flex justify-between text-[#059669] font-semibold">
+                <div className="flex justify-between text-[#2553EB] font-semibold">
                   <span>Estimated Gross Profit</span>
                   <span className="font-mono tabular-nums">{formatINRFromPaise(totals.grossProfitPaise)}</span>
                 </div>
@@ -1055,7 +1055,7 @@ export function SmartCounterPage() {
                     </span>
                   </div>
                 )}
-                <div className="flex justify-between items-center text-lg font-display font-extrabold text-[#073C32] dark:text-white pt-1.5">
+                <div className="flex justify-between items-center text-lg font-display font-extrabold text-[#0E1322] dark:text-white pt-1.5">
                   <span>Total Payable</span>
                   <span className="tabular-nums">
                     {formatINRFromPaise(
@@ -1071,7 +1071,7 @@ export function SmartCounterPage() {
                 type="button"
                 disabled={cart.length === 0}
                 onClick={() => handleConfirm(false)}
-                className="w-full py-3 rounded-xl bg-[#059669] text-white text-sm font-bold hover:bg-[#073C32] disabled:opacity-50 transition-colors"
+                className="w-full py-3 rounded-xl bg-[#2553EB] text-white text-sm font-bold hover:bg-[#0E1322] disabled:opacity-50 transition-colors"
               >
                 Confirm Sale
               </button>
@@ -1080,7 +1080,7 @@ export function SmartCounterPage() {
                 <button
                   type="button"
                   onClick={() => setUpiQrOpen(true)}
-                  className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[#059669]/40 bg-[#D1FAE5]/60 dark:bg-[#0D3D31] text-xs font-bold text-[#073C32] dark:text-[#D8F69B] hover:border-[#059669] transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[#2553EB]/40 bg-[#DBEAFE]/60 dark:bg-[#162038] text-xs font-bold text-[#0E1322] dark:text-[#FBBF24] hover:border-[#2553EB] transition-colors"
                 >
                   <QrCode className="h-3.5 w-3.5" />
                   <span>UPI QR</span>
@@ -1088,17 +1088,17 @@ export function SmartCounterPage() {
                 <button
                   type="button"
                   onClick={handleExportGSTInvoice}
-                  className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[#073C32]/20 dark:border-[#243D35] bg-[#F6F7F2] dark:bg-white/5 text-xs font-semibold text-[#073C32] dark:text-white hover:border-[#059669] transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[#0E1322]/20 dark:border-[#252D42] bg-[#F5F6F8] dark:bg-white/5 text-xs font-semibold text-[#0E1322] dark:text-white hover:border-[#2553EB] transition-colors"
                 >
-                  <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+                  <FileDown className="h-3.5 w-3.5 text-[#2553EB]" />
                   <span>GST PDF</span>
                 </button>
                 <button
                   type="button"
                   onClick={handleOpenThermalReceipt}
-                  className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[#073C32]/20 dark:border-[#243D35] bg-[#F6F7F2] dark:bg-white/5 text-xs font-semibold text-[#073C32] dark:text-white hover:border-[#059669] transition-colors"
+                  className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[#0E1322]/20 dark:border-[#252D42] bg-[#F5F6F8] dark:bg-white/5 text-xs font-semibold text-[#0E1322] dark:text-white hover:border-[#2553EB] transition-colors"
                 >
-                  <Printer className="h-3.5 w-3.5 text-[#059669]" />
+                  <Printer className="h-3.5 w-3.5 text-[#2553EB]" />
                   <span>Thermal</span>
                 </button>
               </div>
@@ -1110,12 +1110,12 @@ export function SmartCounterPage() {
       {/* Smart Mistake Detection Confirmation Dialog */}
       {pendingLossWarnings && (
         <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
-          <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl bg-white dark:bg-[#13241F] border border-amber-300 dark:border-amber-700 p-6 space-y-4 shadow-2xl">
+          <div role="dialog" aria-modal="true" className="w-full max-w-md rounded-2xl bg-white dark:bg-[#111520] border border-amber-300 dark:border-amber-700 p-6 space-y-4 shadow-2xl">
             <div className="flex items-start gap-3">
               <AlertTriangle className="h-6 w-6 text-[#F59E0B] shrink-0" />
               <div>
                 <h4 className="font-display font-bold text-lg">Smart Mistake Detection</h4>
-                <p className="text-sm text-[#476058] dark:text-[#DCEBE6] mt-1">{pendingLossWarnings[0].message}</p>
+                <p className="text-sm text-[#475569] dark:text-[#CBD5E1] mt-1">{pendingLossWarnings[0].message}</p>
               </div>
             </div>
             <div className="flex flex-col gap-2 pt-2">
@@ -1129,7 +1129,7 @@ export function SmartCounterPage() {
                     });
                     setPendingLossWarnings(null);
                   }}
-                  className="w-full py-2.5 rounded-xl bg-[#059669] text-white text-xs font-bold"
+                  className="w-full py-2.5 rounded-xl bg-[#2553EB] text-white text-xs font-bold"
                 >
                   Correct to {formatINRFromPaise(pendingLossWarnings[0].suggestedUnitPricePaise)} each
                 </button>
@@ -1137,7 +1137,7 @@ export function SmartCounterPage() {
               <button
                 type="button"
                 onClick={() => setPendingLossWarnings(null)}
-                className="w-full py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold"
+                className="w-full py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] text-xs font-semibold"
               >
                 Edit transaction
               </button>
@@ -1169,15 +1169,15 @@ export function SmartCounterPage() {
             role="dialog"
             aria-modal="true"
             aria-labelledby="barcode-modal-title"
-            className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] p-6 space-y-4 shadow-2xl"
+            className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] p-6 space-y-4 shadow-2xl"
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <span className="h-10 w-10 rounded-xl bg-[#D8F69B] text-[#052C25] flex items-center justify-center shrink-0">
+                <span className="h-10 w-10 rounded-xl bg-[#FBBF24] text-[#090D18] flex items-center justify-center shrink-0">
                   <ScanBarcode className="h-5 w-5" />
                 </span>
                 <div>
-                  <h4 id="barcode-modal-title" className="font-display font-extrabold text-lg text-[#073C32] dark:text-white">
+                  <h4 id="barcode-modal-title" className="font-display font-extrabold text-lg text-[#0E1322] dark:text-white">
                     Add Quick Sale Barcode
                   </h4>
                   <p className="text-xs text-[#64748B]">Scan a USB barcode, type a SKU/product name, or tap a chip below.</p>
@@ -1187,7 +1187,7 @@ export function SmartCounterPage() {
                 type="button"
                 onClick={() => setBarcodeModalOpen(false)}
                 aria-label="Close barcode scanner"
-                className="p-1.5 rounded-lg hover:bg-[#F6F7F2] dark:hover:bg-white/10"
+                className="p-1.5 rounded-lg hover:bg-[#F5F6F8] dark:hover:bg-white/10"
               >
                 <X className="h-5 w-5 text-[#64748B]" />
               </button>
@@ -1206,11 +1206,11 @@ export function SmartCounterPage() {
                 value={barcodeInput}
                 onChange={(e) => setBarcodeInput(e.target.value)}
                 placeholder="Scan barcode or enter SKU / name (e.g. Biscuits)"
-                className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#CBD5D0] dark:border-[#243D35] bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-[#059669]"
+                className="flex-1 px-3.5 py-2.5 rounded-xl border border-[#CBD2DF] dark:border-[#252D42] bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-[#2553EB]"
               />
               <button
                 type="submit"
-                className="px-4 py-2.5 rounded-xl bg-[#073C32] text-[#D8F69B] text-xs font-bold hover:bg-[#059669] hover:text-white transition-colors"
+                className="px-4 py-2.5 rounded-xl bg-[#0E1322] text-[#FBBF24] text-xs font-bold hover:bg-[#2553EB] hover:text-white transition-colors"
               >
                 Add Item
               </button>
@@ -1231,14 +1231,14 @@ export function SmartCounterPage() {
                       key={p.id}
                       type="button"
                       onClick={() => handleBarcodeAdd(p.sku || p.id)}
-                      className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-[#F6F7F2] dark:bg-white/5 hover:border-[#059669] text-left transition-colors"
+                      className="inline-flex items-center gap-2 px-3 py-2 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] bg-[#F5F6F8] dark:bg-white/5 hover:border-[#2553EB] text-left transition-colors"
                     >
-                      <span className="font-semibold text-xs text-[#073C32] dark:text-white">{p.name}</span>
-                      <span className="font-mono text-[11px] text-[#059669] font-bold">
+                      <span className="font-semibold text-xs text-[#0E1322] dark:text-white">{p.name}</span>
+                      <span className="font-mono text-[11px] text-[#2553EB] font-bold">
                         {formatINRFromPaise(p.sellingPricePaise)}
                       </span>
                       {p.sku && (
-                        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-[#0E1C18] text-[#64748B]">
+                        <span className="font-mono text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-[#0D111A] text-[#64748B]">
                           {p.sku}
                         </span>
                       )}
@@ -1248,11 +1248,11 @@ export function SmartCounterPage() {
               )}
             </div>
 
-            <div className="flex justify-end pt-2 border-t border-[#E5E7EB] dark:border-[#243D35]">
+            <div className="flex justify-end pt-2 border-t border-[#E5E7EB] dark:border-[#252D42]">
               <button
                 type="button"
                 onClick={() => setBarcodeModalOpen(false)}
-                className="px-4 py-2 rounded-xl bg-[#059669] text-white text-xs font-bold"
+                className="px-4 py-2 rounded-xl bg-[#2553EB] text-white text-xs font-bold"
               >
                 Done
               </button>

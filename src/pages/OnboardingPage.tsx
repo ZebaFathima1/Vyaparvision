@@ -99,7 +99,7 @@ export function OnboardingPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#F6F7F2] dark:bg-[#0B1613] py-8 px-4">
+    <div className="min-h-screen bg-[#F5F6F8] dark:bg-[#090B10] py-8 px-4">
       <div className="max-w-2xl mx-auto space-y-6">
         <div className="flex items-center justify-between">
           <BrandLogo />
@@ -110,30 +110,30 @@ export function OnboardingPage() {
         <div className="grid grid-cols-4 gap-2">
           {steps.map((s) => (
             <div key={s.num} className="space-y-1.5">
-              <div className={`h-1.5 rounded-full ${step >= s.num ? 'bg-[#059669]' : 'bg-[#DDE3D8] dark:bg-[#243D35]'}`} />
-              <p className={`text-[10px] sm:text-[11px] font-medium truncate ${step === s.num ? 'text-[#073C32] dark:text-[#D8F69B]' : 'text-[#64748B]'}`}>
+              <div className={`h-1.5 rounded-full ${step >= s.num ? 'bg-[#2553EB]' : 'bg-[#DCE1EB] dark:bg-[#252D42]'}`} />
+              <p className={`text-[10px] sm:text-[11px] font-medium truncate ${step === s.num ? 'text-[#0E1322] dark:text-[#FBBF24]' : 'text-[#64748B]'}`}>
                 {s.title}
               </p>
             </div>
           ))}
         </div>
 
-        <div className="bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
+        <div className="bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] rounded-2xl p-6 sm:p-8 space-y-6 shadow-sm">
           {step === 1 && (
             <div className="space-y-4">
               <h1 className="font-display font-bold text-2xl">Tell us about your shop</h1>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-xs font-semibold mb-1">Owner name</label>
-                  <input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-sm" />
+                  <input value={ownerName} onChange={(e) => setOwnerName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-sm" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold mb-1">Shop name</label>
-                  <input value={shopName} onChange={(e) => setShopName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-sm" />
+                  <input value={shopName} onChange={(e) => setShopName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-sm" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold mb-1">Business category</label>
-                  <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-sm">
+                  <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-sm">
                     <option>Kirana &amp; General Store</option>
                     <option>Supermarket / Mini-Mart</option>
                     <option>Wholesale Distributor</option>
@@ -143,23 +143,23 @@ export function OnboardingPage() {
                 </div>
                 <div>
                   <label className="block text-xs font-semibold mb-1">Phone number</label>
-                  <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-sm" />
+                  <input value={phone} onChange={(e) => setPhone(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-sm" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold mb-1">City</label>
-                  <input value={city} onChange={(e) => setCity(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-sm" />
+                  <input value={city} onChange={(e) => setCity(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-sm" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold mb-1">State</label>
-                  <input value={stateName} onChange={(e) => setStateName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-sm" />
+                  <input value={stateName} onChange={(e) => setStateName(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-sm" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold mb-1">PIN code</label>
-                  <input value={pinCode} onChange={(e) => setPinCode(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-sm" />
+                  <input value={pinCode} onChange={(e) => setPinCode(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-sm" />
                 </div>
                 <div>
                   <label className="block text-xs font-semibold mb-1">GST number (optional)</label>
-                  <input value={gst} onChange={(e) => setGst(e.target.value)} placeholder="36AAACD1234F1Z5" className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-sm" />
+                  <input value={gst} onChange={(e) => setGst(e.target.value)} placeholder="36AAACD1234F1Z5" className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-sm" />
                 </div>
               </div>
             </div>
@@ -182,8 +182,8 @@ export function OnboardingPage() {
                       onClick={() => setPrefLang(l.code)}
                       className={`py-2.5 sm:py-3 rounded-xl border text-xs sm:text-sm font-semibold transition-colors ${
                         prefLang === l.code
-                          ? 'border-[#059669] bg-[#D1FAE5] text-[#073C32]'
-                          : 'border-[#E5E7EB] dark:border-[#243D35] hover:border-[#059669]'
+                          ? 'border-[#2553EB] bg-[#DBEAFE] text-[#0E1322]'
+                          : 'border-[#E5E7EB] dark:border-[#252D42] hover:border-[#2553EB]'
                       }`}
                     >
                       {l.label}
@@ -201,8 +201,8 @@ export function OnboardingPage() {
                       onClick={() => setBizType(t)}
                       className={`py-2.5 rounded-xl border text-xs sm:text-sm font-semibold capitalize ${
                         bizType === t
-                          ? 'border-[#059669] bg-[#D1FAE5] text-[#073C32]'
-                          : 'border-[#E5E7EB] dark:border-[#243D35]'
+                          ? 'border-[#2553EB] bg-[#DBEAFE] text-[#0E1322]'
+                          : 'border-[#E5E7EB] dark:border-[#252D42]'
                       }`}
                     >
                       {t}
@@ -230,8 +230,8 @@ export function OnboardingPage() {
                     onClick={() => setSetupChoice(opt.id as any)}
                     className={`p-4 rounded-xl border text-left transition-colors ${
                       setupChoice === opt.id
-                        ? 'border-[#059669] bg-[#D1FAE5]/50 dark:bg-[#0D3D31]'
-                        : 'border-[#E5E7EB] dark:border-[#243D35] hover:border-[#059669]'
+                        ? 'border-[#2553EB] bg-[#DBEAFE]/50 dark:bg-[#162038]'
+                        : 'border-[#E5E7EB] dark:border-[#252D42] hover:border-[#2553EB]'
                     }`}
                   >
                     <p className="font-semibold text-sm">{opt.title}</p>
@@ -244,7 +244,7 @@ export function OnboardingPage() {
 
           {step === 4 && (
             <div className="text-center py-4 space-y-3">
-              <div className="h-14 w-14 rounded-full bg-[#D1FAE5] text-[#059669] flex items-center justify-center mx-auto">
+              <div className="h-14 w-14 rounded-full bg-[#DBEAFE] text-[#2553EB] flex items-center justify-center mx-auto">
                 <Check className="h-7 w-7" />
               </div>
               <h1 className="font-display font-bold text-2xl">Namaste, {ownerName}!</h1>
@@ -255,11 +255,11 @@ export function OnboardingPage() {
             </div>
           )}
 
-          <div className="flex items-center justify-between pt-4 border-t border-[#E5E7EB] dark:border-[#243D35]">
+          <div className="flex items-center justify-between pt-4 border-t border-[#E5E7EB] dark:border-[#252D42]">
             <button
               type="button"
               onClick={() => (step > 1 ? setStep(step - 1) : navigate('/'))}
-              className="px-4 py-2 rounded-lg text-sm font-medium text-[#64748B] hover:text-[#102D25]"
+              className="px-4 py-2 rounded-lg text-sm font-medium text-[#64748B] hover:text-[#0F172A]"
             >
               {step === 1 ? 'Back' : 'Previous'}
             </button>
@@ -267,7 +267,7 @@ export function OnboardingPage() {
               <button
                 type="button"
                 onClick={() => setStep(step + 1)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#073C32] text-white text-sm font-semibold hover:bg-[#059669]"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#0E1322] text-white text-sm font-semibold hover:bg-[#2553EB]"
               >
                 <span>Continue</span>
                 <ArrowRight className="h-4 w-4" />
@@ -277,7 +277,7 @@ export function OnboardingPage() {
                 type="button"
                 disabled={saving}
                 onClick={() => void handleFinish()}
-                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#059669] text-white text-sm font-semibold hover:bg-[#073C32] disabled:opacity-60"
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-[#2553EB] text-white text-sm font-semibold hover:bg-[#0E1322] disabled:opacity-60"
               >
                 <span>{saving ? 'Creating workspace...' : 'Open Dashboard'}</span>
                 <ArrowRight className="h-4 w-4" />

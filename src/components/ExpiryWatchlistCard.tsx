@@ -61,10 +61,10 @@ export function ExpiryWatchlistCard() {
             <Link
               key={product.id}
               to={`/products/${product.id}`}
-              className="rounded-2xl bg-white/90 dark:bg-[#13241F] border border-amber-200/80 dark:border-amber-900/70 p-3 flex items-center justify-between gap-3 hover:border-[#059669] transition-colors"
+              className="rounded-2xl bg-white/90 dark:bg-[#111520] border border-amber-200/80 dark:border-amber-900/70 p-3 flex items-center justify-between gap-3 hover:border-[#2553EB] transition-colors"
             >
               <div className="min-w-0">
-                <p className="font-semibold text-sm truncate text-[#073C32] dark:text-white">{product.name}</p>
+                <p className="font-semibold text-sm truncate text-[#0E1322] dark:text-white">{product.name}</p>
                 <p className="text-[11px] text-[#64748B]">
                   {product.currentStock} {product.unit} · {formatISTDate(product.expiryDate!, { day: 'numeric', month: 'short' })}
                 </p>

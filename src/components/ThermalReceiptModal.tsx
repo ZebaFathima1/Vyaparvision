@@ -57,10 +57,10 @@ export function ThermalReceiptModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm overflow-y-auto">
-      <div className="w-full max-w-md rounded-3xl bg-[#F6F7F2] dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] shadow-2xl p-5 space-y-4">
+      <div className="w-full max-w-md rounded-3xl bg-[#F5F6F8] dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] shadow-2xl p-5 space-y-4">
         <div className="flex items-center justify-between gap-2 no-print">
           <div>
-            <h4 className="font-display font-extrabold text-base text-[#073C32] dark:text-white">Thermal Receipt Preview</h4>
+            <h4 className="font-display font-extrabold text-base text-[#0E1322] dark:text-white">Thermal Receipt Preview</h4>
             <p className="text-[11px] text-[#64748B]">Bluetooth / POS printer format</p>
           </div>
           <button
@@ -74,14 +74,14 @@ export function ThermalReceiptModal({
         </div>
 
         <div className="flex items-center justify-between gap-2 no-print">
-          <div className="inline-flex rounded-lg bg-white dark:bg-[#0E1C18] p-0.5 border border-[#E5E7EB] dark:border-[#243D35]">
+          <div className="inline-flex rounded-lg bg-white dark:bg-[#0D111A] p-0.5 border border-[#E5E7EB] dark:border-[#252D42]">
             {(['58mm', '80mm'] as const).map((w) => (
               <button
                 key={w}
                 type="button"
                 onClick={() => setPaperWidth(w)}
                 className={`px-3 py-1 rounded-md text-xs font-bold ${
-                  paperWidth === w ? 'bg-[#073C32] text-[#D8F69B]' : 'text-[#64748B]'
+                  paperWidth === w ? 'bg-[#0E1322] text-[#FBBF24]' : 'text-[#64748B]'
                 }`}
               >
                 {w}
@@ -91,7 +91,7 @@ export function ThermalReceiptModal({
           <button
             type="button"
             onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#059669] text-white text-xs font-bold hover:bg-[#073C32]"
+            className="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-xl bg-[#2553EB] text-white text-xs font-bold hover:bg-[#0E1322]"
           >
             <Printer className="h-3.5 w-3.5" />
             <span>Print Receipt</span>
@@ -101,7 +101,7 @@ export function ThermalReceiptModal({
         {/* Printable narrow receipt */}
         <div className="flex justify-center">
           <div
-            className={`bg-white text-[#111827] font-mono text-[11px] leading-snug p-4 rounded-xl border border-[#CBD5D0] shadow-inner ${
+            className={`bg-white text-[#111827] font-mono text-[11px] leading-snug p-4 rounded-xl border border-[#CBD2DF] shadow-inner ${
               paperWidth === '58mm' ? 'w-[228px]' : 'w-[304px]'
             }`}
           >

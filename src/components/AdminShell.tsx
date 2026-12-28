@@ -43,29 +43,29 @@ export function AdminShell({ children, title }: { children: ReactNode; title: st
   };
 
   return (
-    <div className="min-h-screen flex bg-[#F6F7F2] dark:bg-[#0B1613] text-[#102D25] dark:text-[#EDF4F1]">
+    <div className="min-h-screen flex bg-[#F5F6F8] dark:bg-[#090B10] text-[#0F172A] dark:text-[#F1F5F9]">
       {/* Desktop Sidebar */}
-      <aside className="hidden lg:flex flex-col w-60 xl:w-64 shrink-0 bg-[#052C25] text-white border-r border-[#0D5245] sticky top-0 h-screen">
-        <div className="h-16 px-4 flex items-center border-b border-white/10">
+      <aside className="hidden lg:flex flex-col w-60 xl:w-64 shrink-0 bg-[#090D18] text-white border-r border-[#1F2942] sticky top-0 h-screen">
+        <div className="h-16 px-4 flex items-center border-b border-white/[0.08]">
           <Link to="/admin/dashboard" aria-label="VyaparVision AI Admin Home">
             <BrandLogo inverted />
           </Link>
         </div>
 
-        <div className="mx-3 mt-3 px-3.5 py-2.5 rounded-xl bg-white/8 border border-white/12 flex items-center gap-2.5">
-          <div className="h-8 w-8 rounded-lg bg-[#10B981]/20 text-[#D8F69B] flex items-center justify-center shrink-0">
+        <div className="mx-3 mt-3 px-3.5 py-2.5 rounded-lg bg-[#141A2E] border border-white/[0.08] flex items-center gap-2.5">
+          <div className="h-8 w-8 rounded-lg bg-[#2553EB]/25 text-[#FBBF24] flex items-center justify-center shrink-0">
             <ShieldCheck className="h-4 w-4" />
           </div>
           <div className="min-w-0">
             <p className="text-xs font-bold text-white truncate">Admin Console</p>
-            <p className="text-[10.5px] text-[#D8F69B] truncate">
-              {isLiveAdmin ? 'Verified platform_admin' : adminPreviewMode ? 'UI Preview (Demo)' : 'Restricted Access'}
+            <p className="text-[11px] text-[#FBBF24] truncate">
+              {isLiveAdmin ? 'Verified admin' : adminPreviewMode ? 'UI preview' : 'Restricted access'}
             </p>
           </div>
         </div>
 
         <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-1" aria-label="Admin navigation">
-          <p className="px-3 mb-2 text-[10.5px] font-semibold uppercase tracking-wider text-[#8EB3A8]">
+          <p className="px-3 mb-2 text-[11px] font-medium text-[#7C8CA8]">
             Platform Control
           </p>
           {items.map((item) => {
@@ -76,10 +76,10 @@ export function AdminShell({ children, title }: { children: ReactNode; title: st
                 to={item.to}
                 className={({ isActive }) =>
                   cn(
-                    'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-150',
+                    'flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-all duration-150',
                     isActive
-                      ? 'bg-[#10B981] text-[#052C25] font-bold shadow-sm'
-                      : 'text-[#DCEBE6] hover:bg-white/10 hover:text-white'
+                      ? 'bg-[#FBBF24] text-[#090D18] font-bold shadow-sm'
+                      : 'text-[#CBD5E1] hover:bg-white/[0.07] hover:text-white'
                   )
                 }
               >
@@ -90,11 +90,11 @@ export function AdminShell({ children, title }: { children: ReactNode; title: st
           })}
         </nav>
 
-        <div className="p-3 border-t border-white/10 space-y-1.5">
+        <div className="p-3 border-t border-white/[0.08]">
           <button
             type="button"
             onClick={handleExit}
-            className="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-xl text-xs font-semibold text-[#DCEBE6] hover:bg-white/10 hover:text-white transition-colors"
+            className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-semibold text-[#CBD5E1] hover:bg-white/[0.08] hover:text-white transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Back to shop app</span>
@@ -105,15 +105,15 @@ export function AdminShell({ children, title }: { children: ReactNode; title: st
       {/* Mobile & Tablet Drawer */}
       {mobileOpen && (
         <div className="fixed inset-0 z-50 lg:hidden flex">
-          <div className="fixed inset-0 bg-black/55" onClick={() => setMobileOpen(false)} />
-          <div className="relative w-72 max-w-[85vw] bg-[#052C25] text-white flex flex-col h-full shadow-2xl">
-            <div className="h-16 px-4 flex items-center justify-between border-b border-white/10">
+          <div className="fixed inset-0 bg-black/60 backdrop-blur-[2px]" onClick={() => setMobileOpen(false)} />
+          <div className="relative w-72 max-w-[85vw] bg-[#090D18] text-white flex flex-col h-full shadow-2xl border-r border-[#1F2942]">
+            <div className="h-16 px-4 flex items-center justify-between border-b border-white/[0.08]">
               <BrandLogo inverted />
               <button
                 type="button"
                 onClick={() => setMobileOpen(false)}
                 aria-label="Close admin menu"
-                className="p-2 rounded-lg text-[#DCEBE6] hover:bg-white/10"
+                className="p-2 rounded-lg text-[#CBD5E1] hover:bg-white/10"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -128,8 +128,8 @@ export function AdminShell({ children, title }: { children: ReactNode; title: st
                     onClick={() => setMobileOpen(false)}
                     className={({ isActive }) =>
                       cn(
-                        'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium',
-                        isActive ? 'bg-[#10B981] text-[#052C25] font-bold' : 'text-[#DCEBE6] hover:bg-white/10'
+                        'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium',
+                        isActive ? 'bg-[#FBBF24] text-[#090D18] font-bold' : 'text-[#CBD5E1] hover:bg-white/[0.08]'
                       )
                     }
                   >
@@ -139,14 +139,14 @@ export function AdminShell({ children, title }: { children: ReactNode; title: st
                 );
               })}
             </nav>
-            <div className="p-3 border-t border-white/10">
+            <div className="p-3 border-t border-white/[0.08]">
               <button
                 type="button"
                 onClick={() => {
                   setMobileOpen(false);
                   handleExit();
                 }}
-                className="w-full flex items-center gap-2 px-3 py-2.5 rounded-xl text-xs font-semibold text-[#DCEBE6] hover:bg-white/10"
+                className="w-full flex items-center gap-2 px-3 py-2.5 rounded-lg text-xs font-semibold text-[#CBD5E1] hover:bg-white/10"
               >
                 <ArrowLeft className="h-4 w-4" />
                 <span>Back to shop app</span>
@@ -158,18 +158,18 @@ export function AdminShell({ children, title }: { children: ReactNode; title: st
 
       {/* Main Content */}
       <div className="flex-1 min-w-0 flex flex-col">
-        <header className="sticky top-0 z-30 h-16 bg-white/95 dark:bg-[#0E1C18]/95 backdrop-blur-md border-b border-[#E4E9E4] dark:border-[#1E352E] px-3.5 sm:px-5 lg:px-6 flex items-center justify-between gap-2 sm:gap-3">
+        <header className="sticky top-0 z-30 h-16 bg-white/95 dark:bg-[#0D111A]/95 backdrop-blur-md border-b border-[#E2E5EC] dark:border-[#1E2536] px-3.5 sm:px-5 lg:px-6 flex items-center justify-between gap-2 sm:gap-3">
           <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
             <button
               type="button"
               onClick={() => setMobileOpen(true)}
               aria-label="Open admin menu"
-              className="lg:hidden p-2 -ml-1 rounded-xl hover:bg-[#F6F7F2] dark:hover:bg-white/10 shrink-0"
+              className="lg:hidden p-2 -ml-1 rounded-lg hover:bg-[#F5F6F8] dark:hover:bg-white/10 shrink-0"
             >
               <Menu className="h-5 w-5" />
             </button>
             <div className="min-w-0">
-              <h1 className="font-display font-extrabold text-[14.5px] sm:text-[17px] lg:text-[19px] text-[#073C32] dark:text-white leading-tight truncate">
+              <h1 className="font-display font-bold text-[15px] sm:text-[17px] lg:text-[19px] text-[#0E1322] dark:text-white leading-tight truncate">
                 {title}
               </h1>
               <p className="hidden sm:block text-[11.5px] text-[#64748B] truncate">
@@ -183,14 +183,14 @@ export function AdminShell({ children, title }: { children: ReactNode; title: st
               type="button"
               onClick={toggleTheme}
               aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="p-2 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] hover:bg-[#F6F7F2] dark:hover:bg-white/10 transition-colors"
+              className="p-2 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] hover:bg-[#F5F6F8] dark:hover:bg-white/10 transition-colors"
             >
               {theme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
             <button
               type="button"
               onClick={handleExit}
-              className="px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl border border-[#E4E9E4] dark:border-[#243D35] text-[11px] sm:text-xs font-semibold text-[#073C32] dark:text-[#D8F69B] hover:border-[#059669] transition-colors whitespace-nowrap"
+              className="px-3 sm:px-3.5 py-1.5 sm:py-2 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] text-[11px] sm:text-xs font-semibold text-[#0E1322] dark:text-[#FBBF24] hover:border-[#2553EB] transition-colors whitespace-nowrap"
             >
               <span className="sm:hidden">Exit</span>
               <span className="hidden sm:inline">Exit admin</span>

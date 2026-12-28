@@ -93,14 +93,14 @@ export function DaybookPage() {
     <AppShell title="Daybook & Transaction History">
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35]">
+          <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42]">
             {(['sales', 'purchases', 'movements'] as const).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setTab(t)}
                 className={`px-3.5 py-1.5 rounded-md text-xs font-semibold capitalize ${
-                  tab === t ? 'bg-[#073C32] text-white' : 'text-[#64748B]'
+                  tab === t ? 'bg-[#0E1322] text-white' : 'text-[#64748B]'
                 }`}
               >
                 {t}
@@ -113,14 +113,14 @@ export function DaybookPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search receipt..."
-              className="px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs"
+              className="px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs"
             />
-            <button type="button" onClick={exportActiveTab} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669] no-print">
-              <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+            <button type="button" onClick={exportActiveTab} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB] no-print">
+              <FileDown className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Export PDF</span>
             </button>
-            <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669] no-print">
-              <Printer className="h-3.5 w-3.5 text-[#059669]" />
+            <button type="button" onClick={() => window.print()} className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB] no-print">
+              <Printer className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Print</span>
             </button>
           </div>
@@ -130,7 +130,7 @@ export function DaybookPage() {
           {tab === 'sales' && (
             <table className="w-full min-w-[680px] text-xs">
               <thead>
-                <tr className="border-b border-[#E5E7EB] dark:border-[#243D35] text-left text-[#64748B]">
+                <tr className="border-b border-[#E5E7EB] dark:border-[#252D42] text-left text-[#64748B]">
                   <th className="py-3 px-4">Receipt</th>
                   <th className="py-3 px-3">Date &amp; Time</th>
                   <th className="py-3 px-3">Items</th>
@@ -141,14 +141,14 @@ export function DaybookPage() {
                   <th className="py-3 px-4 text-right no-print">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#243D35]">
+              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#252D42]">
                 {filteredSales.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="py-10 text-center text-[#64748B]">No sales recorded yet.</td>
                   </tr>
                 ) : (
                   filteredSales.map((s) => (
-                    <tr key={s.id} className="hover:bg-[#F6F7F2]/70 dark:hover:bg-white/5 transition-colors">
+                    <tr key={s.id} className="hover:bg-[#F5F6F8]/70 dark:hover:bg-white/5 transition-colors">
                       <td className="py-3 px-4 font-mono font-semibold">{s.receiptNumber}</td>
                       <td className="py-3 px-3 text-[#64748B] whitespace-nowrap">
                         {formatISTDate(s.createdAt)} · {formatISTTime(s.createdAt)}
@@ -156,10 +156,10 @@ export function DaybookPage() {
                       <td className="py-3 px-3">{s.items.map((i) => `${i.productName} ×${i.quantity}`).join(', ')}</td>
                       <td className="py-3 px-3 uppercase font-medium">{s.paymentMethod}</td>
                       <td className="py-3 px-3 text-right font-mono font-semibold tabular-nums">{formatINRFromPaise(s.totalPaise)}</td>
-                      <td className="py-3 px-3 text-right font-mono tabular-nums text-[#059669]">{formatINRFromPaise(s.grossProfitPaise)}</td>
+                      <td className="py-3 px-3 text-right font-mono tabular-nums text-[#2553EB]">{formatINRFromPaise(s.grossProfitPaise)}</td>
                       <td className="py-3 px-3">
                         <span className={`inline-flex px-2 py-0.5 rounded-md text-[11px] font-bold capitalize ${
-                          s.status === 'confirmed' ? 'bg-[#D1FAE5]/80 text-[#073C32] dark:bg-[#0D3D31] dark:text-[#D8F69B]' : 'bg-red-100 text-red-700'
+                          s.status === 'confirmed' ? 'bg-[#DBEAFE]/80 text-[#0E1322] dark:bg-[#162038] dark:text-[#FBBF24]' : 'bg-red-100 text-red-700'
                         }`}>
                           {s.status}
                         </span>
@@ -189,7 +189,7 @@ export function DaybookPage() {
           {tab === 'purchases' && (
             <table className="w-full min-w-[540px] text-xs">
               <thead>
-                <tr className="border-b border-[#E5E7EB] dark:border-[#243D35] text-left text-[#64748B]">
+                <tr className="border-b border-[#E5E7EB] dark:border-[#252D42] text-left text-[#64748B]">
                   <th className="py-3 px-4">Invoice</th>
                   <th className="py-3 px-3">Supplier</th>
                   <th className="py-3 px-3">Date</th>
@@ -197,7 +197,7 @@ export function DaybookPage() {
                   <th className="py-3 px-4 text-right">Total</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#243D35]">
+              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#252D42]">
                 {workspace.invoices.map((inv) => (
                   <tr key={inv.id}>
                     <td className="py-3 px-4 font-mono font-semibold">{inv.invoiceNumber}</td>
@@ -214,7 +214,7 @@ export function DaybookPage() {
           {tab === 'movements' && (
             <table className="w-full min-w-[540px] text-xs">
               <thead>
-                <tr className="border-b border-[#E5E7EB] dark:border-[#243D35] text-left text-[#64748B]">
+                <tr className="border-b border-[#E5E7EB] dark:border-[#252D42] text-left text-[#64748B]">
                   <th className="py-3 px-4">Product</th>
                   <th className="py-3 px-3">Type</th>
                   <th className="py-3 px-3 text-right">Change</th>
@@ -222,12 +222,12 @@ export function DaybookPage() {
                   <th className="py-3 px-4">Note</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#243D35]">
+              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#252D42]">
                 {workspace.movements.map((m) => (
                   <tr key={m.id}>
                     <td className="py-3 px-4 font-semibold">{m.productName}</td>
                     <td className="py-3 px-3 capitalize">{m.movementType.replace('_', ' ')}</td>
-                    <td className={`py-3 px-3 text-right font-mono tabular-nums font-semibold ${m.quantityDelta >= 0 ? 'text-[#059669]' : 'text-[#EF4444]'}`}>
+                    <td className={`py-3 px-3 text-right font-mono tabular-nums font-semibold ${m.quantityDelta >= 0 ? 'text-[#2553EB]' : 'text-[#EF4444]'}`}>
                       {m.quantityDelta >= 0 ? `+${m.quantityDelta}` : m.quantityDelta}
                     </td>
                     <td className="py-3 px-3 text-right font-mono tabular-nums">{m.stockAfter}</td>
@@ -282,33 +282,33 @@ export function ExpensesPage() {
           <form onSubmit={handleAdd} className="lg:col-span-5 p-5 rounded-2xl vv-card space-y-3">
             <h2 className="font-display font-bold text-base">Record Operating Expense</h2>
             <p className="text-xs text-[#64748B]">Kept strictly separate from inventory purchases to prevent double-counting.</p>
-            <select value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs">
+            <select value={category} onChange={(e) => setCategory(e.target.value as ExpenseCategory)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs">
               {EXPENSE_CATEGORIES.map((c) => (
                 <option key={c.id} value={c.id}>{c.label}</option>
               ))}
             </select>
-            <input required value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description (e.g., April electricity bill)" className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs" />
+            <input required value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Description (e.g., April electricity bill)" className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-xs" />
             <div className="grid grid-cols-2 gap-2">
-              <input required type="number" min={1} value={amountRupees} onChange={(e) => setAmountRupees(e.target.value)} placeholder="Amount (₹)" className="px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs font-mono" />
-              <input type="date" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} className="px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs" />
+              <input required type="number" min={1} value={amountRupees} onChange={(e) => setAmountRupees(e.target.value)} placeholder="Amount (₹)" className="px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-xs font-mono" />
+              <input type="date" value={expenseDate} onChange={(e) => setExpenseDate(e.target.value)} className="px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-xs" />
             </div>
-            <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as any)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs">
+            <select value={paymentMethod} onChange={(e) => setPaymentMethod(e.target.value as any)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs">
               <option value="cash">Cash</option>
               <option value="upi">UPI</option>
               <option value="card">Card</option>
               <option value="bank">Bank transfer</option>
             </select>
-            <button type="submit" className="w-full py-2.5 rounded-xl bg-[#073C32] text-white text-xs font-semibold hover:bg-[#059669] inline-flex items-center justify-center gap-1.5">
+            <button type="submit" className="w-full py-2.5 rounded-xl bg-[#0E1322] text-white text-xs font-semibold hover:bg-[#2553EB] inline-flex items-center justify-center gap-1.5">
               <Plus className="h-4 w-4" />
               <span>Add Expense</span>
             </button>
           </form>
 
-          <div className="lg:col-span-7 p-5 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] space-y-4">
+          <div className="lg:col-span-7 p-5 rounded-2xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-3">
                 <h2 className="font-display font-bold text-base">Expense Ledger</h2>
-                <p className="font-mono font-bold text-base tabular-nums text-[#073C32] dark:text-white">
+                <p className="font-mono font-bold text-base tabular-nums text-[#0E1322] dark:text-white">
                   {formatINRFromPaise(totalConfirmed)}
                 </p>
               </div>
@@ -339,22 +339,22 @@ export function ExpensesPage() {
                     });
                     pushToast({ variant: 'success', title: 'Expenses PDF downloaded' });
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
                 >
-                  <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+                  <FileDown className="h-3.5 w-3.5 text-[#2553EB]" />
                   <span>Export PDF</span>
                 </button>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-xs font-semibold hover:border-[#059669]"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-xs font-semibold hover:border-[#2553EB]"
                 >
-                  <Printer className="h-3.5 w-3.5 text-[#059669]" />
+                  <Printer className="h-3.5 w-3.5 text-[#2553EB]" />
                   <span>Print</span>
                 </button>
               </div>
             </div>
-            <div className="divide-y divide-[#E5E7EB] dark:divide-[#243D35] text-xs">
+            <div className="divide-y divide-[#E5E7EB] dark:divide-[#252D42] text-xs">
               {workspace.expenses.length === 0 ? (
                 <p className="py-8 text-center text-[#64748B]">No expenses recorded yet.</p>
               ) : (

@@ -5,20 +5,20 @@ import { BrandLogo } from '../components/BrandLogo';
 import { getSupabaseClient } from '../lib/supabase';
 import { useAppStore } from '../store/useAppStore';
 
-const AUTH_DIORAMA = '/src/assets/images/kirana_auth_backdrop_1798196543893.jpg';
+const AUTH_DIORAMA = '/src/assets/images/auth_atelier_backdrop_1798446995948.jpg';
 
 function AuthSplitLayout({ title, subtitle, children }: { title: string; subtitle: string; children: React.ReactNode }) {
   return (
-    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#F6F7F2] dark:bg-[#0B1613]">
-      {/* Left Visual Forest-Green Panel */}
-      <div className="hidden lg:flex lg:col-span-5 relative bg-[#073C32] text-white flex-col justify-between overflow-hidden p-10">
+    <div className="min-h-screen grid grid-cols-1 lg:grid-cols-12 bg-[#F5F6F8] dark:bg-[#090B10]">
+      {/* Left Editorial Atelier Visual Panel */}
+      <div className="hidden lg:flex lg:col-span-5 relative bg-[#0E1322] text-white flex-col justify-between overflow-hidden p-10">
         <img
           src={AUTH_DIORAMA}
-          alt="Miniature 3D Indian kirana grocery store storefront illuminated at dusk"
-          className="absolute inset-0 w-full h-full object-cover object-bottom opacity-85"
+          alt="Modern Indian retail counter with warm brass pendant lamp, matte tablet ledger, linen account book, and cobalt ceramic cup"
+          className="absolute inset-0 w-full h-full object-cover object-center opacity-90"
           referrerPolicy="no-referrer"
         />
-        <div className="relative z-10 space-y-6 bg-gradient-to-b from-[#073C32] via-[#073C32]/85 to-transparent -m-10 p-10 pb-24">
+        <div className="relative z-10 space-y-6 bg-gradient-to-b from-[#0E1322]/90 via-[#0E1322]/60 to-transparent -m-10 p-10 pb-24">
           <Link to="/">
             <BrandLogo inverted />
           </Link>
@@ -26,12 +26,12 @@ function AuthSplitLayout({ title, subtitle, children }: { title: string; subtitl
             <h2 className="font-display font-bold text-2xl leading-tight">
               Your Shop. Your Language. Your AI Business Partner.
             </h2>
-            <p className="text-sm text-[#DCEBE6] leading-relaxed">
+            <p className="text-sm text-[#CBD5E1] leading-relaxed">
               Scan purchase invoices, record sales by voice in English, Telugu, or Hindi, and track true profits.
             </p>
           </div>
         </div>
-        <div className="relative z-10 text-xs text-[#D1FAE5] bg-[#073C32]/85 backdrop-blur-sm rounded-xl p-4 border border-white/10">
+        <div className="relative z-10 text-xs text-[#FBBF24] bg-[#0E1322]/85 backdrop-blur-sm rounded-lg p-4 border border-white/10">
           See Your Business. Understand Your Business. Grow Your Business.
         </div>
       </div>
@@ -45,10 +45,10 @@ function AuthSplitLayout({ title, subtitle, children }: { title: string; subtitl
             </Link>
           </div>
           <div>
-            <h1 className="font-display font-extrabold text-3xl text-[#073C32] dark:text-white tracking-tight">
+            <h1 className="font-display font-extrabold text-3xl text-[#0E1322] dark:text-white tracking-tight">
               {title}
             </h1>
-            <p className="mt-1.5 text-sm text-[#64748B] dark:text-[#9CB3AA]">{subtitle}</p>
+            <p className="mt-1.5 text-sm text-[#64748B] dark:text-[#94A3B8]">{subtitle}</p>
           </div>
           {children}
         </div>
@@ -79,7 +79,7 @@ function SupabaseConfigBanner() {
           enterDemoWorkspace(true);
           navigate('/dashboard');
         }}
-        className="w-full py-2 rounded-lg bg-[#073C32] text-white text-xs font-semibold hover:bg-[#059669] transition-colors"
+        className="w-full py-2 rounded-lg bg-[#0E1322] text-white text-xs font-semibold hover:bg-[#2553EB] transition-colors"
       >
         Open Local Demo Workspace (Isolated Preview)
       </button>
@@ -175,7 +175,7 @@ export function LoginPage() {
 
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="login-email" className="block text-xs font-semibold text-[#102D25] dark:text-[#EDF4F1] mb-1.5">
+          <label htmlFor="login-email" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9] mb-1.5">
             Email address
           </label>
           <input
@@ -185,16 +185,16 @@ export function LoginPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="owner@kirana.in"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-sm focus:outline-none focus:ring-2 focus:ring-[#059669]"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-sm focus:outline-none focus:ring-2 focus:ring-[#2553EB]"
             required
           />
         </div>
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <label htmlFor="login-password" className="block text-xs font-semibold text-[#102D25] dark:text-[#EDF4F1]">
+            <label htmlFor="login-password" className="block text-xs font-semibold text-[#0F172A] dark:text-[#F1F5F9]">
               Password
             </label>
-            <Link to="/forgot-password" className="text-xs font-medium text-[#059669] hover:underline">
+            <Link to="/forgot-password" className="text-xs font-medium text-[#2553EB] hover:underline">
               Forgot password?
             </Link>
           </div>
@@ -206,7 +206,7 @@ export function LoginPage() {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Enter your password"
-              className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-sm focus:outline-none focus:ring-2 focus:ring-[#059669]"
+              className="w-full px-3.5 py-2.5 pr-10 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-sm focus:outline-none focus:ring-2 focus:ring-[#2553EB]"
               required
             />
             <button
@@ -220,13 +220,13 @@ export function LoginPage() {
           </div>
         </div>
         <label className="flex items-center gap-2 text-xs text-[#64748B]">
-          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="rounded accent-[#059669]" />
+          <input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} className="rounded accent-[#2553EB]" />
           Remember me on this device
         </label>
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-2.5 rounded-xl bg-[#073C32] text-white text-sm font-semibold hover:bg-[#059669] disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
+          className="w-full py-2.5 rounded-xl bg-[#0E1322] text-white text-sm font-semibold hover:bg-[#2553EB] disabled:opacity-60 transition-colors flex items-center justify-center gap-2"
         >
           <span>{loading ? 'Signing in...' : 'Sign In'}</span>
           {!loading && <ArrowRight className="h-4 w-4" />}
@@ -237,7 +237,7 @@ export function LoginPage() {
         <button
           type="button"
           onClick={handleGoogleLogin}
-          className="w-full py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-sm font-semibold hover:bg-[#F6F7F2] dark:hover:bg-white/5 transition-colors"
+          className="w-full py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-sm font-semibold hover:bg-[#F5F6F8] dark:hover:bg-white/5 transition-colors"
         >
           Continue with Google
         </button>
@@ -245,7 +245,7 @@ export function LoginPage() {
 
       <p className="text-center text-xs text-[#64748B]">
         New to VyaparVision AI?{' '}
-        <Link to="/signup" className="font-semibold text-[#059669] hover:underline">
+        <Link to="/signup" className="font-semibold text-[#2553EB] hover:underline">
           Create a free account
         </Link>
       </p>
@@ -344,7 +344,7 @@ export function SignupPage() {
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
             placeholder="Siri Reddy"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-sm focus:outline-none focus:ring-2 focus:ring-[#059669]"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-sm focus:outline-none focus:ring-2 focus:ring-[#2553EB]"
             required
           />
         </div>
@@ -356,7 +356,7 @@ export function SignupPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="owner@kirana.in"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-sm focus:outline-none focus:ring-2 focus:ring-[#059669]"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-sm focus:outline-none focus:ring-2 focus:ring-[#2553EB]"
             required
           />
         </div>
@@ -368,7 +368,7 @@ export function SignupPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="At least 8 characters"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-sm focus:outline-none focus:ring-2 focus:ring-[#059669]"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-sm focus:outline-none focus:ring-2 focus:ring-[#2553EB]"
             required
           />
           {password && (
@@ -379,9 +379,9 @@ export function SignupPage() {
                   className={`h-1.5 flex-1 rounded-full ${
                     strength >= lvl
                       ? strength >= 3
-                        ? 'bg-[#059669]'
+                        ? 'bg-[#2553EB]'
                         : 'bg-[#F59E0B]'
-                      : 'bg-[#E5E7EB] dark:bg-[#243D35]'
+                      : 'bg-[#E5E7EB] dark:bg-[#252D42]'
                   }`}
                 />
               ))}
@@ -399,7 +399,7 @@ export function SignupPage() {
             value={confirm}
             onChange={(e) => setConfirm(e.target.value)}
             placeholder="Re-enter password"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-sm focus:outline-none focus:ring-2 focus:ring-[#059669]"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-sm focus:outline-none focus:ring-2 focus:ring-[#2553EB]"
             required
           />
         </div>
@@ -408,21 +408,21 @@ export function SignupPage() {
             type="checkbox"
             checked={accepted}
             onChange={(e) => setAccepted(e.target.checked)}
-            className="mt-0.5 rounded accent-[#059669]"
+            className="mt-0.5 rounded accent-[#2553EB]"
           />
           <span>I agree to the terms of use and understand my business data stays isolated inside my account.</span>
         </label>
         <button
           type="submit"
           disabled={loading}
-          className="w-full py-2.5 rounded-xl bg-[#073C32] text-white text-sm font-semibold hover:bg-[#059669] disabled:opacity-60 transition-colors"
+          className="w-full py-2.5 rounded-xl bg-[#0E1322] text-white text-sm font-semibold hover:bg-[#2553EB] disabled:opacity-60 transition-colors"
         >
           {loading ? 'Creating account...' : 'Create account'}
         </button>
       </form>
       <p className="text-center text-xs text-[#64748B]">
         Already have an account?{' '}
-        <Link to="/login" className="font-semibold text-[#059669] hover:underline">
+        <Link to="/login" className="font-semibold text-[#2553EB] hover:underline">
           Sign in
         </Link>
       </p>
@@ -462,7 +462,7 @@ export function ForgotPasswordPage() {
     <AuthSplitLayout title="Reset your password" subtitle="Enter your registered email and we will send a recovery link.">
       {sent ? (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-900 flex items-start gap-2.5">
-          <CheckCircle2 className="h-5 w-5 text-[#059669] shrink-0" />
+          <CheckCircle2 className="h-5 w-5 text-[#2553EB] shrink-0" />
           <div>
             <p className="font-semibold">Check your inbox</p>
             <p className="text-xs mt-1">If an account exists for {email}, a password reset link has been sent.</p>
@@ -476,15 +476,15 @@ export function ForgotPasswordPage() {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             placeholder="owner@kirana.in"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-sm"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-sm"
             required
           />
-          <button type="submit" disabled={loading} className="w-full py-2.5 rounded-xl bg-[#073C32] text-white text-sm font-semibold">
+          <button type="submit" disabled={loading} className="w-full py-2.5 rounded-xl bg-[#0E1322] text-white text-sm font-semibold">
             {loading ? 'Sending...' : 'Send recovery link'}
           </button>
         </form>
       )}
-      <Link to="/login" className="block text-center text-xs font-semibold text-[#059669] hover:underline">
+      <Link to="/login" className="block text-center text-xs font-semibold text-[#2553EB] hover:underline">
         Back to sign in
       </Link>
     </AuthSplitLayout>
@@ -532,10 +532,10 @@ export function ResetPasswordPage() {
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="New password (min 8 chars)"
-            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] text-sm"
+            className="w-full px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] text-sm"
             required
           />
-          <button type="submit" className="w-full py-2.5 rounded-xl bg-[#073C32] text-white text-sm font-semibold">
+          <button type="submit" className="w-full py-2.5 rounded-xl bg-[#0E1322] text-white text-sm font-semibold">
             Update password
           </button>
         </form>
@@ -572,20 +572,20 @@ export function VerifyEmailPage() {
 
   return (
     <AuthSplitLayout title="Verify your email" subtitle="We sent a confirmation link to activate your VyaparVision AI account.">
-      <div className="rounded-2xl border border-[#E5E7EB] bg-white dark:bg-[#13241F] p-5 text-sm space-y-3">
-        <p className="text-[#476058] dark:text-[#9CB3AA]">
+      <div className="rounded-2xl border border-[#E5E7EB] bg-white dark:bg-[#111520] p-5 text-sm space-y-3">
+        <p className="text-[#475569] dark:text-[#94A3B8]">
           Open the link in {stateEmail ? <strong>{stateEmail}</strong> : 'your inbox'}, then continue to business onboarding.
         </p>
         {err && <p className="text-xs text-red-600">{err}</p>}
         <button
           type="button"
           onClick={handleResend}
-          className="px-4 py-2 rounded-lg border border-[#E5E7EB] text-xs font-semibold hover:bg-[#F6F7F2]"
+          className="px-4 py-2 rounded-lg border border-[#E5E7EB] text-xs font-semibold hover:bg-[#F5F6F8]"
         >
           {resent ? 'Verification email sent again' : 'Resend verification email'}
         </button>
       </div>
-      <Link to="/login" className="block text-center text-xs font-semibold text-[#059669] hover:underline">
+      <Link to="/login" className="block text-center text-xs font-semibold text-[#2553EB] hover:underline">
         Return to login
       </Link>
     </AuthSplitLayout>
@@ -628,7 +628,7 @@ export function AuthCallbackPage() {
   }, [navigate, setSupabaseUser]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-[#F6F7F2] text-sm text-[#476058]">
+    <div className="min-h-screen flex items-center justify-center bg-[#F5F6F8] text-sm text-[#475569]">
       Completing sign-in...
     </div>
   );

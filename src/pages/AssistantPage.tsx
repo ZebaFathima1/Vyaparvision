@@ -193,14 +193,14 @@ export function AssistantPage() {
     <AppShell title="Vyapar Assistant">
       <div className="flex flex-col h-[calc(100vh-11rem)] min-h-[520px] max-w-4xl mx-auto rounded-3xl vv-card overflow-hidden">
         {/* Header */}
-        <div className="px-5 py-4 border-b border-[#E4E9E4] dark:border-[#243D35] flex items-center justify-between vv-hero-surface text-white">
+        <div className="px-5 py-4 border-b border-[#E2E5EC] dark:border-[#252D42] flex items-center justify-between vv-hero-surface text-white">
           <div className="flex items-center gap-3">
-            <div className="h-9 w-9 rounded-xl bg-white/15 text-[#D8F69B] flex items-center justify-center ring-1 ring-white/20">
+            <div className="h-9 w-9 rounded-xl bg-white/15 text-[#FBBF24] flex items-center justify-center ring-1 ring-white/20">
               <Sparkles className="h-4 w-4" />
             </div>
             <div>
               <h2 className="font-display font-bold text-sm">Vyapar Assistant</h2>
-              <p className="text-[11px] text-[#DCEBE6]">Grounded in live shop data · Instant smart fallback · Read-only</p>
+              <p className="text-[11px] text-[#CBD5E1]">Grounded in live shop data · Instant smart fallback · Read-only</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -216,7 +216,7 @@ export function AssistantPage() {
               }}
               aria-label={voiceReplyOn ? 'Turn off spoken replies' : 'Turn on spoken replies'}
               className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                voiceReplyOn ? 'bg-[#D8F69B] text-[#073C32]' : 'bg-white/10 text-white/80 hover:bg-white/20'
+                voiceReplyOn ? 'bg-[#FBBF24] text-[#0E1322]' : 'bg-white/10 text-white/80 hover:bg-white/20'
               }`}
             >
               {voiceReplyOn ? <Volume2 className="h-3.5 w-3.5" /> : <VolumeX className="h-3.5 w-3.5" />}
@@ -229,7 +229,7 @@ export function AssistantPage() {
                 setSpeakingMsgId(null);
                 clearAIConversation();
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-[#D8F69B] transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold text-[#FBBF24] transition-colors"
             >
               <PlusCircle className="h-3.5 w-3.5" />
               <span>New chat</span>
@@ -241,7 +241,7 @@ export function AssistantPage() {
         <div className="flex-1 overflow-y-auto p-5 space-y-4">
           {workspace.aiMessages.length === 0 ? (
             <div className="py-8 text-center space-y-5">
-              <h3 className="font-display font-bold text-xl text-[#073C32] dark:text-white">
+              <h3 className="font-display font-bold text-xl text-[#0E1322] dark:text-white">
                 Ask anything about {workspace.business.name}
               </h3>
               <p className="text-xs text-[#64748B] max-w-md mx-auto">
@@ -254,7 +254,7 @@ export function AssistantPage() {
                     type="button"
                     disabled={loading}
                     onClick={() => sendMessage({ text: p })}
-                    className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-[#F6F7F2] dark:bg-[#0E1C18] text-xs font-medium hover:border-[#059669] disabled:opacity-50 transition-colors"
+                    className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] bg-[#F5F6F8] dark:bg-[#0D111A] text-xs font-medium hover:border-[#2553EB] disabled:opacity-50 transition-colors"
                   >
                     {p}
                   </button>
@@ -270,8 +270,8 @@ export function AssistantPage() {
                 <div
                   className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed space-y-3 ${
                     msg.role === 'user'
-                      ? 'bg-[#073C32] text-white'
-                      : 'bg-[#F6F7F2] dark:bg-[#0E1C18] text-[#102D25] dark:text-[#EDF4F1] border border-[#E5E7EB] dark:border-[#243D35]'
+                      ? 'bg-[#0E1322] text-white'
+                      : 'bg-[#F5F6F8] dark:bg-[#0D111A] text-[#0F172A] dark:text-[#F1F5F9] border border-[#E5E7EB] dark:border-[#252D42]'
                   }`}
                 >
                   <p className="whitespace-pre-wrap">{renderCleanText(msg.content)}</p>
@@ -290,7 +290,7 @@ export function AssistantPage() {
                             playVoice(msg.content, msg.language ?? language, msg.id);
                           }
                         }}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#073C32]/10 dark:bg-white/10 hover:bg-[#073C32]/20 dark:hover:bg-white/20 text-[11px] font-semibold text-[#073C32] dark:text-[#D8F69B] transition-colors"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#0E1322]/10 dark:bg-white/10 hover:bg-[#0E1322]/20 dark:hover:bg-white/20 text-[11px] font-semibold text-[#0E1322] dark:text-[#FBBF24] transition-colors"
                       >
                         {isThisSpeaking ? <VolumeX className="h-3 w-3" /> : <Volume2 className="h-3 w-3" />}
                         <span>{isThisSpeaking ? 'Stop' : 'Listen'}</span>
@@ -304,20 +304,20 @@ export function AssistantPage() {
                           <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} />
                           <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
                           <Tooltip formatter={(val) => `₹${Number(val ?? 0).toLocaleString('en-IN')}`} />
-                          <Bar dataKey="value" fill="#059669" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="value" fill="#2553EB" radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>
                   )}
                   {msg.actionCard && (
-                    <div className="rounded-xl bg-white dark:bg-[#13241F] border border-[#059669]/40 p-3 flex items-center justify-between gap-3">
+                    <div className="rounded-xl bg-white dark:bg-[#111520] border border-[#2553EB]/40 p-3 flex items-center justify-between gap-3">
                       <div>
                         <p className="text-xs font-bold">{msg.actionCard.title}</p>
                         <p className="text-[11px] text-[#64748B]">{msg.actionCard.description}</p>
                       </div>
                       <Link
                         to={msg.actionCard.route}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#059669] text-white text-xs font-semibold whitespace-nowrap"
+                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#2553EB] text-white text-xs font-semibold whitespace-nowrap"
                       >
                         <span>{msg.actionCard.buttonLabel}</span>
                         <ArrowRight className="h-3 w-3" />
@@ -331,8 +331,8 @@ export function AssistantPage() {
           )}
           {loading && (
             <div className="flex justify-start">
-              <div className="rounded-2xl px-4 py-3 bg-[#F6F7F2] dark:bg-[#0E1C18] text-xs text-[#64748B] flex items-center gap-2 border border-[#E5E7EB] dark:border-[#243D35]">
-                <span className="h-2 w-2 rounded-full bg-[#059669] animate-pulse" />
+              <div className="rounded-2xl px-4 py-3 bg-[#F5F6F8] dark:bg-[#0D111A] text-xs text-[#64748B] flex items-center gap-2 border border-[#E5E7EB] dark:border-[#252D42]">
+                <span className="h-2 w-2 rounded-full bg-[#2553EB] animate-pulse" />
                 <span>Checking your business records...</span>
               </div>
             </div>
@@ -341,8 +341,8 @@ export function AssistantPage() {
         </div>
 
         {/* Input */}
-        <div className="p-3.5 border-t border-[#E5E7EB] dark:border-[#243D35] space-y-2">
-          {notice && <p className="text-[11px] font-medium text-[#059669] dark:text-[#A7F3D0] px-1">{notice}</p>}
+        <div className="p-3.5 border-t border-[#E5E7EB] dark:border-[#252D42] space-y-2">
+          {notice && <p className="text-[11px] font-medium text-[#2553EB] dark:text-[#BFDBFE] px-1">{notice}</p>}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -354,7 +354,7 @@ export function AssistantPage() {
               type="button"
               onClick={recorder.toggleRecording}
               aria-label="Voice input"
-              className={`p-2.5 rounded-xl shrink-0 ${recorder.isRecording ? 'bg-[#EF4444] text-white' : 'bg-[#F6F7F2] dark:bg-white/10 text-[#073C32] dark:text-white'}`}
+              className={`p-2.5 rounded-xl shrink-0 ${recorder.isRecording ? 'bg-[#EF4444] text-white' : 'bg-[#F5F6F8] dark:bg-white/10 text-[#0E1322] dark:text-white'}`}
             >
               {recorder.isRecording ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
             </button>
@@ -363,13 +363,13 @@ export function AssistantPage() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask in English, Telugu, or Hindi..."
-              className="flex-1 px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-[#059669]"
+              className="flex-1 px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-sm focus:outline-none focus:ring-2 focus:ring-[#2553EB]"
             />
             <button
               type="submit"
               disabled={!input.trim() || loading}
               aria-label="Send message"
-              className="px-4 py-2.5 rounded-xl bg-[#073C32] text-white text-sm font-semibold hover:bg-[#059669] disabled:opacity-50 inline-flex items-center gap-1.5"
+              className="px-4 py-2.5 rounded-xl bg-[#0E1322] text-white text-sm font-semibold hover:bg-[#2553EB] disabled:opacity-50 inline-flex items-center gap-1.5"
             >
               <Send className="h-4 w-4" />
             </button>

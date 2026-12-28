@@ -138,7 +138,7 @@ export function agingBadgeMeta(bucket: AgingBucketKey, ageDays: number) {
   }
   return {
     label: ageDays === 0 ? 'Today · Fresh' : `${ageDays}d · Fresh`,
-    cls: 'bg-[#D1FAE5] text-[#073C32] dark:bg-[#0D3D31] dark:text-[#D8F69B]',
-    color: '#059669',
+    cls: 'bg-[#DBEAFE] text-[#0E1322] dark:bg-[#162038] dark:text-[#FBBF24]',
+    color: '#2553EB',
   };
 }

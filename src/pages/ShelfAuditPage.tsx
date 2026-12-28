@@ -206,14 +206,14 @@ export function ShelfAuditPage() {
         {/* Hero */}
         <section className="rounded-3xl vv-hero-surface text-white p-6 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div className="space-y-1.5 max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#D8F69B]">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold text-[#FBBF24]">
               <SearchCheck className="h-4 w-4" />
               <span>Point & Count · Gemini Vision</span>
             </div>
             <h2 className="font-display font-extrabold text-2xl sm:text-3xl tracking-tight">
               Snap a shelf. Count your stock in seconds.
             </h2>
-            <p className="text-sm text-[#DCEBE6]">
+            <p className="text-sm text-[#CBD5E1]">
               AI counts visible products, spots empty shelf gaps, compares against your app stock, and lets you fix variances in one tap.
             </p>
           </div>
@@ -228,7 +228,7 @@ export function ShelfAuditPage() {
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#D8F69B] text-[#073C32] text-sm font-bold hover:bg-[#c9ee7e] transition-colors"
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#FBBF24] text-[#0E1322] text-sm font-bold hover:bg-[#F59E0B] transition-colors"
             >
               <Camera className="h-4 w-4" />
               <span>Capture / Upload Shelf</span>
@@ -248,13 +248,13 @@ export function ShelfAuditPage() {
           <section className="vv-card rounded-3xl p-5 sm:p-6 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h3 className="font-display font-bold text-lg text-[#073C32] dark:text-white">Manual Quick Shelf Count</h3>
+                <h3 className="font-display font-bold text-lg text-[#0E1322] dark:text-white">Manual Quick Shelf Count</h3>
                 <p className="text-xs text-[#64748B]">Enter the physical count you see on your shelf to adjust app stock instantly.</p>
               </div>
               <button
                 type="button"
                 onClick={applyManualCounts}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#073C32] text-white text-xs font-bold hover:bg-[#059669]"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#0E1322] text-white text-xs font-bold hover:bg-[#2553EB]"
               >
                 <PackageCheck className="h-4 w-4" />
                 <span>Apply Counts</span>
@@ -263,14 +263,14 @@ export function ShelfAuditPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-sm">
                 <thead>
-                  <tr className="text-left text-xs text-[#64748B] border-b border-[#E5E7EB] dark:border-[#243D35]">
+                  <tr className="text-left text-xs text-[#64748B] border-b border-[#E5E7EB] dark:border-[#252D42]">
                     <th className="py-2.5 pr-4">Product</th>
                     <th className="py-2.5 pr-4">App Stock</th>
                     <th className="py-2.5 pr-4">Physical Shelf Count</th>
                     <th className="py-2.5">Difference</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5E7EB]/60 dark:divide-[#243D35]">
+                <tbody className="divide-y divide-[#E5E7EB]/60 dark:divide-[#252D42]">
                   {activeProducts.map((p) => {
                     const entered = manualCounts[p.id];
                     const diff = entered !== undefined && entered !== '' ? Math.round(Number(entered)) - p.currentStock : 0;
@@ -285,10 +285,10 @@ export function ShelfAuditPage() {
                             placeholder={String(p.currentStock)}
                             value={entered ?? ''}
                             onChange={(e) => setManualCounts((prev) => ({ ...prev, [p.id]: e.target.value }))}
-                            className="w-24 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent tabular-nums"
+                            className="w-24 px-3 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent tabular-nums"
                           />
                         </td>
-                        <td className={`py-3 font-semibold tabular-nums ${diff < 0 ? 'text-[#EF4444]' : diff > 0 ? 'text-[#059669]' : 'text-[#64748B]'}`}>
+                        <td className={`py-3 font-semibold tabular-nums ${diff < 0 ? 'text-[#EF4444]' : diff > 0 ? 'text-[#2553EB]' : 'text-[#64748B]'}`}>
                           {entered === undefined || entered === '' ? '—' : diff > 0 ? `+${diff}` : diff}
                         </td>
                       </tr>
@@ -306,13 +306,13 @@ export function ShelfAuditPage() {
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="w-full h-80 rounded-2xl border-2 border-dashed border-[#059669]/40 bg-[#F6F7F2] dark:bg-[#0E1C18] flex flex-col items-center justify-center gap-3 p-6 text-center hover:border-[#059669] transition-colors"
+                  className="w-full h-80 rounded-2xl border-2 border-dashed border-[#2553EB]/40 bg-[#F5F6F8] dark:bg-[#0D111A] flex flex-col items-center justify-center gap-3 p-6 text-center hover:border-[#2553EB] transition-colors"
                 >
-                  <div className="h-14 w-14 rounded-2xl bg-[#D1FAE5] dark:bg-[#0D3D31] text-[#073C32] dark:text-[#D8F69B] flex items-center justify-center">
+                  <div className="h-14 w-14 rounded-2xl bg-[#DBEAFE] dark:bg-[#162038] text-[#0E1322] dark:text-[#FBBF24] flex items-center justify-center">
                     <Upload className="h-6 w-6" />
                   </div>
                   <div>
-                    <p className="font-display font-bold text-base text-[#073C32] dark:text-white">Upload a shop shelf photo</p>
+                    <p className="font-display font-bold text-base text-[#0E1322] dark:text-white">Upload a shop shelf photo</p>
                     <p className="text-xs text-[#64748B] mt-1">Good lighting helps Gemini count stacked packets accurately</p>
                   </div>
                 </button>
@@ -324,15 +324,15 @@ export function ShelfAuditPage() {
                       type="button"
                       onClick={runShelfAudit}
                       disabled={analyzing}
-                      className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#073C32] text-white text-sm font-bold hover:bg-[#059669] disabled:opacity-60"
+                      className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0E1322] text-white text-sm font-bold hover:bg-[#2553EB] disabled:opacity-60"
                     >
-                      {analyzing ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-[#D8F69B]" />}
+                      {analyzing ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4 text-[#FBBF24]" />}
                       <span>{analyzing ? 'Counting shelf items...' : 'Audit Shelf with AI'}</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => fileRef.current?.click()}
-                      className="px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold hover:bg-[#F6F7F2] dark:hover:bg-white/10"
+                      className="px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] text-xs font-semibold hover:bg-[#F5F6F8] dark:hover:bg-white/10"
                     >
                       Change photo
                     </button>
@@ -346,7 +346,7 @@ export function ShelfAuditPage() {
                   <button
                     type="button"
                     onClick={() => setManualMode(true)}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#073C32] text-[#D8F69B] text-[11px] font-bold hover:bg-[#059669] hover:text-white transition-colors"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0E1322] text-[#FBBF24] text-[11px] font-bold hover:bg-[#2553EB] hover:text-white transition-colors"
                   >
                     <PackageCheck className="h-3.5 w-3.5" />
                     <span>Switch to Manual Quick Count</span>
@@ -359,10 +359,10 @@ export function ShelfAuditPage() {
             <div className="lg:col-span-7 space-y-5">
               {!result ? (
                 <div className="vv-card rounded-3xl p-8 text-center space-y-3 h-full flex flex-col items-center justify-center min-h-[320px]">
-                  <div className="h-12 w-12 rounded-2xl bg-[#D1FAE5] dark:bg-[#0D3D31] text-[#059669] flex items-center justify-center">
+                  <div className="h-12 w-12 rounded-2xl bg-[#DBEAFE] dark:bg-[#162038] text-[#2553EB] flex items-center justify-center">
                     <Camera className="h-6 w-6" />
                   </div>
-                  <h3 className="font-display font-bold text-lg text-[#073C32] dark:text-white">Ready to audit your shelves</h3>
+                  <h3 className="font-display font-bold text-lg text-[#0E1322] dark:text-white">Ready to audit your shelves</h3>
                   <p className="text-xs text-[#64748B] max-w-md">
                     We compare what Gemini sees against your {activeProducts.length} active catalog items. Nothing changes in your stock until you confirm.
                   </p>
@@ -373,8 +373,8 @@ export function ShelfAuditPage() {
                   <div className="vv-card rounded-3xl p-5 space-y-3">
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <div className="space-y-1 flex-1 min-w-0">
-                        <h3 className="font-display font-bold text-base text-[#073C32] dark:text-white">Audit Summary</h3>
-                        <p className="text-sm text-[#476058] dark:text-[#DCEBE6] leading-relaxed">{result.summary}</p>
+                        <h3 className="font-display font-bold text-base text-[#0E1322] dark:text-white">Audit Summary</h3>
+                        <p className="text-sm text-[#475569] dark:text-[#CBD5E1] leading-relaxed">{result.summary}</p>
                       </div>
                       <button
                         type="button"
@@ -390,7 +390,7 @@ export function ShelfAuditPage() {
                             });
                           }
                         }}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#073C32]/10 dark:bg-white/10 text-xs font-semibold text-[#073C32] dark:text-[#D8F69B]"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#0E1322]/10 dark:bg-white/10 text-xs font-semibold text-[#0E1322] dark:text-[#FBBF24]"
                       >
                         {speaking ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
                         <span>{speaking ? 'Stop' : 'Listen'}</span>
@@ -409,9 +409,9 @@ export function ShelfAuditPage() {
                     )}
 
                     {result.misplacedNotes.length > 0 && (
-                      <div className="rounded-2xl bg-[#F6F7F2] dark:bg-[#0E1C18] border border-[#E5E7EB] dark:border-[#243D35] p-3.5 space-y-1">
-                        <p className="text-xs font-bold text-[#073C32] dark:text-[#D8F69B]">Shelf Notes / Unmatched Items</p>
-                        <ul className="list-disc pl-5 text-xs text-[#476058] dark:text-[#DCEBE6] space-y-0.5">
+                      <div className="rounded-2xl bg-[#F5F6F8] dark:bg-[#0D111A] border border-[#E5E7EB] dark:border-[#252D42] p-3.5 space-y-1">
+                        <p className="text-xs font-bold text-[#0E1322] dark:text-[#FBBF24]">Shelf Notes / Unmatched Items</p>
+                        <ul className="list-disc pl-5 text-xs text-[#475569] dark:text-[#CBD5E1] space-y-0.5">
                           {result.misplacedNotes.map((n, i) => <li key={i}>{n}</li>)}
                         </ul>
                       </div>
@@ -421,14 +421,14 @@ export function ShelfAuditPage() {
                   {/* Detected items */}
                   <div className="vv-card rounded-3xl p-5 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <h3 className="font-display font-bold text-base text-[#073C32] dark:text-white">
+                      <h3 className="font-display font-bold text-base text-[#0E1322] dark:text-white">
                         Detected Items ({result.items.length})
                       </h3>
                       {totalPendingChanges > 0 && (
                         <button
                           type="button"
                           onClick={applyAllAdjustments}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#059669] text-white text-xs font-bold hover:bg-[#047857]"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#2553EB] text-white text-xs font-bold hover:bg-[#047857]"
                         >
                           <CheckCircle2 className="h-3.5 w-3.5" />
                           <span>Sync All ({totalPendingChanges})</span>
@@ -439,7 +439,7 @@ export function ShelfAuditPage() {
                     <div className="overflow-x-auto">
                       <table className="w-full text-sm">
                         <thead>
-                          <tr className="text-left text-xs text-[#64748B] border-b border-[#E5E7EB] dark:border-[#243D35]">
+                          <tr className="text-left text-xs text-[#64748B] border-b border-[#E5E7EB] dark:border-[#252D42]">
                             <th className="py-2 pr-3">Item</th>
                             <th className="py-2 pr-3">Shelf Count</th>
                             <th className="py-2 pr-3">App Stock</th>
@@ -447,11 +447,11 @@ export function ShelfAuditPage() {
                             <th className="py-2">Action</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-[#E5E7EB]/60 dark:divide-[#243D35]">
+                        <tbody className="divide-y divide-[#E5E7EB]/60 dark:divide-[#252D42]">
                           {result.items.map((item, idx) => (
                             <tr key={`${item.detectedName}-${idx}`}>
                               <td className="py-3 pr-3">
-                                <p className="font-semibold text-[#102D25] dark:text-white">
+                                <p className="font-semibold text-[#0F172A] dark:text-white">
                                   {item.matchedProductName || item.detectedName}
                                 </p>
                                 <p className="text-[11px] text-[#64748B]">
@@ -465,7 +465,7 @@ export function ShelfAuditPage() {
                                   min={0}
                                   value={item.visualCount}
                                   onChange={(e) => updateItemCount(idx, Number(e.target.value))}
-                                  className="w-18 px-2.5 py-1 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent tabular-nums"
+                                  className="w-18 px-2.5 py-1 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent tabular-nums"
                                 />
                               </td>
                               <td className="py-3 pr-3 tabular-nums text-[#64748B]">
@@ -473,7 +473,7 @@ export function ShelfAuditPage() {
                               </td>
                               <td className="py-3 pr-3 font-semibold tabular-nums">
                                 {typeof item.variance === 'number' ? (
-                                  <span className={item.variance < 0 ? 'text-[#EF4444]' : item.variance > 0 ? 'text-[#059669]' : 'text-[#64748B]'}>
+                                  <span className={item.variance < 0 ? 'text-[#EF4444]' : item.variance > 0 ? 'text-[#2553EB]' : 'text-[#64748B]'}>
                                     {item.variance > 0 ? `+${item.variance}` : item.variance}
                                   </span>
                                 ) : (
@@ -482,12 +482,12 @@ export function ShelfAuditPage() {
                               </td>
                               <td className="py-3">
                                 {item.applied ? (
-                                  <span className="text-xs font-semibold text-[#059669]">Synced</span>
+                                  <span className="text-xs font-semibold text-[#2553EB]">Synced</span>
                                 ) : item.matchedProductId && typeof item.variance === 'number' && item.variance !== 0 ? (
                                   <button
                                     type="button"
                                     onClick={() => applyOneAdjustment(idx)}
-                                    className="px-2.5 py-1 rounded-lg bg-[#073C32] text-white text-xs font-semibold hover:bg-[#059669]"
+                                    className="px-2.5 py-1 rounded-lg bg-[#0E1322] text-white text-xs font-semibold hover:bg-[#2553EB]"
                                   >
                                     Apply
                                   </button>

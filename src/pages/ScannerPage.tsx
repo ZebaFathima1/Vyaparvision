@@ -157,13 +157,13 @@ export function ScannerPage() {
                 const f = e.dataTransfer.files?.[0];
                 if (f) handleFile(f);
               }}
-              className="rounded-3xl border-2 border-dashed border-[#CBD5D0] dark:border-[#243D35] hover:border-[#059669] bg-white dark:bg-[#13241F] p-8 text-center space-y-4 transition-colors shadow-sm"
+              className="rounded-3xl border-2 border-dashed border-[#CBD2DF] dark:border-[#252D42] hover:border-[#2553EB] bg-white dark:bg-[#111520] p-8 text-center space-y-4 transition-colors shadow-sm"
             >
-              <div className="h-14 w-14 rounded-2xl bg-[#D1FAE5]/70 dark:bg-[#0D3D31] text-[#059669] dark:text-[#D8F69B] flex items-center justify-center mx-auto">
+              <div className="h-14 w-14 rounded-2xl bg-[#DBEAFE]/70 dark:bg-[#162038] text-[#2553EB] dark:text-[#FBBF24] flex items-center justify-center mx-auto">
                 <Upload className="h-7 w-7" />
               </div>
               <div>
-                <h2 className="font-display font-bold text-base text-[#073C32] dark:text-white">Drop purchase invoice here</h2>
+                <h2 className="font-display font-bold text-base text-[#0E1322] dark:text-white">Drop purchase invoice here</h2>
                 <p className="text-xs text-[#64748B] mt-1">Supports JPG, PNG, WebP, or PDF up to 8 MB</p>
               </div>
               <input
@@ -181,7 +181,7 @@ export function ScannerPage() {
                 <button
                   type="button"
                   onClick={() => fileRef.current?.click()}
-                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#073C32] text-white text-xs font-bold hover:bg-[#059669] shadow-sm transition-colors"
+                  className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#0E1322] text-white text-xs font-bold hover:bg-[#2553EB] shadow-sm transition-colors"
                 >
                   <Camera className="h-4 w-4" />
                   <span>Upload / Camera</span>
@@ -189,7 +189,7 @@ export function ScannerPage() {
                 <button
                   type="button"
                   onClick={loadSampleVV028}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#059669] text-[#059669] text-xs font-bold hover:bg-[#D1FAE5]/40 transition-colors"
+                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl border border-[#2553EB] text-[#2553EB] text-xs font-bold hover:bg-[#DBEAFE]/40 transition-colors"
                 >
                   <Sparkles className="h-3.5 w-3.5" />
                   <span>Try sample invoice (VV-028)</span>
@@ -206,17 +206,17 @@ export function ScannerPage() {
                 {previewType === 'application/pdf' ? (
                   <p className="text-xs py-10 text-center text-[#64748B]">PDF document attached ({fileName})</p>
                 ) : (
-                  <img src={previewUrl} alt="Uploaded invoice preview" className="w-full max-h-72 object-contain rounded-xl bg-[#F6F7F2]" />
+                  <img src={previewUrl} alt="Uploaded invoice preview" className="w-full max-h-72 object-contain rounded-xl bg-[#F5F6F8]" />
                 )}
               </div>
             )}
 
             {scanning && (
-              <div className="rounded-2xl vv-hero-surface text-white p-4 text-xs flex items-center gap-4 shadow-lg border border-[#0D5245]">
+              <div className="rounded-2xl vv-hero-surface text-white p-4 text-xs flex items-center gap-4 shadow-lg border border-[#1F2942]">
                 <Brand3DCube size="sm" />
                 <div>
-                  <p className="font-semibold text-[#D8F69B]">Reading invoice with Vision AI</p>
-                  <p className="text-[#DCEBE6] mt-0.5">Extracting structured line items securely on the server...</p>
+                  <p className="font-semibold text-[#FBBF24]">Reading invoice with Vision AI</p>
+                  <p className="text-[#CBD5E1] mt-0.5">Extracting structured line items securely on the server...</p>
                 </div>
               </div>
             )}
@@ -229,7 +229,7 @@ export function ScannerPage() {
               <button
                 type="button"
                 onClick={addEmptyRow}
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#059669] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[#2553EB] hover:underline"
               >
                 <Plus className="h-3.5 w-3.5" />
                 <span>Add row</span>
@@ -265,7 +265,7 @@ export function ScannerPage() {
                   value={supplierName}
                   onChange={(e) => setSupplierName(e.target.value)}
                   placeholder="Deccan Sample Wholesale"
-                  className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-xs"
                 />
               </div>
               <div>
@@ -274,7 +274,7 @@ export function ScannerPage() {
                   value={invoiceNumber}
                   onChange={(e) => setInvoiceNumber(e.target.value)}
                   placeholder="VV-028"
-                  className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs font-mono"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-xs font-mono"
                 />
               </div>
               <div>
@@ -283,20 +283,20 @@ export function ScannerPage() {
                   type="date"
                   value={invoiceDate}
                   onChange={(e) => setInvoiceDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent text-xs"
+                  className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] bg-transparent text-xs"
                 />
               </div>
             </div>
 
             {items.length === 0 ? (
-              <p className="py-10 text-center text-xs text-[#64748B] border border-dashed border-[#E5E7EB] dark:border-[#243D35] rounded-xl">
+              <p className="py-10 text-center text-xs text-[#64748B] border border-dashed border-[#E5E7EB] dark:border-[#252D42] rounded-xl">
                 Upload a bill, click &quot;Try sample invoice (VV-028)&quot;, or add rows manually to begin.
               </p>
             ) : (
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[520px] text-xs">
                   <thead>
-                    <tr className="border-b border-[#E5E7EB] dark:border-[#243D35] text-left text-[#64748B]">
+                    <tr className="border-b border-[#E5E7EB] dark:border-[#252D42] text-left text-[#64748B]">
                       <th className="py-2 pr-2">Product</th>
                       <th className="py-2 px-1">Qty</th>
                       <th className="py-2 px-1">Unit</th>
@@ -305,14 +305,14 @@ export function ScannerPage() {
                       <th className="py-2 w-8" />
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#243D35]">
+                  <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#252D42]">
                     {items.map((row, idx) => (
                       <tr key={idx}>
                         <td className="py-2 pr-2">
                           <input
                             value={row.productName}
                             onChange={(e) => updateRow(idx, { productName: e.target.value })}
-                            className="w-full min-w-[110px] px-2 py-1 rounded border border-[#E5E7EB] dark:border-[#243D35] bg-transparent"
+                            className="w-full min-w-[110px] px-2 py-1 rounded border border-[#E5E7EB] dark:border-[#252D42] bg-transparent"
                           />
                         </td>
                         <td className="py-2 px-1">
@@ -321,14 +321,14 @@ export function ScannerPage() {
                             min={1}
                             value={row.quantity}
                             onChange={(e) => updateRow(idx, { quantity: Math.max(1, Number(e.target.value) || 1) })}
-                            className="w-14 px-2 py-1 rounded border border-[#E5E7EB] dark:border-[#243D35] bg-transparent font-mono tabular-nums"
+                            className="w-14 px-2 py-1 rounded border border-[#E5E7EB] dark:border-[#252D42] bg-transparent font-mono tabular-nums"
                           />
                         </td>
                         <td className="py-2 px-1">
                           <input
                             value={row.unit}
                             onChange={(e) => updateRow(idx, { unit: e.target.value })}
-                            className="w-16 px-2 py-1 rounded border border-[#E5E7EB] dark:border-[#243D35] bg-transparent"
+                            className="w-16 px-2 py-1 rounded border border-[#E5E7EB] dark:border-[#252D42] bg-transparent"
                           />
                         </td>
                         <td className="py-2 px-1">
@@ -337,7 +337,7 @@ export function ScannerPage() {
                             min={0}
                             value={row.unitCostPaise / 100}
                             onChange={(e) => updateRow(idx, { unitCostPaise: rupeesToPaise(Number(e.target.value) || 0) })}
-                            className="w-18 px-2 py-1 rounded border border-[#E5E7EB] dark:border-[#243D35] bg-transparent font-mono tabular-nums"
+                            className="w-18 px-2 py-1 rounded border border-[#E5E7EB] dark:border-[#252D42] bg-transparent font-mono tabular-nums"
                           />
                         </td>
                         <td className="py-2 pl-2 text-right font-mono font-semibold tabular-nums">
@@ -360,7 +360,7 @@ export function ScannerPage() {
               </div>
             )}
 
-            <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#243D35] flex flex-wrap items-center justify-between gap-4">
+            <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#252D42] flex flex-wrap items-center justify-between gap-4">
               <div className="flex items-center gap-4 text-xs">
                 <label className="flex items-center gap-1.5">
                   <span className="text-[#64748B]">Discount ₹</span>
@@ -369,7 +369,7 @@ export function ScannerPage() {
                     min={0}
                     value={discountRupees}
                     onChange={(e) => setDiscountRupees(Math.max(0, Number(e.target.value) || 0))}
-                    className="w-16 px-2 py-1 rounded border border-[#E5E7EB] dark:border-[#243D35] bg-transparent font-mono tabular-nums"
+                    className="w-16 px-2 py-1 rounded border border-[#E5E7EB] dark:border-[#252D42] bg-transparent font-mono tabular-nums"
                   />
                 </label>
                 <label className="flex items-center gap-1.5">
@@ -379,13 +379,13 @@ export function ScannerPage() {
                     min={0}
                     value={taxRupees}
                     onChange={(e) => setTaxRupees(Math.max(0, Number(e.target.value) || 0))}
-                    className="w-16 px-2 py-1 rounded border border-[#E5E7EB] dark:border-[#243D35] bg-transparent font-mono tabular-nums"
+                    className="w-16 px-2 py-1 rounded border border-[#E5E7EB] dark:border-[#252D42] bg-transparent font-mono tabular-nums"
                   />
                 </label>
               </div>
               <div className="text-right">
                 <p className="text-[11px] text-[#64748B]">Recalculated grand total</p>
-                <p className="font-display font-extrabold text-xl tabular-nums text-[#073C32] dark:text-white">
+                <p className="font-display font-extrabold text-xl tabular-nums text-[#0E1322] dark:text-white">
                   {formatINRFromPaise(totals.grandTotalPaise)}
                 </p>
               </div>
@@ -395,7 +395,7 @@ export function ScannerPage() {
               type="button"
               disabled={items.length === 0 || !supplierName.trim() || !invoiceNumber.trim()}
               onClick={handleConfirmImport}
-              className="w-full py-3 rounded-xl bg-[#059669] text-white text-sm font-bold hover:bg-[#073C32] disabled:opacity-50 transition-colors"
+              className="w-full py-3 rounded-xl bg-[#2553EB] text-white text-sm font-bold hover:bg-[#0E1322] disabled:opacity-50 transition-colors"
             >
               Confirm &amp; Update Inventory
             </button>
@@ -403,7 +403,7 @@ export function ScannerPage() {
         </div>
 
         {/* Confirmed Invoice History */}
-        <section className="rounded-2xl border border-[#E5E7EB] dark:border-[#243D35] bg-white dark:bg-[#13241F] p-5">
+        <section className="rounded-2xl border border-[#E5E7EB] dark:border-[#252D42] bg-white dark:bg-[#111520] p-5">
           <h3 className="font-display font-bold text-base mb-3">Confirmed Invoice History</h3>
           {workspace.invoices.length === 0 ? (
             <p className="text-xs text-[#64748B]">No confirmed invoices yet.</p>
@@ -411,7 +411,7 @@ export function ScannerPage() {
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="border-b border-[#E5E7EB] dark:border-[#243D35] text-left text-[#64748B]">
+                  <tr className="border-b border-[#E5E7EB] dark:border-[#252D42] text-left text-[#64748B]">
                     <th className="py-2 pr-3">Invoice</th>
                     <th className="py-2 px-3">Supplier</th>
                     <th className="py-2 px-3">Date</th>
@@ -420,11 +420,11 @@ export function ScannerPage() {
                     <th className="py-2 pl-3 text-right">Grand Total</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#243D35]">
+                <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#252D42]">
                   {workspace.invoices.map((inv) => (
                     <tr key={inv.id}>
                       <td className="py-2.5 pr-3 font-mono font-semibold flex items-center gap-1.5">
-                        <CheckCircle2 className="h-3.5 w-3.5 text-[#059669]" />
+                        <CheckCircle2 className="h-3.5 w-3.5 text-[#2553EB]" />
                         {inv.invoiceNumber}
                       </td>
                       <td className="py-2.5 px-3">{inv.supplierName}</td>

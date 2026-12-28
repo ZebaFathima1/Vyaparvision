@@ -66,7 +66,7 @@ type AgingChartMode = 'grouped' | 'stacked' | 'pie';
 type QueueChannel = 'whatsapp' | 'sms';
 
 const BUCKET_COLORS: Record<AgingBucketKey, string> = {
-  '0-7': '#059669',
+  '0-7': '#2553EB',
   '8-30': '#6366F1',
   '31-60': '#F59E0B',
   '60+': '#EF4444',
@@ -331,8 +331,8 @@ export function OutstandingDuesCard() {
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-0.5">
-          <h3 className="font-display font-extrabold text-lg text-[#073C32] dark:text-white flex items-center gap-2">
-            <MessageCircle className="h-5 w-5 text-[#059669]" />
+          <h3 className="font-display font-extrabold text-lg text-[#0E1322] dark:text-white flex items-center gap-2">
+            <MessageCircle className="h-5 w-5 text-[#2553EB]" />
             <span>Outstanding Dues, Aging Chart &amp; WhatsApp Reminders</span>
           </h3>
           <p className="text-xs text-[#64748B]">
@@ -342,7 +342,7 @@ export function OutstandingDuesCard() {
 
         <div className="flex flex-wrap items-center gap-2">
           {/* Tone Selector */}
-          <div className="inline-flex items-center rounded-lg bg-[#F6F7F2] dark:bg-[#0E1C18] p-0.5 border border-[#E5E7EB] dark:border-[#243D35]">
+          <div className="inline-flex items-center rounded-lg bg-[#F5F6F8] dark:bg-[#0D111A] p-0.5 border border-[#E5E7EB] dark:border-[#252D42]">
             {([
               { id: 'friendly', label: 'Friendly' },
               { id: 'overdue', label: 'Overdue' },
@@ -353,7 +353,7 @@ export function OutstandingDuesCard() {
                 type="button"
                 onClick={() => setTone(item.id)}
                 className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
-                  tone === item.id ? 'bg-[#059669] text-white' : 'text-[#64748B] hover:text-[#102D25] dark:hover:text-white'
+                  tone === item.id ? 'bg-[#2553EB] text-white' : 'text-[#64748B] hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 {item.label}
@@ -362,14 +362,14 @@ export function OutstandingDuesCard() {
           </div>
 
           {/* Language Selector */}
-          <div className="inline-flex items-center rounded-lg bg-[#F6F7F2] dark:bg-[#0E1C18] p-0.5 border border-[#E5E7EB] dark:border-[#243D35]">
+          <div className="inline-flex items-center rounded-lg bg-[#F5F6F8] dark:bg-[#0D111A] p-0.5 border border-[#E5E7EB] dark:border-[#252D42]">
             {(['en', 'hi', 'te'] as const).map((lc) => (
               <button
                 key={lc}
                 type="button"
                 onClick={() => setMsgLang(lc)}
                 className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
-                  msgLang === lc ? 'bg-[#073C32] text-[#D8F69B]' : 'text-[#64748B] hover:text-[#102D25] dark:hover:text-white'
+                  msgLang === lc ? 'bg-[#0E1322] text-[#FBBF24]' : 'text-[#64748B] hover:text-[#0F172A] dark:hover:text-white'
                 }`}
               >
                 {lc === 'en' ? 'EN' : lc === 'hi' ? 'हिन्दी' : 'తెలుగు'}
@@ -381,15 +381,15 @@ export function OutstandingDuesCard() {
 
       {/* Summary Strip */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <div className="rounded-2xl bg-[#D1FAE5]/55 dark:bg-[#0D3D31]/70 border border-[#A7F3D0] dark:border-[#1B5748] p-3.5">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-[#073C32] dark:text-[#D8F69B]">
+        <div className="rounded-2xl bg-[#DBEAFE]/55 dark:bg-[#162038]/70 border border-[#BFDBFE] dark:border-[#2C3C63] p-3.5">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-[#0E1322] dark:text-[#FBBF24]">
             <span>To Receive</span>
             <ArrowDownLeft className="h-3.5 w-3.5" />
           </div>
-          <p className="font-mono font-extrabold text-xl text-[#073C32] dark:text-white tabular-nums mt-1">
+          <p className="font-mono font-extrabold text-xl text-[#0E1322] dark:text-white tabular-nums mt-1">
             {formatINRFromPaise(agingReport.totalReceivablePaise)}
           </p>
-          <p className="text-[11px] text-[#476058] dark:text-[#DCEBE6]">
+          <p className="text-[11px] text-[#475569] dark:text-[#CBD5E1]">
             {customerEntries.length} customer{customerEntries.length === 1 ? '' : 's'}
           </p>
         </div>
@@ -420,9 +420,9 @@ export function OutstandingDuesCard() {
           </p>
         </div>
 
-        <div className="rounded-2xl bg-[#F6F7F2] dark:bg-[#0E1C18] border border-[#E5E7EB] dark:border-[#243D35] p-3.5">
+        <div className="rounded-2xl bg-[#F5F6F8] dark:bg-[#0D111A] border border-[#E5E7EB] dark:border-[#252D42] p-3.5">
           <p className="text-[11px] font-semibold text-[#64748B]">Net Position</p>
-          <p className={`font-mono font-extrabold text-xl tabular-nums mt-1 ${netPositionPaise >= 0 ? 'text-[#059669]' : 'text-[#EF4444]'}`}>
+          <p className={`font-mono font-extrabold text-xl tabular-nums mt-1 ${netPositionPaise >= 0 ? 'text-[#2553EB]' : 'text-[#EF4444]'}`}>
             {netPositionPaise >= 0 ? '+' : ''}
             {formatINRFromPaise(netPositionPaise)}
           </p>
@@ -437,17 +437,17 @@ export function OutstandingDuesCard() {
         <button
           type="button"
           onClick={() => setTab('aging')}
-          className="w-full text-left rounded-2xl bg-[#F6F7F2]/80 dark:bg-[#0E1C18]/80 border border-[#E5E7EB] dark:border-[#243D35] hover:border-[#059669] p-3.5 space-y-2.5 transition-colors"
+          className="w-full text-left rounded-2xl bg-[#F5F6F8]/80 dark:bg-[#0D111A]/80 border border-[#E5E7EB] dark:border-[#252D42] hover:border-[#2553EB] p-3.5 space-y-2.5 transition-colors"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-            <span className="font-bold text-[#073C32] dark:text-white inline-flex items-center gap-1.5">
-              <BarChart3 className="h-3.5 w-3.5 text-[#059669]" />
+            <span className="font-bold text-[#0E1322] dark:text-white inline-flex items-center gap-1.5">
+              <BarChart3 className="h-3.5 w-3.5 text-[#2553EB]" />
               <span>Aging Report Breakdown</span>
             </span>
-            <span className="text-[#059669] font-semibold">Open full chart →</span>
+            <span className="text-[#2553EB] font-semibold">Open full chart →</span>
           </div>
 
-          <div className="h-3 w-full rounded-full overflow-hidden flex bg-[#E5E7EB] dark:bg-[#243D35]">
+          <div className="h-3 w-full rounded-full overflow-hidden flex bg-[#E5E7EB] dark:bg-[#252D42]">
             {agingReport.buckets.map((b) => {
               const pct = (b.totalPaise / totalDuesPaise) * 100;
               if (pct <= 0) return null;
@@ -465,7 +465,7 @@ export function OutstandingDuesCard() {
             {agingReport.buckets.map((b) => {
               const pct = totalDuesPaise > 0 ? Math.round((b.totalPaise / totalDuesPaise) * 100) : 0;
               return (
-                <span key={b.key} className="inline-flex items-center gap-1.5 text-[#476058] dark:text-[#DCEBE6]">
+                <span key={b.key} className="inline-flex items-center gap-1.5 text-[#475569] dark:text-[#CBD5E1]">
                   <span className="h-2.5 w-2.5 rounded-sm shrink-0" style={{ backgroundColor: BUCKET_COLORS[b.key] }} />
                   <span className="font-semibold">{b.label}:</span>
                   <span className="font-mono tabular-nums">{formatINRFromPaise(b.totalPaise)}</span>
@@ -479,12 +479,12 @@ export function OutstandingDuesCard() {
 
       {/* Tabs + quick actions */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="inline-flex flex-wrap rounded-xl bg-[#F6F7F2] dark:bg-[#0E1C18] p-1 border border-[#E5E7EB] dark:border-[#243D35]">
+        <div className="inline-flex flex-wrap rounded-xl bg-[#F5F6F8] dark:bg-[#0D111A] p-1 border border-[#E5E7EB] dark:border-[#252D42]">
           <button
             type="button"
             onClick={() => setTab('customers')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-              tab === 'customers' ? 'bg-[#073C32] text-[#D8F69B]' : 'text-[#64748B]'
+              tab === 'customers' ? 'bg-[#0E1322] text-[#FBBF24]' : 'text-[#64748B]'
             }`}
           >
             <Users className="h-3.5 w-3.5" />
@@ -494,7 +494,7 @@ export function OutstandingDuesCard() {
             type="button"
             onClick={() => setTab('suppliers')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-              tab === 'suppliers' ? 'bg-[#073C32] text-[#D8F69B]' : 'text-[#64748B]'
+              tab === 'suppliers' ? 'bg-[#0E1322] text-[#FBBF24]' : 'text-[#64748B]'
             }`}
           >
             <Truck className="h-3.5 w-3.5" />
@@ -504,7 +504,7 @@ export function OutstandingDuesCard() {
             type="button"
             onClick={() => setTab('aging')}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors ${
-              tab === 'aging' ? 'bg-[#073C32] text-[#D8F69B]' : 'text-[#64748B]'
+              tab === 'aging' ? 'bg-[#0E1322] text-[#FBBF24]' : 'text-[#64748B]'
             }`}
           >
             <BarChart3 className="h-3.5 w-3.5" />
@@ -525,16 +525,16 @@ export function OutstandingDuesCard() {
               <button
                 type="button"
                 onClick={exportAgingPdf}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] text-[11px] font-semibold hover:border-[#059669]"
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] text-[11px] font-semibold hover:border-[#2553EB]"
               >
-                <FileDown className="h-3.5 w-3.5 text-[#059669]" />
+                <FileDown className="h-3.5 w-3.5 text-[#2553EB]" />
                 <span>Aging PDF</span>
               </button>
             </>
           )}
           <Link
             to={tab === 'suppliers' ? '/suppliers' : '/customers'}
-            className="text-xs font-bold text-[#059669] hover:underline"
+            className="text-xs font-bold text-[#2553EB] hover:underline"
           >
             Manage {tab === 'suppliers' ? 'suppliers' : 'customers'} →
           </Link>
@@ -543,12 +543,12 @@ export function OutstandingDuesCard() {
 
       {/* Bulk Payment Reminders Bar */}
       {selectedEntries.length > 0 && (
-        <div className="rounded-2xl bg-[#073C32] text-white p-3.5 flex flex-wrap items-center justify-between gap-3">
+        <div className="rounded-2xl bg-[#0E1322] text-white p-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-2 text-xs font-semibold">
-            <span className="px-2 py-0.5 rounded-md bg-[#D8F69B] text-[#073C32] font-bold tabular-nums">
+            <span className="px-2 py-0.5 rounded-md bg-[#FBBF24] text-[#0E1322] font-bold tabular-nums">
               {selectedEntries.length} selected
             </span>
-            <span className="text-[#DCEBE6]">
+            <span className="text-[#CBD5E1]">
               Total: {formatINRFromPaise(selectedEntries.reduce((a, e) => a + e.amountPaise, 0))}
             </span>
           </div>
@@ -556,7 +556,7 @@ export function OutstandingDuesCard() {
             <button
               type="button"
               onClick={() => openBulkQueue('whatsapp')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] text-[#052C25] text-xs font-bold hover:bg-[#1ebe5d]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] text-[#090D18] text-xs font-bold hover:bg-[#1ebe5d]"
             >
               <MessageCircle className="h-3.5 w-3.5" />
               <span>WhatsApp Queue</span>
@@ -564,7 +564,7 @@ export function OutstandingDuesCard() {
             <button
               type="button"
               onClick={() => openBulkQueue('sms')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D8F69B] text-[#073C32] text-xs font-bold hover:bg-[#c8ee7a]"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#FBBF24] text-[#0E1322] text-xs font-bold hover:bg-[#F59E0B]"
             >
               <Send className="h-3.5 w-3.5" />
               <span>SMS Queue</span>
@@ -588,7 +588,7 @@ export function OutstandingDuesCard() {
             <button
               type="button"
               onClick={() => setSelectedIds([])}
-              className="text-xs text-[#DCEBE6] hover:text-white px-1.5"
+              className="text-xs text-[#CBD5E1] hover:text-white px-1.5"
             >
               Clear
             </button>
@@ -600,9 +600,9 @@ export function OutstandingDuesCard() {
       {tab === 'aging' ? (
         <div className="space-y-4">
           {agingReport.entries.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-[#E5E7EB] dark:border-[#243D35] p-6 text-center space-y-1">
-              <CheckCircle2 className="h-6 w-6 text-[#059669] mx-auto" />
-              <p className="text-sm font-semibold text-[#073C32] dark:text-white">No outstanding dues to age right now.</p>
+            <div className="rounded-2xl border border-dashed border-[#E5E7EB] dark:border-[#252D42] p-6 text-center space-y-1">
+              <CheckCircle2 className="h-6 w-6 text-[#2553EB] mx-auto" />
+              <p className="text-sm font-semibold text-[#0E1322] dark:text-white">No outstanding dues to age right now.</p>
             </div>
           ) : (
             <>
@@ -617,16 +617,16 @@ export function OutstandingDuesCard() {
                       onClick={() => setBucketFilter(active ? 'all' : b.key)}
                       className={`text-left rounded-2xl border p-3.5 transition-all ${
                         active
-                          ? 'bg-[#073C32] text-white border-[#073C32]'
-                          : 'bg-[#F6F7F2] dark:bg-[#0E1C18] border-[#E5E7EB] dark:border-[#243D35] hover:border-[#059669]'
+                          ? 'bg-[#0E1322] text-white border-[#0E1322]'
+                          : 'bg-[#F5F6F8] dark:bg-[#0D111A] border-[#E5E7EB] dark:border-[#252D42] hover:border-[#2553EB]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <p className={`text-[11px] font-bold ${active ? 'text-[#D8F69B]' : 'text-[#64748B]'}`}>{b.label}</p>
+                        <p className={`text-[11px] font-bold ${active ? 'text-[#FBBF24]' : 'text-[#64748B]'}`}>{b.label}</p>
                         <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: BUCKET_COLORS[b.key] }} />
                       </div>
                       <p className="font-mono font-extrabold text-lg tabular-nums mt-0.5">{formatINRFromPaise(b.totalPaise)}</p>
-                      <p className={`text-[10.5px] ${active ? 'text-[#DCEBE6]' : 'text-[#64748B]'}`}>
+                      <p className={`text-[10.5px] ${active ? 'text-[#CBD5E1]' : 'text-[#64748B]'}`}>
                         {b.customersCount} cust · {b.suppliersCount} supp
                       </p>
                     </button>
@@ -635,10 +635,10 @@ export function OutstandingDuesCard() {
               </div>
 
               {/* Chart Mode Switcher + Chart */}
-              <div className="rounded-2xl bg-[#F6F7F2]/60 dark:bg-[#0E1C18]/60 border border-[#E5E7EB] dark:border-[#243D35] p-3.5 space-y-3">
+              <div className="rounded-2xl bg-[#F5F6F8]/60 dark:bg-[#0D111A]/60 border border-[#E5E7EB] dark:border-[#252D42] p-3.5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs font-bold text-[#073C32] dark:text-white">Dues Aging Distribution (₹)</p>
-                  <div className="inline-flex rounded-lg bg-white dark:bg-[#13241F] p-0.5 border border-[#E5E7EB] dark:border-[#243D35]">
+                  <p className="text-xs font-bold text-[#0E1322] dark:text-white">Dues Aging Distribution (₹)</p>
+                  <div className="inline-flex rounded-lg bg-white dark:bg-[#111520] p-0.5 border border-[#E5E7EB] dark:border-[#252D42]">
                     {([
                       { id: 'grouped', label: 'Grouped' },
                       { id: 'stacked', label: 'Stacked' },
@@ -649,7 +649,7 @@ export function OutstandingDuesCard() {
                         type="button"
                         onClick={() => setChartMode(m.id)}
                         className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
-                          chartMode === m.id ? 'bg-[#073C32] text-[#D8F69B]' : 'text-[#64748B]'
+                          chartMode === m.id ? 'bg-[#0E1322] text-[#FBBF24]' : 'text-[#64748B]'
                         }`}
                       >
                         {m.label}
@@ -690,7 +690,7 @@ export function OutstandingDuesCard() {
                         <Bar
                           dataKey="Customers"
                           stackId={chartMode === 'stacked' ? 'dues' : undefined}
-                          fill="#059669"
+                          fill="#2553EB"
                           radius={chartMode === 'stacked' ? [0, 0, 0, 0] : [5, 5, 0, 0]}
                           isAnimationActive={false}
                         />
@@ -715,7 +715,7 @@ export function OutstandingDuesCard() {
                 <button
                   type="button"
                   onClick={() => exportRemindersCsv(visibleAgingEntries)}
-                  className="inline-flex items-center gap-1 font-semibold text-[#059669] hover:underline"
+                  className="inline-flex items-center gap-1 font-semibold text-[#2553EB] hover:underline"
                 >
                   <Download className="h-3.5 w-3.5" /> Export CSV
                 </button>
@@ -723,7 +723,7 @@ export function OutstandingDuesCard() {
               <div className="overflow-x-auto">
                 <table className="w-full min-w-[680px] text-xs">
                   <thead>
-                    <tr className="text-left text-[#64748B] border-b border-[#E5E7EB] dark:border-[#243D35]">
+                    <tr className="text-left text-[#64748B] border-b border-[#E5E7EB] dark:border-[#252D42]">
                       <th className="py-2 pr-2 w-8" />
                       <th className="py-2 pr-3">Party</th>
                       <th className="py-2 pr-3">Type</th>
@@ -733,7 +733,7 @@ export function OutstandingDuesCard() {
                       <th className="py-2 text-right">Remind</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#E5E7EB]/60 dark:divide-[#243D35]">
+                  <tbody className="divide-y divide-[#E5E7EB]/60 dark:divide-[#252D42]">
                     {visibleAgingEntries.map((e) => {
                       const badge = agingBadgeMeta(e.bucket, e.ageDays);
                       const msg = getReminderMsg(e);
@@ -747,7 +747,7 @@ export function OutstandingDuesCard() {
                               checked={selectedIds.includes(e.id)}
                               onChange={() => toggleSelect(e.id)}
                               aria-label={`Select ${e.name}`}
-                              className="accent-[#059669]"
+                              className="accent-[#2553EB]"
                             />
                           </td>
                           <td className="py-2.5 pr-3 font-semibold">{e.name}</td>
@@ -764,7 +764,7 @@ export function OutstandingDuesCard() {
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={() => markReminded(e, 'WhatsApp')}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#25D366] text-[#052C25] text-[10.5px] font-bold hover:bg-[#1ebe5d]"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#25D366] text-[#090D18] text-[10.5px] font-bold hover:bg-[#1ebe5d]"
                               >
                                 <MessageCircle className="h-3 w-3" />
                                 <span>WhatsApp</span>
@@ -772,9 +772,9 @@ export function OutstandingDuesCard() {
                               <a
                                 href={smsUrl}
                                 onClick={() => markReminded(e, 'SMS')}
-                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#073C32] text-white text-[10.5px] font-bold hover:bg-[#059669]"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#0E1322] text-white text-[10.5px] font-bold hover:bg-[#2553EB]"
                               >
-                                <MessageSquareText className="h-3 w-3 text-[#D8F69B]" />
+                                <MessageSquareText className="h-3 w-3 text-[#FBBF24]" />
                                 <span>SMS</span>
                               </a>
                             </div>
@@ -789,9 +789,9 @@ export function OutstandingDuesCard() {
           )}
         </div>
       ) : activeList.length === 0 ? (
-        <div className="rounded-2xl border border-dashed border-[#E5E7EB] dark:border-[#243D35] p-6 text-center space-y-1">
-          <CheckCircle2 className="h-6 w-6 text-[#059669] mx-auto" />
-          <p className="text-sm font-semibold text-[#073C32] dark:text-white">
+        <div className="rounded-2xl border border-dashed border-[#E5E7EB] dark:border-[#252D42] p-6 text-center space-y-1">
+          <CheckCircle2 className="h-6 w-6 text-[#2553EB] mx-auto" />
+          <p className="text-sm font-semibold text-[#0E1322] dark:text-white">
             All clear! No pending {tab === 'customers' ? 'customer udhaar' : 'supplier dues'}.
           </p>
           <p className="text-xs text-[#64748B]">
@@ -806,20 +806,20 @@ export function OutstandingDuesCard() {
                 type="checkbox"
                 checked={activeList.length > 0 && activeList.every((e) => selectedIds.includes(e.id))}
                 onChange={selectAllVisible}
-                className="accent-[#059669]"
+                className="accent-[#2553EB]"
               />
               <span>Select all {tab} ({activeList.length})</span>
             </label>
             <button
               type="button"
               onClick={() => exportRemindersCsv(activeList)}
-              className="inline-flex items-center gap-1 font-semibold text-[#059669] hover:underline"
+              className="inline-flex items-center gap-1 font-semibold text-[#2553EB] hover:underline"
             >
               <Download className="h-3.5 w-3.5" /> Export CSV
             </button>
           </div>
 
-          <div className="divide-y divide-[#E5E7EB] dark:divide-[#243D35] max-h-96 overflow-y-auto pr-1">
+          <div className="divide-y divide-[#E5E7EB] dark:divide-[#252D42] max-h-96 overflow-y-auto pr-1">
             {activeList.map((entry) => {
               const reminderMsg = buildPaymentReminderMessage({
                 kind: activeKind,
@@ -847,17 +847,17 @@ export function OutstandingDuesCard() {
                       checked={selectedIds.includes(entry.id)}
                       onChange={() => toggleSelect(entry.id)}
                       aria-label={`Select ${entry.name} for bulk reminder`}
-                      className="accent-[#059669] h-4 w-4 shrink-0"
+                      className="accent-[#2553EB] h-4 w-4 shrink-0"
                     />
-                    <span className="h-9 w-9 rounded-full bg-[#073C32] text-[#D8F69B] font-bold text-xs flex items-center justify-center shrink-0">
+                    <span className="h-9 w-9 rounded-full bg-[#0E1322] text-[#FBBF24] font-bold text-xs flex items-center justify-center shrink-0">
                       {entry.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
                     </span>
                     <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <p className="font-display font-bold text-sm truncate text-[#102D25] dark:text-white">{entry.name}</p>
+                        <p className="font-display font-bold text-sm truncate text-[#0F172A] dark:text-white">{entry.name}</p>
                         <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${badge.cls}`}>{badge.label}</span>
                         {statusNote && (
-                          <span className="px-1.5 py-0.5 rounded bg-[#D1FAE5] text-[#073C32] text-[10px] font-bold">
+                          <span className="px-1.5 py-0.5 rounded bg-[#DBEAFE] text-[#0E1322] text-[10px] font-bold">
                             {statusNote}
                           </span>
                         )}
@@ -872,7 +872,7 @@ export function OutstandingDuesCard() {
                   <div className="flex flex-wrap items-center gap-2 shrink-0">
                     <span
                       className={`font-mono font-extrabold text-sm tabular-nums mr-1 ${
-                        tab === 'customers' ? 'text-[#073C32] dark:text-[#D8F69B]' : 'text-amber-700 dark:text-amber-300'
+                        tab === 'customers' ? 'text-[#0E1322] dark:text-[#FBBF24]' : 'text-amber-700 dark:text-amber-300'
                       }`}
                     >
                       {formatINRFromPaise(entry.amountPaise)}
@@ -884,7 +884,7 @@ export function OutstandingDuesCard() {
                       rel="noopener noreferrer"
                       onClick={() => markReminded(entry, 'WhatsApp')}
                       title={hasDirectWa ? `Send WhatsApp message to ${entry.phone}` : 'No phone saved — pick contact in WhatsApp'}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] text-[#052C25] text-xs font-bold hover:bg-[#1ebe5d] transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] text-[#090D18] text-xs font-bold hover:bg-[#1ebe5d] transition-colors"
                     >
                       <MessageCircle className="h-3.5 w-3.5" />
                       <span>WhatsApp</span>
@@ -893,9 +893,9 @@ export function OutstandingDuesCard() {
                     <a
                       href={smsHref}
                       onClick={() => markReminded(entry, 'SMS')}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#073C32] text-white text-xs font-bold hover:bg-[#059669] transition-colors"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#0E1322] text-white text-xs font-bold hover:bg-[#2553EB] transition-colors"
                     >
-                      <MessageSquareText className="h-3.5 w-3.5 text-[#D8F69B]" />
+                      <MessageSquareText className="h-3.5 w-3.5 text-[#FBBF24]" />
                       <span>SMS</span>
                     </a>
 
@@ -908,7 +908,7 @@ export function OutstandingDuesCard() {
                         }}
                         title={`Show UPI QR for ${entry.name}`}
                         aria-label={`Show UPI QR for ${entry.name}`}
-                        className="p-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] text-[#073C32] dark:text-[#D8F69B] hover:border-[#059669]"
+                        className="p-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] text-[#0E1322] dark:text-[#FBBF24] hover:border-[#2553EB]"
                       >
                         <QrCode className="h-3.5 w-3.5" />
                       </button>
@@ -918,7 +918,7 @@ export function OutstandingDuesCard() {
                       type="button"
                       onClick={() => handleCopy(entry, reminderMsg)}
                       aria-label={`Copy reminder for ${entry.name}`}
-                      className="p-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] text-[#64748B] hover:text-[#059669] hover:border-[#059669]"
+                      className="p-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] text-[#64748B] hover:text-[#2553EB] hover:border-[#2553EB]"
                     >
                       <Copy className="h-3.5 w-3.5" />
                     </button>
@@ -927,7 +927,7 @@ export function OutstandingDuesCard() {
                       type="button"
                       onClick={() => handleSpeak(entry.id, reminderMsg)}
                       aria-label={`Read reminder for ${entry.name}`}
-                      className="p-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] text-[#64748B] hover:text-[#059669] hover:border-[#059669]"
+                      className="p-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#252D42] text-[#64748B] hover:text-[#2553EB] hover:border-[#2553EB]"
                     >
                       {speakingId === entry.id ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
                     </button>
@@ -942,13 +942,13 @@ export function OutstandingDuesCard() {
       {/* Guided Bulk WhatsApp / SMS Queue Modal */}
       {queueOpen && currentQueueEntry && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] shadow-2xl p-6 space-y-4">
+          <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42] shadow-2xl p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-bold text-[#059669] uppercase tracking-wider">
+                <p className="text-xs font-bold text-[#2553EB] uppercase tracking-wider">
                   Bulk {queueChannel === 'whatsapp' ? 'WhatsApp' : 'SMS'} Queue · {queueIndex + 1} of {selectedEntries.length}
                 </p>
-                <h4 className="font-display font-extrabold text-xl text-[#073C32] dark:text-white mt-0.5">
+                <h4 className="font-display font-extrabold text-xl text-[#0E1322] dark:text-white mt-0.5">
                   {currentQueueEntry.name}
                 </h4>
                 <p className="text-xs text-[#64748B]">
@@ -959,30 +959,30 @@ export function OutstandingDuesCard() {
                 type="button"
                 onClick={() => setQueueOpen(false)}
                 aria-label="Close reminder queue"
-                className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F6F7F2] dark:hover:bg-white/10"
+                className="p-1.5 rounded-lg text-[#64748B] hover:bg-[#F5F6F8] dark:hover:bg-white/10"
               >
                 <X className="h-5 w-5" />
               </button>
             </div>
 
-            <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] dark:bg-[#243D35] overflow-hidden">
+            <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] dark:bg-[#252D42] overflow-hidden">
               <div
                 className="h-full transition-all"
                 style={{
                   width: `${((queueIndex + 1) / selectedEntries.length) * 100}%`,
-                  backgroundColor: queueChannel === 'whatsapp' ? '#25D366' : '#059669',
+                  backgroundColor: queueChannel === 'whatsapp' ? '#25D366' : '#2553EB',
                 }}
               />
             </div>
 
             {/* Channel & Tone controls inside modal */}
             <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-              <div className="inline-flex rounded-lg bg-[#F6F7F2] dark:bg-[#0E1C18] p-0.5 border border-[#E5E7EB] dark:border-[#243D35]">
+              <div className="inline-flex rounded-lg bg-[#F5F6F8] dark:bg-[#0D111A] p-0.5 border border-[#E5E7EB] dark:border-[#252D42]">
                 <button
                   type="button"
                   onClick={() => setQueueChannel('whatsapp')}
                   className={`px-2.5 py-1 rounded-md font-bold ${
-                    queueChannel === 'whatsapp' ? 'bg-[#25D366] text-[#052C25]' : 'text-[#64748B]'
+                    queueChannel === 'whatsapp' ? 'bg-[#25D366] text-[#090D18]' : 'text-[#64748B]'
                   }`}
                 >
                   WhatsApp
@@ -991,20 +991,20 @@ export function OutstandingDuesCard() {
                   type="button"
                   onClick={() => setQueueChannel('sms')}
                   className={`px-2.5 py-1 rounded-md font-bold ${
-                    queueChannel === 'sms' ? 'bg-[#073C32] text-[#D8F69B]' : 'text-[#64748B]'
+                    queueChannel === 'sms' ? 'bg-[#0E1322] text-[#FBBF24]' : 'text-[#64748B]'
                   }`}
                 >
                   SMS
                 </button>
               </div>
-              <div className="inline-flex rounded-lg bg-[#F6F7F2] dark:bg-[#0E1C18] p-0.5 border border-[#E5E7EB] dark:border-[#243D35]">
+              <div className="inline-flex rounded-lg bg-[#F5F6F8] dark:bg-[#0D111A] p-0.5 border border-[#E5E7EB] dark:border-[#252D42]">
                 {(['friendly', 'overdue', 'final'] as const).map((t) => (
                   <button
                     key={t}
                     type="button"
                     onClick={() => setTone(t)}
                     className={`px-2 py-1 rounded-md font-semibold capitalize ${
-                      tone === t ? 'bg-[#059669] text-white' : 'text-[#64748B]'
+                      tone === t ? 'bg-[#2553EB] text-white' : 'text-[#64748B]'
                     }`}
                   >
                     {t}
@@ -1013,7 +1013,7 @@ export function OutstandingDuesCard() {
               </div>
             </div>
 
-            <p className="rounded-2xl bg-[#F6F7F2] dark:bg-[#0E1C18] border border-[#E5E7EB] dark:border-[#243D35] p-4 text-sm whitespace-pre-line leading-relaxed">
+            <p className="rounded-2xl bg-[#F5F6F8] dark:bg-[#0D111A] border border-[#E5E7EB] dark:border-[#252D42] p-4 text-sm whitespace-pre-line leading-relaxed">
               {currentQueueMsg}
             </p>
 
@@ -1025,7 +1025,7 @@ export function OutstandingDuesCard() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => markReminded(currentQueueEntry, 'WhatsApp')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#25D366] text-[#052C25] text-xs font-bold hover:bg-[#1ebe5d]"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#25D366] text-[#090D18] text-xs font-bold hover:bg-[#1ebe5d]"
                   >
                     <MessageCircle className="h-4 w-4" />
                     <span>{queueHasDirectPhone ? 'Open WhatsApp' : 'Pick Contact in WhatsApp'}</span>
@@ -1033,9 +1033,9 @@ export function OutstandingDuesCard() {
                   <a
                     href={queueSmsHref}
                     onClick={() => markReminded(currentQueueEntry, 'SMS')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#073C32] text-white text-xs font-bold hover:bg-[#059669]"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0E1322] text-white text-xs font-bold hover:bg-[#2553EB]"
                   >
-                    <MessageSquareText className="h-4 w-4 text-[#D8F69B]" />
+                    <MessageSquareText className="h-4 w-4 text-[#FBBF24]" />
                     <span>Open SMS</span>
                   </a>
                 </>
@@ -1044,9 +1044,9 @@ export function OutstandingDuesCard() {
                   <a
                     href={queueSmsHref}
                     onClick={() => markReminded(currentQueueEntry, 'SMS')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#073C32] text-white text-xs font-bold hover:bg-[#059669]"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0E1322] text-white text-xs font-bold hover:bg-[#2553EB]"
                   >
-                    <MessageSquareText className="h-4 w-4 text-[#D8F69B]" />
+                    <MessageSquareText className="h-4 w-4 text-[#FBBF24]" />
                     <span>Open SMS</span>
                   </a>
                   <a
@@ -1054,7 +1054,7 @@ export function OutstandingDuesCard() {
                     target="_blank"
                     rel="noopener noreferrer"
                     onClick={() => markReminded(currentQueueEntry, 'WhatsApp')}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#25D366] text-[#052C25] text-xs font-bold hover:bg-[#1ebe5d]"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#25D366] text-[#090D18] text-xs font-bold hover:bg-[#1ebe5d]"
                   >
                     <MessageCircle className="h-4 w-4" />
                     <span>Open WhatsApp</span>
@@ -1064,14 +1064,14 @@ export function OutstandingDuesCard() {
               <button
                 type="button"
                 onClick={() => handleCopy(currentQueueEntry, currentQueueMsg)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E5E7EB] dark:border-[#252D42] text-xs font-semibold"
               >
                 <Copy className="h-3.5 w-3.5" />
                 <span>Copy</span>
               </button>
             </div>
 
-            <div className="flex items-center justify-between pt-3 border-t border-[#E5E7EB] dark:border-[#243D35]">
+            <div className="flex items-center justify-between pt-3 border-t border-[#E5E7EB] dark:border-[#252D42]">
               <button
                 type="button"
                 disabled={queueIndex === 0}
@@ -1094,7 +1094,7 @@ export function OutstandingDuesCard() {
                     });
                   }
                 }}
-                className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#D8F69B] text-[#073C32] text-xs font-bold hover:bg-[#c8ee7a]"
+                className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#FBBF24] text-[#0E1322] text-xs font-bold hover:bg-[#F59E0B]"
               >
                 <span>{queueIndex + 1 < selectedEntries.length ? 'Next Contact' : 'Done'}</span>
                 <ChevronRight className="h-4 w-4" />
@@ -1106,12 +1106,12 @@ export function OutstandingDuesCard() {
 
       {/* Persistent Reminder History Footer */}
       {history.length > 0 && (
-        <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#243D35] space-y-2.5">
+        <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#252D42] space-y-2.5">
           <div className="flex items-center justify-between text-xs">
             <button
               type="button"
               onClick={() => setShowHistory((v) => !v)}
-              className="inline-flex items-center gap-1.5 font-semibold text-[#073C32] dark:text-[#D8F69B] hover:underline"
+              className="inline-flex items-center gap-1.5 font-semibold text-[#0E1322] dark:text-[#FBBF24] hover:underline"
             >
               <History className="h-3.5 w-3.5" />
               <span>{showHistory ? 'Hide' : 'View'} saved reminder history ({history.length})</span>
@@ -1132,11 +1132,11 @@ export function OutstandingDuesCard() {
             )}
           </div>
           {showHistory && (
-            <div className="max-h-48 overflow-y-auto divide-y divide-[#E5E7EB]/60 dark:divide-[#243D35] rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-[#F6F7F2]/60 dark:bg-[#0E1C18]/60 px-3">
+            <div className="max-h-48 overflow-y-auto divide-y divide-[#E5E7EB]/60 dark:divide-[#252D42] rounded-xl border border-[#E5E7EB] dark:border-[#252D42] bg-[#F5F6F8]/60 dark:bg-[#0D111A]/60 px-3">
               {history.slice(0, 20).map((h) => (
                 <div key={h.id} className="py-2 flex items-center justify-between gap-2 text-[11.5px]">
                   <div className="min-w-0">
-                    <span className="font-semibold text-[#073C32] dark:text-white">{h.partyName}</span>
+                    <span className="font-semibold text-[#0E1322] dark:text-white">{h.partyName}</span>
                     <span className="text-[#64748B]"> · {h.channel} · {formatINRFromPaise(h.amountPaise)}</span>
                   </div>
                   <span className="text-[#64748B] shrink-0">{formatReminderTimeAgo(h.sentAt)}</span>
