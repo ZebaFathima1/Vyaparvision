@@ -143,6 +143,25 @@ function getGeminiClient(): GoogleGenAI | null {
   });
 }
 
+// Audio transcription and TTS require v1beta (dedicated module-scope client).
+const TTS_MODEL = 'gemini-3.8-flash-lite-tts';
+let audioAiCache: { key: string; client: GoogleGenAI } | null = null;
+function getAudioGeminiClient(): GoogleGenAI | null {
+  const apiKey = process.env.GEMINI_API_KEY?.trim();
+  if (!apiKey) return null;
+  if (!audioAiCache || audioAiCache.key !== apiKey) {
+    audioAiCache = {
+      key: apiKey,
+      client: new GoogleGenAI({
+        apiKey,
+        apiVersion: 'v1beta',
+        httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+      }),
+    };
+  }
+  return audioAiCache.client;
+}
+
 // Safe JSON parser helper
 function safeJsonParse<T>(raw: string | undefined): T | null {
   if (!raw) return null;
@@ -667,243 +686,221 @@ async function createApp() {
       return;
     }
     const effectiveLang = detectLang(message, spokenLang);
-    const tools = [
-      {
-        type: 'function' as const,
-        name: 'getBusinessSummary',
-        description: 'Get total revenue, COGS, gross profit, operating expenses, inventory value, and low stock count.',
-        parameters: { type: 'object', properties: { scope: { type: 'string' } } },
-      },
-      {
-        type: 'function' as const,
-        name: 'getInventory',
-        description: 'List all active products with current stock, unit, purchase cost, selling price, and reorder threshold.',
-        parameters: { type: 'object', properties: { filter: { type: 'string' } } },
-      },
-      {
-        type: 'function' as const,
-        name: 'getLowStockProducts',
-        description: 'Return products whose stock is at or below reorder threshold with recommended restocking quantities.',
-        parameters: { type: 'object', properties: {} },
-      },
-      {
-        type: 'function' as const,
-        name: 'getSalesReport',
-        description: 'Get confirmed sales totals and top-selling products.',
-        parameters: { type: 'object', properties: {} },
-      },
-      {
-        type: 'function' as const,
-        name: 'getExpenseReport',
-        description: 'Get operating expenses broken down by category.',
-        parameters: { type: 'object', properties: {} },
-      },
-      {
-        type: 'function' as const,
-        name: 'getProfitReport',
-        description: 'Get gross profit, gross margin percentage, and operating result.',
-        parameters: { type: 'object', properties: {} },
-      },
-      {
-        type: 'function' as const,
-        name: 'getCustomerBalances',
-        description: 'List customers with outstanding credit balances.',
-        parameters: { type: 'object', properties: {} },
-      },
-      {
-        type: 'function' as const,
-        name: 'getSupplierDetails',
-        description: 'List suppliers and contact details.',
-        parameters: { type: 'object', properties: {} },
-      },
-      {
-        type: 'function' as const,
-        name: 'suggestRestocking',
-        description: 'Calculate restocking order recommendations using target stock minus current stock.',
-        parameters: { type: 'object', properties: { productName: { type: 'string' } } },
-      },
-      {
-        type: 'function' as const,
-        name: 'createOrderDraft',
-        description: 'Prepare a purchase order draft recommendation for the user to review and confirm (does not mutate DB).',
-        parameters: {
-          type: 'object',
-          properties: {
-            productName: { type: 'string' },
-            quantity: { type: 'number' },
-          },
-          required: ['productName'],
-        },
-      },
-    ];
-
-    // Deterministic tool execution against authenticated business context
+    // Deterministic server-side computation against business context (instant, zero hallucinations)
+    const activeProducts = context.products.filter((p: any) => !p.isArchived);
     const activeSales = context.sales.filter((s: any) => s.status === 'confirmed');
     const activeExpenses = context.expenses.filter((e: any) => e.status === 'confirmed');
     const revenuePaise = activeSales.reduce((a: number, s: any) => a + (s.totalPaise || 0), 0);
     const cogsPaise = activeSales.reduce((a: number, s: any) => a + (s.cogsPaise || 0), 0);
     const grossProfitPaise = activeSales.reduce((a: number, s: any) => a + (s.grossProfitPaise || 0), 0);
     const expensePaise = activeExpenses.reduce((a: number, e: any) => a + (e.amountPaise || 0), 0);
-    const invValuePaise = context.products
-      .filter((p: any) => !p.isArchived)
-      .reduce((a: number, p: any) => a + (p.currentStock || 0) * (p.purchaseCostPaise || 0), 0);
+    const invValuePaise = activeProducts.reduce(
+      (a: number, p: any) => a + (p.currentStock || 0) * (p.purchaseCostPaise || 0),
+      0
+    );
 
+    const lowStockRecs = activeProducts
+      .filter((p: any) => Number(p.currentStock) <= Number(p.reorderThreshold))
+      .map((p: any) => {
+        const target = Math.max(Number(p.targetStock) || 0, Number(p.reorderThreshold) || 0);
+        const recommendedQty = Math.max(0, target - Number(p.currentStock));
+        return {
+          name: p.name,
+          unit: p.unit || 'units',
+          currentStock: Number(p.currentStock) || 0,
+          reorderThreshold: Number(p.reorderThreshold) || 0,
+          targetStock: target,
+          recommendedQty,
+          estimatedCostINR: Math.round((recommendedQty * (Number(p.purchaseCostPaise) || 0)) / 100),
+        };
+      });
+
+    const byProduct = new Map<string, { qty: number; revINR: number }>();
+    for (const s of activeSales) {
+      for (const item of s.items || []) {
+        const cur = byProduct.get(item.productName) || { qty: 0, revINR: 0 };
+        cur.qty += Number(item.quantity) || 0;
+        cur.revINR += (Number(item.lineTotalPaise) || 0) / 100;
+        byProduct.set(item.productName, cur);
+      }
+    }
+    const topProducts = Array.from(byProduct.entries())
+      .map(([name, v]) => ({ name, qty: v.qty, value: Math.round(v.revINR) }))
+      .sort((a, b) => b.value - a.value);
+
+    const byExpenseCat = new Map<string, number>();
+    for (const e of activeExpenses) {
+      const cat = String(e.category || 'General');
+      byExpenseCat.set(cat, (byExpenseCat.get(cat) || 0) + (Number(e.amountPaise) || 0) / 100);
+    }
+
+    const pendingCustomers = context.customers
+      .filter((c: any) => (Number(c.creditBalancePaise) || 0) > 0)
+      .sort((a: any, b: any) => (b.creditBalancePaise || 0) - (a.creditBalancePaise || 0));
+
+    const pendingSuppliers = context.suppliers
+      .filter((s: any) => (Number(s.outstandingPaise) || 0) > 0)
+      .sort((a: any, b: any) => (b.outstandingPaise || 0) - (a.outstandingPaise || 0));
+
+    const nowMs = Date.now();
+    const expiringSoon = activeProducts
+      .filter((p: any) => p.expiryDate)
+      .map((p: any) => ({
+        name: p.name,
+        expiryDate: p.expiryDate,
+        stock: p.currentStock,
+        unit: p.unit,
+        daysLeft: Math.ceil((new Date(p.expiryDate).getTime() - nowMs) / 86400000),
+      }))
+      .filter((x: any) => x.daysLeft <= 30)
+      .sort((a: any, b: any) => a.daysLeft - b.daysLeft);
+
+    const lowerMsg = message.toLowerCase();
     const toolsUsed: string[] = [];
     let chartData: { name: string; value: number }[] | undefined;
     let actionCard: { title: string; description: string; route: string; buttonLabel: string } | undefined;
 
-    function executeTool(name: string, args: Record<string, any>) {
-      toolsUsed.push(name);
-      switch (name) {
-        case 'getBusinessSummary':
-        case 'getProfitReport':
-          chartData = [
-            { name: 'Revenue', value: Math.round(revenuePaise / 100) },
-            { name: 'COGS', value: Math.round(cogsPaise / 100) },
-            { name: 'Gross Profit', value: Math.round(grossProfitPaise / 100) },
-            { name: 'Expenses', value: Math.round(expensePaise / 100) },
-          ];
-          return {
-            revenueINR: revenuePaise / 100,
-            cogsINR: cogsPaise / 100,
-            grossProfitINR: grossProfitPaise / 100,
-            operatingExpensesINR: expensePaise / 100,
-            operatingResultINR: (grossProfitPaise - expensePaise) / 100,
-            inventoryValueINR: invValuePaise / 100,
-            transactionCount: activeSales.length,
-          };
-        case 'getInventory':
-          return context.products.map((p: any) => ({
-            name: p.name,
-            stock: p.currentStock,
-            unit: p.unit,
-            costINR: p.purchaseCostPaise / 100,
-            priceINR: p.sellingPricePaise / 100,
-            reorderThreshold: p.reorderThreshold,
-            targetStock: p.targetStock,
-          }));
-        case 'getLowStockProducts':
-        case 'suggestRestocking': {
-          const recs = context.products
-            .filter((p: any) => !p.isArchived && p.currentStock <= p.reorderThreshold)
-            .map((p: any) => ({
-              product: p.name,
-              currentStock: p.currentStock,
-              reorderThreshold: p.reorderThreshold,
-              targetStock: p.targetStock,
-              recommendedQty: Math.max(0, p.targetStock - p.currentStock),
-              estimatedCostINR: (Math.max(0, p.targetStock - p.currentStock) * p.purchaseCostPaise) / 100,
-            }));
-          if (recs.length > 0) {
-            actionCard = {
-              title: 'Open Smart Purchase Orders',
-              description: `${recs.length} item(s) ready for restocking review.`,
-              route: '/orders',
-              buttonLabel: 'Review Orders',
-            };
-          }
-          return recs;
-        }
-        case 'getSalesReport': {
-          const byProduct = new Map<string, number>();
-          for (const s of activeSales) {
-            for (const item of s.items || []) {
-              byProduct.set(item.productName, (byProduct.get(item.productName) || 0) + item.lineTotalPaise / 100);
-            }
-          }
-          chartData = Array.from(byProduct.entries()).map(([k, v]) => ({ name: k, value: Math.round(v) }));
-          return {
-            totalSales: activeSales.length,
-            totalRevenueINR: revenuePaise / 100,
-            topProducts: chartData,
-          };
-        }
-        case 'getExpenseReport':
-          return activeExpenses.map((e: any) => ({
-            category: e.category,
-            description: e.description,
-            amountINR: e.amountPaise / 100,
-            date: e.expenseDate,
-          }));
-        case 'getCustomerBalances':
-          return context.customers.map((c: any) => ({
-            name: c.name,
-            phone: c.phone,
-            creditBalanceINR: c.creditBalancePaise / 100,
-          }));
-        case 'getSupplierDetails':
-          return context.suppliers.map((s: any) => ({
-            name: s.name,
-            phone: s.phone,
-            outstandingINR: s.outstandingPaise / 100,
-          }));
-        case 'createOrderDraft': {
-          const prodName = String(args.productName || '').toLowerCase();
-          const prod = context.products.find((p: any) => p.name.toLowerCase().includes(prodName));
-          if (!prod) return { error: `No product matched "${args.productName}"` };
-          const qty = Number(args.quantity) || Math.max(10, prod.targetStock - prod.currentStock);
-          actionCard = {
-            title: `Draft PO for ${prod.name}`,
-            description: `${qty} ${prod.unit} × ₹${prod.purchaseCostPaise / 100} = ₹${(qty * prod.purchaseCostPaise) / 100}. Review & confirm in Purchase Orders.`,
-            route: '/orders',
-            buttonLabel: 'Open Purchase Orders',
-          };
-          return {
-            status: 'draft_ready_for_confirmation',
-            product: prod.name,
-            quantity: qty,
-            estimatedCostINR: (qty * prod.purchaseCostPaise) / 100,
-          };
-        }
-        default:
-          return { error: `Unknown tool ${name}` };
+    if (/\b(order|restock|low|out of stock|running out|short|reorder|purchase\s*order|po\b)\b/i.test(lowerMsg) || /(स्टॉक|ऑर्डर|స్టాక్|ఆర్డర్)/.test(message)) {
+      toolsUsed.push('getLowStockProducts', 'suggestRestocking');
+      if (lowStockRecs.length > 0) {
+        chartData = lowStockRecs.slice(0, 6).map((r) => ({ name: r.name.slice(0, 12), value: r.recommendedQty }));
+        actionCard = {
+          title: 'Open Smart Purchase Orders',
+          description: `${lowStockRecs.length} item(s) ready for restocking review.`,
+          route: '/orders',
+          buttonLabel: 'Review Orders',
+        };
       }
+      // Match specific product for draft PO action card
+      const matchedForPo = activeProducts.find((p: any) => lowerMsg.includes(String(p.name || '').toLowerCase()));
+      if (matchedForPo && /\b(po|purchase\s*order|prepare|draft|order)\b/i.test(lowerMsg)) {
+        toolsUsed.push('createOrderDraft');
+        const qty = Math.max(10, (Number(matchedForPo.targetStock) || 0) - (Number(matchedForPo.currentStock) || 0));
+        actionCard = {
+          title: `Draft PO for ${matchedForPo.name}`,
+          description: `${qty} ${matchedForPo.unit} × ₹${matchedForPo.purchaseCostPaise / 100} = ₹${Math.round((qty * matchedForPo.purchaseCostPaise) / 100)}. Review & confirm in Purchase Orders.`,
+          route: '/orders',
+          buttonLabel: 'Open Purchase Orders',
+        };
+      }
+    } else if (/\b(credit|udhaar|udhar|pending|due|balance|overdue|customer|baki)\b/i.test(lowerMsg) || /(उधार|बकाया|ఉధార్|బకాయి)/.test(message)) {
+      toolsUsed.push('getCustomerBalances');
+      if (pendingCustomers.length > 0) {
+        chartData = pendingCustomers.slice(0, 6).map((c: any) => ({ name: String(c.name).slice(0, 12), value: Math.round(c.creditBalancePaise / 100) }));
+      }
+      actionCard = {
+        title: 'Collect via WhatsApp & UPI',
+        description: 'Open Customers to send payment reminders or show UPI QR.',
+        route: '/customers',
+        buttonLabel: 'Open Customers',
+      };
+    } else if (/\b(expense|spend|spent|rent|salary|electricity|kharcha)\b/i.test(lowerMsg) || /(खर्च|ఖర్చు)/.test(message)) {
+      toolsUsed.push('getExpenseReport');
+      if (byExpenseCat.size > 0) {
+        chartData = Array.from(byExpenseCat.entries()).map(([name, value]) => ({ name, value: Math.round(value) }));
+      }
+      actionCard = {
+        title: 'Inspect Expenses',
+        description: 'Log new expenses or export CSV/PDF reports.',
+        route: '/expenses',
+        buttonLabel: 'Open Expenses',
+      };
+    } else if (/\b(product|item|price|inventory|catalog|added|how many|producr)\b/i.test(lowerMsg) || /(आइटम|उत्पाद|कीमत|ఐటమ్|ధర)/.test(message)) {
+      toolsUsed.push('getInventory');
+      if (activeProducts.length > 0) {
+        chartData = activeProducts.slice(0, 8).map((p: any) => ({ name: String(p.name).slice(0, 12), value: Math.round((p.sellingPricePaise || 0) / 100) }));
+      }
+      actionCard = {
+        title: 'Manage Inventory',
+        description: 'Edit prices, stock, SKU, and expiry dates.',
+        route: '/inventory',
+        buttonLabel: 'Open Inventory',
+      };
+    } else {
+      toolsUsed.push('getBusinessSummary', 'getProfitReport');
+      chartData = [
+        { name: 'Revenue', value: Math.round(revenuePaise / 100) },
+        { name: 'COGS', value: Math.round(cogsPaise / 100) },
+        { name: 'Gross Profit', value: Math.round(grossProfitPaise / 100) },
+        { name: 'Expenses', value: Math.round(expensePaise / 100) },
+      ];
     }
+
+    const groundedSnapshot = {
+      businessName: context.businessName,
+      summary: {
+        revenueINR: Math.round(revenuePaise / 100),
+        cogsINR: Math.round(cogsPaise / 100),
+        grossProfitINR: Math.round(grossProfitPaise / 100),
+        grossMarginPct: revenuePaise > 0 ? Math.round((grossProfitPaise / revenuePaise) * 1000) / 10 : 0,
+        operatingExpensesINR: Math.round(expensePaise / 100),
+        operatingResultINR: Math.round((grossProfitPaise - expensePaise) / 100),
+        inventoryValueINR: Math.round(invValuePaise / 100),
+        activeProductCount: activeProducts.length,
+        confirmedBillsCount: activeSales.length,
+      },
+      inventory: activeProducts.slice(0, 80).map((p: any) => ({
+        name: p.name,
+        stock: p.currentStock,
+        unit: p.unit,
+        costINR: (Number(p.purchaseCostPaise) || 0) / 100,
+        sellINR: (Number(p.sellingPricePaise) || 0) / 100,
+        reorderThreshold: p.reorderThreshold,
+        targetStock: p.targetStock,
+        expiryDate: p.expiryDate || undefined,
+      })),
+      lowStockAndRestock: lowStockRecs,
+      topSellingProducts: topProducts.slice(0, 10),
+      expensesByCategoryINR: Object.fromEntries(Array.from(byExpenseCat.entries()).map(([k, v]) => [k, Math.round(v)])),
+      customersWithPendingDues: pendingCustomers.slice(0, 20).map((c: any) => ({
+        name: c.name,
+        phone: c.phone || '',
+        dueINR: Math.round((Number(c.creditBalancePaise) || 0) / 100),
+      })),
+      suppliersWithPayables: pendingSuppliers.slice(0, 15).map((s: any) => ({
+        name: s.name,
+        phone: s.phone || '',
+        payableINR: Math.round((Number(s.outstandingPaise) || 0) / 100),
+      })),
+      totalSuppliersCount: context.suppliers.length,
+      expiringWithin30Days: expiringSoon.slice(0, 15),
+    };
 
     try {
       const langLabel = effectiveLang === 'hi' ? 'Hindi (Devanagari script)' : effectiveLang === 'te' ? 'Telugu (Telugu script)' : 'English';
-      const sysPrompt = `You are Vyapar Assistant, a warm, helpful multilingual AI business partner for "${context.businessName}". CRITICAL: Always reply in ${langLabel}, matching the EXACT language and script the shopkeeper asked in (even if earlier messages were in another language). Speak directly to the shopkeeper ("you" / "आप" / "మీరు") in natural, short sentences that sound great when read aloud — avoid heavy markdown tables or symbols. Always call the provided functions to retrieve actual numbers — NEVER invent sales, inventory, profit, loss, or customer balances. Format amounts in Indian Rupees (₹). Note that there is no hard product limit in the shop catalog if asked how many products they can add. Never claim to have mutated the database without explicit user confirmation.`;
+      const sysPrompt = `You are Vyapar Assistant, a warm, helpful multilingual AI business partner for "${context.businessName}". CRITICAL RULES:
+1. Always reply in ${langLabel}, matching the EXACT language and script the shopkeeper asked in.
+2. Speak directly to the shopkeeper ("you" / "आप" / "మీరు") in crisp, plain sentences — DO NOT use markdown asterisks (**), hash headers (##), or markdown tables, because your reply is read aloud and displayed as clean text.
+3. Use ONLY the exact numbers provided in the Grounded Shop Data JSON. NEVER invent products, sales, profit, loss, or balances.
+4. Format amounts in Indian Rupees (₹). There is no hard product limit in the shop catalog.
+5. Note that you are read-only and never mutate the database without user confirmation.`;
 
       const transcript = history
         .slice(-6)
         .map((h) => `${h.role === 'user' ? 'User' : 'Assistant'}: ${h.content}`)
         .join('\n');
 
-      const userInput = transcript ? `${transcript}\nUser: ${message}` : message;
+      const prompt = `Grounded Shop Data (authoritative, live):\n${JSON.stringify(groundedSnapshot)}\n\n${transcript ? `Recent conversation:\n${transcript}\n\n` : ''}Shopkeeper question: ${message}`;
 
-      const turn1 = await ai.interactions.create({
+      const interaction = await ai.interactions.create({
         model: GEMINI_MODEL,
-        input: userInput,
+        input: prompt,
         system_instruction: sysPrompt,
-        tools,
+        generation_config: { thinking_level: 'minimal' },
         store: false,
       });
 
-      const functionCalls = (turn1.steps ?? []).filter(
-        (s: any) => s.type === 'function_call'
-      ) as Array<{ id: string; name: string; arguments: Record<string, any> }>;
+      const stepText = (interaction.steps ?? [])
+        .filter((s: any) => s.type === 'model_output')
+        .flatMap((s: any) => s.content ?? [])
+        .filter((c: any) => c.type === 'text' && typeof c.text === 'string')
+        .map((c: any) => c.text)
+        .join('')
+        .trim();
 
-      let finalText = turn1.output_text || '';
-      if (functionCalls.length > 0) {
-        const resultSteps = functionCalls.map((call) => ({
-          type: 'function_result' as const,
-          call_id: call.id,
-          name: call.name,
-          result: JSON.stringify(executeTool(call.name, call.arguments || {})),
-        }));
-
-        const turn2 = await ai.interactions.create({
-          model: GEMINI_MODEL,
-          input: [
-            { type: 'user_input', content: [{ type: 'text', text: userInput }] },
-            ...(turn1.steps ?? []),
-            ...resultSteps,
-          ] as any,
-          system_instruction: sysPrompt,
-          tools,
-          store: false,
-        });
-        finalText = turn2.output_text || finalText || 'Here is your business summary based on your current records.';
+      const finalText = (interaction.output_text || stepText || '').trim();
+      if (!finalText) {
+        throw new Error('Gemini returned an empty response.');
       }
 
       const replyLang = detectLang(finalText, effectiveLang);
@@ -1118,6 +1115,105 @@ async function createApp() {
       recordUsage({
         feature: 'morning_briefing',
         model: GEMINI_MODEL,
+        status: 'error',
+        latencyMs: Date.now() - start,
+        errorCode: formatted.code,
+      });
+      res.status(formatted.status).json({ error: formatted.message, code: formatted.code });
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // 4d. Multilingual Natural Speech Playback (Hindi, Telugu, English) via Gemini TTS
+  // ---------------------------------------------------------------------------
+  const TtsSchema = z.object({
+    text: z.string().min(1).max(2000),
+    language: z.enum(['en', 'hi', 'te']).default('en'),
+    style: z.string().max(180).optional(),
+  });
+
+  app.post('/api/gemini/tts', rateLimit(30), async (req, res) => {
+    const start = Date.now();
+    const parsed = TtsSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({ error: 'Invalid TTS request payload.' });
+      return;
+    }
+
+    const audioAi = getAudioGeminiClient();
+    if (!audioAi) {
+      res.status(503).json({
+        error: 'Gemini API key is not configured for voice playback.',
+        code: 'MISSING_KEY',
+      });
+      return;
+    }
+
+    const { text, language, style } = parsed.data;
+    const locale = language === 'hi' ? 'hi-IN' : language === 'te' ? 'te-IN' : 'en-IN';
+    const cleanText = text
+      .replace(/```[\s\S]*?```/g, '')
+      .replace(/[#*_`~>]+/g, '')
+      .replace(/₹\s*/g, language === 'hi' ? 'रुपये ' : language === 'te' ? 'రూపాయలు ' : 'rupees ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 1500);
+
+    if (!cleanText) {
+      res.status(400).json({ error: 'No speakable text provided.' });
+      return;
+    }
+
+    try {
+      const interaction = await audioAi.interactions.create({
+        model: TTS_MODEL,
+        input: [
+          {
+            type: 'text',
+            text: cleanText,
+            annotations: [
+              {
+                type: 'speech_metadata',
+                style: style || 'Warm, clear, cheerful radio host speaking naturally to an Indian shopkeeper',
+              },
+            ],
+          },
+        ],
+        response_format: { type: 'audio' },
+        generation_config: {
+          speech_config: [
+            {
+              language: locale,
+              voice: 'Kore',
+            },
+          ],
+        },
+        store: false,
+      });
+
+      const audio = interaction.output_audio;
+      if (!audio?.data) {
+        throw new Error('Gemini TTS did not return audio data.');
+      }
+
+      recordUsage({
+        feature: 'tts',
+        model: TTS_MODEL,
+        status: 'success',
+        latencyMs: Date.now() - start,
+      });
+
+      res.json({
+        audioBase64: audio.data,
+        mimeType: audio.mime_type || 'audio/wav',
+        language,
+        locale,
+      });
+    } catch (err) {
+      const formatted = formatGeminiError(err);
+      recordUsage({
+        feature: 'tts',
+        model: TTS_MODEL,
         status: 'error',
         latencyMs: Date.now() - start,
         errorCode: formatted.code,

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Send, Mic, MicOff, Sparkles, PlusCircle, ArrowRight, Volume2, VolumeX } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip } from 'recharts';
@@ -19,18 +19,38 @@ const SUGGESTED_PROMPTS = [
   'Prepare a purchase order for biscuits.',
 ];
 
+function renderCleanText(raw: string) {
+  const cleaned = raw.replace(/^#{1,4}\s+/gm, '').replace(/^\*\s+/gm, '• ');
+  const parts = cleaned.split(/(\*\*[^*]+\*\*)/g);
+  return parts.map((part, idx) =>
+    part.startsWith('**') && part.endsWith('**') && part.length > 4 ? (
+      <strong key={idx} className="font-bold">
+        {part.slice(2, -2)}
+      </strong>
+    ) : (
+      <span key={idx}>{part}</span>
+    )
+  );
+}
+
 export function AssistantPage() {
   const [searchParams] = useSearchParams();
   const { workspace, language, addAIMessage, clearAIConversation, pushToast } = useAppStore();
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [voiceReplyOn, setVoiceReplyOn] = useState(true);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
+  const inFlightRef = useRef(false);
+  const messagesEndRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     return () => stopSpeaking();
   }, []);
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }, [workspace.aiMessages.length, loading]);
 
   const playVoice = (text: string, lang: SpeechLang, msgId: string) => {
     if (speakingMsgId === msgId) {
@@ -49,18 +69,22 @@ export function AssistantPage() {
   const sendMessage = async (opts?: { text?: string; audioBase64?: string; audioMimeType?: string }) => {
     const hasAudio = Boolean(opts?.audioBase64);
     const msg = (opts?.text ?? input).trim();
-    if ((!msg && !hasAudio) || loading) return;
-    setError(null);
+    if ((!msg && !hasAudio) || loading || inFlightRef.current) return;
+    inFlightRef.current = true;
+    setNotice(null);
     if (!hasAudio) setInput('');
     const detectedLang = msg ? detectLanguageFromText(msg, language) : language;
     if (!hasAudio) {
       addAIMessage({ role: 'user', content: msg, language: detectedLang });
     }
     setLoading(true);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 14_000);
     try {
       const res = await fetch('/api/gemini/assistant', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
         body: JSON.stringify({
           message: msg || undefined,
           audioBase64: opts?.audioBase64,
@@ -78,7 +102,7 @@ export function AssistantPage() {
           },
         }),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         if (msg) {
           const fallback = answerAssistantLocally(workspace, msg, detectedLang);
@@ -90,16 +114,15 @@ export function AssistantPage() {
             chartData: fallback.chartData,
             actionCard: fallback.actionCard,
           });
-          setError('Live Gemini quota reached — answered locally from your confirmed records.');
+          setNotice(
+            data.code === 'MISSING_KEY'
+              ? 'Answered instantly from your live shop records.'
+              : 'Live AI is busy right now — answered instantly from your live shop records.'
+          );
           if (voiceReplyOn) playVoice(fallback.reply, detectedLang, 'latest');
           return;
         }
-        setError(data.error || 'Unable to reach Vyapar Assistant.');
-        addAIMessage({
-          role: 'assistant',
-          content: data.error || 'Gemini API is currently unavailable. Please configure GEMINI_API_KEY in Settings > Secrets.',
-          language: detectedLang,
-        });
+        setNotice(data.error || 'Unable to process voice note right now. Please type your question.');
         return;
       }
       const replyLang: SpeechLang =
@@ -120,7 +143,7 @@ export function AssistantPage() {
       if (voiceReplyOn && data.reply) {
         playVoice(data.reply, replyLang, 'latest');
       }
-    } catch {
+    } catch (err) {
       if (msg) {
         const fallback = answerAssistantLocally(workspace, msg, detectedLang);
         addAIMessage({
@@ -131,12 +154,19 @@ export function AssistantPage() {
           chartData: fallback.chartData,
           actionCard: fallback.actionCard,
         });
-        setError('Offline mode — answered locally from your confirmed records.');
+        const timedOut = err instanceof DOMException && err.name === 'AbortError';
+        setNotice(
+          timedOut
+            ? 'Live AI took too long — answered instantly from your live shop records.'
+            : 'Offline mode — answered instantly from your live shop records.'
+        );
         if (voiceReplyOn) playVoice(fallback.reply, detectedLang, 'latest');
       } else {
-        setError('Network error while contacting Vyapar Assistant.');
+        setNotice('Voice request timed out or network failed. Please type your question.');
       }
     } finally {
+      window.clearTimeout(timeoutId);
+      inFlightRef.current = false;
       setLoading(false);
     }
   };
@@ -170,7 +200,7 @@ export function AssistantPage() {
             </div>
             <div>
               <h2 className="font-display font-bold text-sm">Vyapar Assistant</h2>
-              <p className="text-[11px] text-[#DCEBE6]">Grounded Gemini function calling · Read-only until you confirm</p>
+              <p className="text-[11px] text-[#DCEBE6]">Grounded in live shop data · Instant smart fallback · Read-only</p>
             </div>
           </div>
           <div className="flex items-center gap-2">
@@ -222,8 +252,9 @@ export function AssistantPage() {
                   <button
                     key={p}
                     type="button"
+                    disabled={loading}
                     onClick={() => sendMessage({ text: p })}
-                    className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-[#F6F7F2] dark:bg-[#0E1C18] text-xs font-medium hover:border-[#059669] transition-colors"
+                    className="px-3.5 py-2 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-[#F6F7F2] dark:bg-[#0E1C18] text-xs font-medium hover:border-[#059669] disabled:opacity-50 transition-colors"
                   >
                     {p}
                   </button>
@@ -243,7 +274,7 @@ export function AssistantPage() {
                       : 'bg-[#F6F7F2] dark:bg-[#0E1C18] text-[#102D25] dark:text-[#EDF4F1] border border-[#E5E7EB] dark:border-[#243D35]'
                   }`}
                 >
-                  <p className="whitespace-pre-wrap">{msg.content}</p>
+                  <p className="whitespace-pre-wrap">{renderCleanText(msg.content)}</p>
                   {msg.role === 'assistant' && (
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       {msg.toolUsed && msg.toolUsed.length > 0 ? (
@@ -300,16 +331,18 @@ export function AssistantPage() {
           )}
           {loading && (
             <div className="flex justify-start">
-              <div className="rounded-2xl px-4 py-3 bg-[#F6F7F2] dark:bg-[#0E1C18] text-xs text-[#64748B]">
-                Querying business records and preparing answer...
+              <div className="rounded-2xl px-4 py-3 bg-[#F6F7F2] dark:bg-[#0E1C18] text-xs text-[#64748B] flex items-center gap-2 border border-[#E5E7EB] dark:border-[#243D35]">
+                <span className="h-2 w-2 rounded-full bg-[#059669] animate-pulse" />
+                <span>Checking your business records...</span>
               </div>
             </div>
           )}
+          <div ref={messagesEndRef} />
         </div>
 
         {/* Input */}
         <div className="p-3.5 border-t border-[#E5E7EB] dark:border-[#243D35] space-y-2">
-          {error && <p className="text-xs text-[#EF4444] px-1">{error}</p>}
+          {notice && <p className="text-[11px] font-medium text-[#059669] dark:text-[#A7F3D0] px-1">{notice}</p>}
           <form
             onSubmit={(e) => {
               e.preventDefault();

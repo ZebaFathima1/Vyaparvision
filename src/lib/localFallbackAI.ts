@@ -280,8 +280,8 @@ export function answerAssistantLocally(
 
   // 3. List all items with prices / catalog overview (matches Screenshot #1 exactly!)
   if (
-    /(how many|list|all|kitne|kitna|कितने|எத்தனை|ఎన్ని|అన్ని).*(item|product|price|catalog|stock|आइटम|उत्पाद|सामान|कीमत|ఐటమ్|ధర)/i.test(q) ||
-    /\b(with the prices|price list|show catalog|my items)\b/i.test(lower)
+    /(how many|total|count|list|all|show|what|kitne|kitna|कितने|எத்தனை|ఎన్ని|అన్ని).*(it[ea]ms?|produc[a-z]*|prices?|catalog|inventory|आइटम|उत्पाद|सामान|कीमत|ఐటమ్|ధర)/i.test(q) ||
+    /\b(with the prices|price list|show catalog|my items|products? added|items? added)\b/i.test(lower)
   ) {
     if (activeProducts.length === 0) {
       return {
@@ -439,8 +439,8 @@ export function answerAssistantLocally(
     };
   }
 
-  // 10. Low stock / restock / purchase order
-  if (/\b(stock|order|restock|low|short|reorder|purchase\s*order|po\b|स्टॉक|ऑर्डर|స్టాక్|ఆర్డర్)\b/i.test(q)) {
+  // 10. Low stock / running out / restock / purchase order
+  if (/\b(running\s*out|out\s*of\s*stock|low\s*stock|stock|order|restock|low|short|reorder|purchase\s*order|po\b|स्टॉक|ऑर्डर|స్టాక్|ఆర్డర్)/i.test(q)) {
     if (restockRecs.length === 0 && lowStock.length === 0) {
       return {
         reply: 'All active products are currently above their reorder thresholds. No restocking orders needed right now.',

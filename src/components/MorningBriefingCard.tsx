@@ -3,7 +3,7 @@ import { Radio, Play, Square, Sparkles, RefreshCw, AlertTriangle, TrendingUp, Wa
 import { AudioWaveform } from './AudioWaveform';
 import { useAppStore } from '../store/useAppStore';
 import { buildLocalMorningBriefing } from '../lib/intelligenceEngine';
-import { speakText, stopSpeaking } from '../lib/speech';
+import { speakNaturalAsync, stopSpeaking } from '../lib/speech';
 import type { SupportedLanguage } from '../i18n';
 
 const LANG_OPTIONS: { code: SupportedLanguage; label: string }[] = [
@@ -16,6 +16,7 @@ export function MorningBriefingCard() {
   const { workspace, language, pushToast } = useAppStore();
   const [briefLang, setBriefLang] = useState<SupportedLanguage>(language);
   const [playing, setPlaying] = useState(false);
+  const [loadingVoice, setLoadingVoice] = useState(false);
   const [loadingAI, setLoadingAI] = useState(false);
   const [aiScript, setAiScript] = useState<Record<string, string>>({});
 
@@ -32,25 +33,39 @@ export function MorningBriefingCard() {
 
   const activeScript = aiScript[briefLang] || localBrief.script;
 
-  const handleTogglePlay = () => {
-    if (playing) {
+  const handleTogglePlay = async () => {
+    if (playing || loadingVoice) {
       stopSpeaking();
+      setLoadingVoice(false);
       setPlaying(false);
       return;
     }
-    const ok = speakText(activeScript, briefLang, {
+    const style =
+      briefLang === 'hi'
+        ? 'Warm, energetic Indian morning radio host speaking clear Hindi'
+        : briefLang === 'te'
+          ? 'Warm, energetic Indian morning radio host speaking clear Telugu'
+          : 'Warm, energetic Indian morning radio host speaking clear English';
+
+    await speakNaturalAsync(activeScript, briefLang, {
+      preferCloud: true,
+      style,
+      onLoading: (busy) => setLoadingVoice(busy),
       onStart: () => setPlaying(true),
-      onEnd: () => setPlaying(false),
-      onError: () => {
+      onEnd: () => {
+        setLoadingVoice(false);
+        setPlaying(false);
+      },
+      onError: (reason) => {
+        setLoadingVoice(false);
         setPlaying(false);
         pushToast({
           variant: 'warning',
           title: 'Voice playback unavailable',
-          description: 'Your browser does not support speech playback for this language.',
+          description: reason || 'Could not generate voice audio right now. Please try again.',
         });
       },
     });
-    if (!ok) setPlaying(false);
   };
 
   const handleRefreshAI = async () => {
@@ -78,10 +93,18 @@ export function MorningBriefingCard() {
         return;
       }
       setAiScript((prev) => ({ ...prev, [briefLang]: data.script }));
-      speakText(data.script, briefLang, {
+      await speakNaturalAsync(data.script, briefLang, {
+        preferCloud: true,
+        onLoading: (busy) => setLoadingVoice(busy),
         onStart: () => setPlaying(true),
-        onEnd: () => setPlaying(false),
-        onError: () => setPlaying(false),
+        onEnd: () => {
+          setLoadingVoice(false);
+          setPlaying(false);
+        },
+        onError: () => {
+          setLoadingVoice(false);
+          setPlaying(false);
+        },
       });
     } catch {
       pushToast({
@@ -122,6 +145,7 @@ export function MorningBriefingCard() {
                   type="button"
                   onClick={() => {
                     stopSpeaking();
+                    setLoadingVoice(false);
                     setPlaying(false);
                     setBriefLang(opt.code);
                   }}
@@ -147,8 +171,24 @@ export function MorningBriefingCard() {
               onClick={handleTogglePlay}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#D8F69B] text-[#073C32] text-sm font-bold hover:bg-[#c9ee7e] transition-colors"
             >
-              {playing ? <Square className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
-              <span>{playing ? 'Stop Briefing' : 'Play Morning Briefing'}</span>
+              {loadingVoice ? (
+                <RefreshCw className="h-4 w-4 animate-spin" />
+              ) : playing ? (
+                <Square className="h-4 w-4 fill-current" />
+              ) : (
+                <Play className="h-4 w-4 fill-current" />
+              )}
+              <span>
+                {loadingVoice
+                  ? briefLang === 'hi'
+                    ? 'आवाज़ तैयार हो रही है...'
+                    : briefLang === 'te'
+                      ? 'వాయిస్ సిద్ధమవుతోంది...'
+                      : 'Preparing voice...'
+                  : playing
+                    ? 'Stop Briefing'
+                    : 'Play Morning Briefing'}
+              </span>
             </button>
 
             <button
