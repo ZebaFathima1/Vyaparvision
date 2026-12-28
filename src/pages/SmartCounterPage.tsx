@@ -18,12 +18,16 @@ import {
   FileDown,
   Volume2,
   VolumeX,
+  QrCode,
   X,
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { AudioWaveform } from '../components/AudioWaveform';
+import { UpiQrModal } from '../components/UpiQrModal';
+import { ThermalReceiptModal } from '../components/ThermalReceiptModal';
 import { useAppStore } from '../store/useAppStore';
 import { computeSaleTotals, detectSaleMistakes, generateId } from '../lib/businessEngine';
+import { answerAssistantLocally, parseCommandLocally } from '../lib/localFallbackAI';
 import { exportGSTInvoicePDF } from '../lib/pdfExport';
 import { detectLanguageFromText, speakText, stopSpeaking, type SpeechLang } from '../lib/speech';
 import { formatINRFromPaise, formatISTDate, formatISTTime, rupeesToPaise } from '../lib/utils';
@@ -65,6 +69,8 @@ export function SmartCounterPage() {
   const [gstRatePct, setGstRatePct] = useState<0 | 5 | 12 | 18>(0);
   const [barcodeModalOpen, setBarcodeModalOpen] = useState(false);
   const [barcodeInput, setBarcodeInput] = useState('');
+  const [upiQrOpen, setUpiQrOpen] = useState(false);
+  const [thermalOpen, setThermalOpen] = useState(false);
 
   const activeProducts = useMemo(() => workspace.products.filter((p) => !p.isArchived), [workspace.products]);
   const categories = useMemo(
@@ -193,6 +199,28 @@ export function SmartCounterPage() {
       });
       const data = await res.json();
       if (!res.ok) {
+        if (payload.text) {
+          const fallbackLang = detectLanguageFromText(payload.text, language);
+          const local = parseCommandLocally(payload.text, activeProducts, fallbackLang);
+          if (local.items.length > 0) {
+            applyParsedItemsToCart(local.items);
+            setDraftSource(payload.source);
+            setParseFeedback(local.explanation);
+            setParseFeedbackLang(fallbackLang);
+            setParseError(null);
+            if (payload.source === 'voice') speakReply(local.explanation, fallbackLang);
+            return;
+          }
+          if (local.intent === 'query') {
+            const ans = answerAssistantLocally(workspace, payload.text, fallbackLang);
+            setAssistantQueryUsed(payload.text);
+            setParseFeedback(ans.reply);
+            setParseFeedbackLang(fallbackLang);
+            setParseError(null);
+            speakReply(ans.reply, fallbackLang);
+            return;
+          }
+        }
         setParseError(data.error || 'Could not process command.');
         return;
       }
@@ -230,11 +258,11 @@ export function SmartCounterPage() {
         });
         const aData = await aRes.json();
         if (!aRes.ok) {
-          setParseError(aData.error || 'Could not answer that question right now.');
-          if (data.explanation) {
-            setParseFeedback(data.explanation);
-            setParseFeedbackLang(replyLang);
-          }
+          const ans = answerAssistantLocally(workspace, transcriptText, replyLang);
+          setAssistantQueryUsed(transcriptText);
+          setParseFeedback(ans.reply);
+          setParseFeedbackLang(replyLang);
+          speakReply(ans.reply, replyLang);
           return;
         }
         const answerLang: SpeechLang = aData.detectedLanguage || replyLang;
@@ -249,6 +277,25 @@ export function SmartCounterPage() {
         if (payload.source === 'voice') speakReply(msg, replyLang);
       }
     } catch {
+      if (payload.text) {
+        const fallbackLang = detectLanguageFromText(payload.text, language);
+        const local = parseCommandLocally(payload.text, activeProducts, fallbackLang);
+        if (local.items.length > 0) {
+          applyParsedItemsToCart(local.items);
+          setDraftSource(payload.source);
+          setParseFeedback(local.explanation);
+          setParseFeedbackLang(fallbackLang);
+          return;
+        }
+        if (local.intent === 'query') {
+          const ans = answerAssistantLocally(workspace, payload.text, fallbackLang);
+          setAssistantQueryUsed(payload.text);
+          setParseFeedback(ans.reply);
+          setParseFeedbackLang(fallbackLang);
+          speakReply(ans.reply, fallbackLang);
+          return;
+        }
+      }
       setParseError('Network error while contacting Gemini parser. You can add items manually.');
     } finally {
       setParsing(false);
@@ -435,6 +482,39 @@ export function SmartCounterPage() {
     });
   };
 
+  const handleOpenThermalReceipt = () => {
+    if (cart.length > 0 || lastInvoiceSnapshot) {
+      setThermalOpen(true);
+      return;
+    }
+    window.print();
+  };
+
+  const thermalReceiptProps =
+    cart.length > 0
+      ? {
+          receiptNumber: `DRAFT-${new Date().toISOString().slice(0, 10).replace(/-/g, '')}-${String(workspace.sales.length + 1).padStart(3, '0')}`,
+          dateIso: new Date().toISOString(),
+          customerName: workspace.customers.find((c) => c.id === customerId)?.name,
+          paymentMethod,
+          discountPaise,
+          gstRatePct,
+          items: cart.map((c) => ({
+            name: c.productName,
+            quantity: c.quantity,
+            unitPricePaise: c.unitPricePaise,
+          })),
+        }
+      : {
+          receiptNumber: lastInvoiceSnapshot?.invoiceNumber || 'REC-000',
+          dateIso: lastInvoiceSnapshot?.invoiceDateIso || new Date().toISOString(),
+          customerName: lastInvoiceSnapshot?.customerName,
+          paymentMethod: lastInvoiceSnapshot?.paymentMethod || paymentMethod,
+          discountPaise: lastInvoiceSnapshot?.discountPaise || 0,
+          gstRatePct,
+          items: lastInvoiceSnapshot?.items || [],
+        };
+
   // Explicit interactive local draft helpers for quick demonstration of acceptance flows
   const applyDemoCorrectionFlow = (scenario: '5_biscuits' | 'correct_7' | 'mistake_20_total') => {
     const biscuits = activeProducts.find((p) => p.name.toLowerCase().includes('biscuit'));
@@ -483,11 +563,11 @@ export function SmartCounterPage() {
               </button>
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={handleOpenThermalReceipt}
                 className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/15 text-xs font-semibold hover:bg-white/25"
               >
                 <Printer className="h-3.5 w-3.5" />
-                <span>Print receipt</span>
+                <span>Thermal receipt</span>
               </button>
             </div>
           </div>
@@ -541,6 +621,7 @@ export function SmartCounterPage() {
             </div>
           </div>
         </div>
+        <ThermalReceiptModal open={thermalOpen} onClose={() => setThermalOpen(false)} {...thermalReceiptProps} />
       </div>
     );
   }
@@ -574,11 +655,11 @@ export function SmartCounterPage() {
               </button>
               <button
                 type="button"
-                onClick={() => window.print()}
+                onClick={handleOpenThermalReceipt}
                 className="inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-full bg-white/10 hover:bg-white/20 text-xs font-semibold transition-colors no-print whitespace-nowrap"
               >
                 <Printer className="h-4 w-4 shrink-0" />
-                <span>Print</span>
+                <span>Thermal</span>
               </button>
               <button
                 type="button"
@@ -995,22 +1076,30 @@ export function SmartCounterPage() {
                 Confirm Sale
               </button>
 
-              <div className="grid grid-cols-2 gap-2 no-print">
+              <div className="grid grid-cols-3 gap-2 no-print">
+                <button
+                  type="button"
+                  onClick={() => setUpiQrOpen(true)}
+                  className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[#059669]/40 bg-[#D1FAE5]/60 dark:bg-[#0D3D31] text-xs font-bold text-[#073C32] dark:text-[#D8F69B] hover:border-[#059669] transition-colors"
+                >
+                  <QrCode className="h-3.5 w-3.5" />
+                  <span>UPI QR</span>
+                </button>
                 <button
                   type="button"
                   onClick={handleExportGSTInvoice}
                   className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[#073C32]/20 dark:border-[#243D35] bg-[#F6F7F2] dark:bg-white/5 text-xs font-semibold text-[#073C32] dark:text-white hover:border-[#059669] transition-colors"
                 >
                   <FileDown className="h-3.5 w-3.5 text-[#059669]" />
-                  <span>GST Invoice PDF</span>
+                  <span>GST PDF</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => window.print()}
+                  onClick={handleOpenThermalReceipt}
                   className="inline-flex items-center justify-center gap-1.5 py-2 rounded-xl border border-[#073C32]/20 dark:border-[#243D35] bg-[#F6F7F2] dark:bg-white/5 text-xs font-semibold text-[#073C32] dark:text-white hover:border-[#059669] transition-colors"
                 >
                   <Printer className="h-3.5 w-3.5 text-[#059669]" />
-                  <span>Print Bill</span>
+                  <span>Thermal</span>
                 </button>
               </div>
             </div>
@@ -1171,6 +1260,21 @@ export function SmartCounterPage() {
           </div>
         </div>
       )}
+      <UpiQrModal
+        open={upiQrOpen}
+        onClose={() => setUpiQrOpen(false)}
+        title={cart.length > 0 ? 'Scan to Pay Bill' : lastReceipt ? `Bill ${lastReceipt.receiptNumber}` : 'Shop UPI QR'}
+        subtitle={workspace.business.name}
+        amountPaise={
+          cart.length > 0
+            ? gstRatePct > 0
+              ? totals.totalPaise + Math.round((totals.totalPaise * gstRatePct) / 100)
+              : totals.totalPaise
+            : lastReceipt?.totalPaise || 0
+        }
+        note={lastReceipt && cart.length === 0 ? `Bill ${lastReceipt.receiptNumber}` : `Bill at ${workspace.business.name}`}
+      />
+      <ThermalReceiptModal open={thermalOpen} onClose={() => setThermalOpen(false)} {...thermalReceiptProps} />
     </AppShell>
   );
 }

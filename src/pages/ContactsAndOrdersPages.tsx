@@ -12,9 +12,11 @@ import {
   Crown,
   MessageSquareText,
   MessageCircle,
+  QrCode,
 } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from 'recharts';
 import { AppShell } from '../components/AppShell';
+import { UpiQrModal } from '../components/UpiQrModal';
 import { useAppStore } from '../store/useAppStore';
 import { computeRestockingRecommendations } from '../lib/businessEngine';
 import { computeDuesAgingReport } from '../lib/intelligenceEngine';
@@ -25,6 +27,13 @@ import {
   buildSmsUrl,
   buildWhatsAppUrl,
 } from '../lib/reminders';
+import {
+  formatReminderTimeAgo,
+  getLatestReminderMap,
+  loadReminderHistory,
+  logReminderSent,
+  type ReminderHistoryEntry,
+} from '../lib/reminderHistory';
 import { exportTablePDF, formatPdfMoney } from '../lib/pdfExport';
 import { formatINRFromPaise, formatISTDate, rupeesToPaise } from '../lib/utils';
 import type { PaymentMethod } from '../types/domain';
@@ -41,7 +50,10 @@ export function CustomersPage() {
   const [settleMethod, setSettleMethod] = useState<PaymentMethod>('upi');
   const [editCreditId, setEditCreditId] = useState<string | null>(null);
   const [editCreditAmount, setEditCreditAmount] = useState('');
+  const [history, setHistory] = useState<ReminderHistoryEntry[]>(() => loadReminderHistory(workspace.business.id));
+  const [qrTarget, setQrTarget] = useState<{ id: string; name: string; amountPaise: number } | null>(null);
 
+  const latestByParty = useMemo(() => getLatestReminderMap(history), [history]);
   const agingReport = useMemo(() => computeDuesAgingReport(workspace), [workspace]);
   const customerAgingMap = useMemo(
     () => new Map(agingReport.entries.filter((e) => e.kind === 'customers').map((e) => [e.id, e])),
@@ -222,6 +234,7 @@ export function CustomersPage() {
             workspace.customers.map((c) => {
               const aging = customerAgingMap.get(c.id);
               const badge = aging ? agingBadgeMeta(aging.bucket, aging.ageDays) : null;
+              const latestLog = latestByParty[c.id];
               const reminderMsg = buildPaymentReminderMessage({
                 kind: 'customers',
                 shopName: workspace.business.name,
@@ -230,6 +243,7 @@ export function CustomersPage() {
                 lang: language,
                 ageDays: aging?.ageDays,
                 shopPhone: workspace.business.phone,
+                upiId: workspace.business.upiId,
               });
               return (
               <div key={c.id} className="p-5 rounded-2xl vv-card vv-card-hover space-y-3">
@@ -242,6 +256,11 @@ export function CustomersPage() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <h3 className="font-display font-bold text-base truncate">{c.name}</h3>
                         {badge && <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${badge.cls}`}>{badge.label}</span>}
+                        {latestLog && (
+                          <span className="px-1.5 py-0.5 rounded bg-[#D1FAE5] text-[#073C32] text-[10px] font-bold">
+                            {latestLog.channel} · {formatReminderTimeAgo(latestLog.sentAt)}
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-[#64748B]">{c.phone || 'No phone recorded'}</p>
                     </div>
@@ -330,17 +349,45 @@ export function CustomersPage() {
                         >
                           Settle credit balance
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setHistory(
+                              logReminderSent(workspace.business.id, {
+                                partyId: c.id,
+                                partyName: c.name,
+                                kind: 'customers',
+                                channel: 'QR',
+                                amountPaise: c.creditBalancePaise,
+                              })
+                            );
+                            setQrTarget({ id: c.id, name: c.name, amountPaise: c.creditBalancePaise });
+                          }}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border border-[#073C32]/25 dark:border-[#D8F69B]/40 text-[#073C32] dark:text-[#D8F69B] text-[11px] font-bold hover:border-[#059669]"
+                        >
+                          <QrCode className="h-3 w-3" />
+                          <span>UPI QR</span>
+                        </button>
                         <a
                           href={buildWhatsAppUrl(reminderMsg, c.phone)}
                           target="_blank"
                           rel="noopener noreferrer"
-                          onClick={() =>
+                          onClick={() => {
+                            setHistory(
+                              logReminderSent(workspace.business.id, {
+                                partyId: c.id,
+                                partyName: c.name,
+                                kind: 'customers',
+                                channel: 'WhatsApp',
+                                amountPaise: c.creditBalancePaise,
+                              })
+                            );
                             pushToast({
                               variant: 'success',
-                              title: 'WhatsApp reminder ready',
+                              title: 'WhatsApp reminder logged',
                               description: `Opened WhatsApp payment reminder for ${c.name}.`,
-                            })
-                          }
+                            });
+                          }}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#25D366] text-[#052C25] text-[11px] font-bold hover:bg-[#1ebe5d]"
                         >
                           <MessageCircle className="h-3 w-3" />
@@ -348,13 +395,22 @@ export function CustomersPage() {
                         </a>
                         <a
                           href={buildSmsUrl(reminderMsg, c.phone)}
-                          onClick={() =>
+                          onClick={() => {
+                            setHistory(
+                              logReminderSent(workspace.business.id, {
+                                partyId: c.id,
+                                partyName: c.name,
+                                kind: 'customers',
+                                channel: 'SMS',
+                                amountPaise: c.creditBalancePaise,
+                              })
+                            );
                             pushToast({
                               variant: 'success',
-                              title: 'SMS reminder ready',
+                              title: 'SMS reminder logged',
                               description: `Opened payment reminder SMS for ${c.name}.`,
-                            })
-                          }
+                            });
+                          }}
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#073C32] text-white text-[11px] font-bold hover:bg-[#059669]"
                         >
                           <MessageSquareText className="h-3 w-3 text-[#D8F69B]" />
@@ -370,6 +426,14 @@ export function CustomersPage() {
           )}
         </div>
       </div>
+      <UpiQrModal
+        open={Boolean(qrTarget)}
+        onClose={() => setQrTarget(null)}
+        title={qrTarget ? `Collect from ${qrTarget.name}` : 'UPI Payment'}
+        subtitle="Customer pending udhaar"
+        amountPaise={qrTarget?.amountPaise || 0}
+        note={qrTarget ? `Udhaar payment - ${qrTarget.name}` : undefined}
+      />
     </AppShell>
   );
 }

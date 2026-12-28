@@ -22,6 +22,7 @@ import {
   Moon,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Menu,
   X,
   ShieldCheck,
@@ -69,9 +70,20 @@ export function AppShell({ children, title }: AppShellProps) {
 
   const unreadCount = workspace.notifications.filter((n) => !n.isRead).length;
 
+  const advancedTools = [
+    { to: '/customer-memory', label: 'VIP Memory', icon: Crown },
+    { to: '/shelf-audit', label: 'Shelf Audit', icon: Camera },
+    { to: '/profit-leaks', label: 'Leak Detective', icon: ShieldAlert },
+    { to: '/simulator', label: 'Profit Simulator', icon: SlidersHorizontal },
+    { to: '/visual-3d', label: t('nav.visual3d'), icon: Box },
+    { to: '/analytics', label: t('nav.analytics'), icon: BarChart3 },
+  ];
+  const isAdvancedActive = advancedTools.some((item) => location.pathname === item.to);
+  const [moreOpen, setMoreOpen] = useState(isAdvancedActive);
+
   const navGroups = [
     {
-      label: 'Operations',
+      label: 'Daily Shop',
       items: [
         { to: '/dashboard', label: t('nav.dashboard'), icon: LayoutDashboard },
         { to: '/counter', label: t('nav.counter'), icon: Mic },
@@ -82,25 +94,19 @@ export function AppShell({ children, title }: AppShellProps) {
       ],
     },
     {
-      label: 'Relationships',
+      label: 'Parties & Orders',
       items: [
         { to: '/customers', label: t('nav.customers'), icon: Users },
-        { to: '/customer-memory', label: 'VIP Memory', icon: Crown },
         { to: '/suppliers', label: t('nav.suppliers'), icon: Truck },
         { to: '/orders', label: t('nav.orders'), icon: ClipboardList },
       ],
     },
     {
-      label: 'Intelligence',
+      label: 'Money & AI',
       items: [
-        { to: '/shelf-audit', label: 'Shelf Audit', icon: Camera },
-        { to: '/profit-leaks', label: 'Leak Detective', icon: ShieldAlert },
-        { to: '/simulator', label: 'Profit Simulator', icon: SlidersHorizontal },
         { to: '/profit-loss', label: t('nav.profitLoss'), icon: TrendingUp },
-        { to: '/visual-3d', label: t('nav.visual3d'), icon: Box },
-        { to: '/assistant', label: t('nav.assistant'), icon: Sparkles },
-        { to: '/analytics', label: t('nav.analytics'), icon: BarChart3 },
         { to: '/reports', label: t('nav.reports'), icon: FileText },
+        { to: '/assistant', label: t('nav.assistant'), icon: Sparkles },
       ],
     },
     {
@@ -220,6 +226,45 @@ export function AppShell({ children, title }: AppShellProps) {
               </div>
             </div>
           ))}
+
+          {/* Collapsible Advanced AI Tools */}
+          <div>
+            {!sidebarCollapsed ? (
+              <button
+                type="button"
+                onClick={() => setMoreOpen((v) => !v)}
+                className="w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-[11px] font-semibold uppercase tracking-wider text-[#8EB3A8] hover:text-white hover:bg-white/5 transition-colors"
+              >
+                <span>More AI Tools ({advancedTools.length})</span>
+                <ChevronDown className={cn('h-3.5 w-3.5 transition-transform', (moreOpen || isAdvancedActive) && 'rotate-180')} />
+              </button>
+            ) : null}
+            {(moreOpen || isAdvancedActive || sidebarCollapsed) && (
+              <div className="space-y-0.5 mt-1">
+                {advancedTools.map((item) => {
+                  const Icon = item.icon;
+                  const active = location.pathname === item.to;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      title={sidebarCollapsed ? item.label : undefined}
+                      className={cn(
+                        'flex items-center gap-2.5 px-2.5 py-1.5 rounded-lg text-[13px] font-medium transition-all duration-150 whitespace-nowrap',
+                        sidebarCollapsed && 'justify-center px-0',
+                        active
+                          ? 'bg-[#10B981] text-[#052C25] font-bold shadow-sm'
+                          : 'text-[#DCEBE6] hover:bg-white/10 hover:text-white'
+                      )}
+                    >
+                      <Icon className="h-[16px] w-[16px] shrink-0" />
+                      {!sidebarCollapsed && <span className="truncate">{item.label}</span>}
+                    </NavLink>
+                  );
+                })}
+              </div>
+            )}
+          </div>
         </nav>
 
         <div className="p-2.5 border-t border-white/10">
@@ -278,6 +323,28 @@ export function AppShell({ children, title }: AppShellProps) {
                   })}
                 </div>
               ))}
+              <div>
+                <p className="px-3 mb-1.5 text-[11px] font-medium text-[#8EB3A8]">More AI Tools</p>
+                {advancedTools.map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className={({ isActive }) =>
+                        cn(
+                          'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium',
+                          isActive ? 'bg-[#10B981] text-[#052C25] font-semibold' : 'text-[#DCEBE6] hover:bg-white/10'
+                        )
+                      }
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{item.label}</span>
+                    </NavLink>
+                  );
+                })}
+              </div>
             </nav>
             <div className="p-3 border-t border-white/10">
               <button

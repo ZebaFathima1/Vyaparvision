@@ -6,6 +6,7 @@ import { AppShell } from '../components/AppShell';
 import { useAppStore } from '../store/useAppStore';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
 import { AudioWaveform } from '../components/AudioWaveform';
+import { answerAssistantLocally } from '../lib/localFallbackAI';
 import { detectLanguageFromText, speakText, stopSpeaking, type SpeechLang } from '../lib/speech';
 
 const SUGGESTED_PROMPTS = [
@@ -79,6 +80,20 @@ export function AssistantPage() {
       });
       const data = await res.json();
       if (!res.ok) {
+        if (msg) {
+          const fallback = answerAssistantLocally(workspace, msg, detectedLang);
+          addAIMessage({
+            role: 'assistant',
+            content: fallback.reply,
+            language: detectedLang,
+            toolUsed: fallback.toolsUsed,
+            chartData: fallback.chartData,
+            actionCard: fallback.actionCard,
+          });
+          setError('Live Gemini quota reached — answered locally from your confirmed records.');
+          if (voiceReplyOn) playVoice(fallback.reply, detectedLang, 'latest');
+          return;
+        }
         setError(data.error || 'Unable to reach Vyapar Assistant.');
         addAIMessage({
           role: 'assistant',
@@ -106,7 +121,21 @@ export function AssistantPage() {
         playVoice(data.reply, replyLang, 'latest');
       }
     } catch {
-      setError('Network error while contacting Vyapar Assistant.');
+      if (msg) {
+        const fallback = answerAssistantLocally(workspace, msg, detectedLang);
+        addAIMessage({
+          role: 'assistant',
+          content: fallback.reply,
+          language: detectedLang,
+          toolUsed: fallback.toolsUsed,
+          chartData: fallback.chartData,
+          actionCard: fallback.actionCard,
+        });
+        setError('Offline mode — answered locally from your confirmed records.');
+        if (voiceReplyOn) playVoice(fallback.reply, detectedLang, 'latest');
+      } else {
+        setError('Network error while contacting Vyapar Assistant.');
+      }
     } finally {
       setLoading(false);
     }

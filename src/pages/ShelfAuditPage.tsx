@@ -341,8 +341,16 @@ export function ShelfAuditPage() {
               )}
 
               {error && (
-                <div className="rounded-xl bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 p-3 text-xs text-[#B91C1C] dark:text-red-200">
-                  {error}
+                <div className="rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800 p-3.5 text-xs text-amber-900 dark:text-amber-200 space-y-2">
+                  <p>{error}</p>
+                  <button
+                    type="button"
+                    onClick={() => setManualMode(true)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#073C32] text-[#D8F69B] text-[11px] font-bold hover:bg-[#059669] hover:text-white transition-colors"
+                  >
+                    <PackageCheck className="h-3.5 w-3.5" />
+                    <span>Switch to Manual Quick Count</span>
+                  </button>
                 </div>
               )}
             </div>

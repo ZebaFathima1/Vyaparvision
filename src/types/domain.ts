@@ -40,6 +40,7 @@ export interface Business {
   state?: string;
   pinCode?: string;
   gstNumber?: string;
+  upiId?: string;
   preferredLanguage: 'en' | 'te' | 'hi';
   currency: 'INR';
   logoUrl?: string;

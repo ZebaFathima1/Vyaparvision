@@ -32,6 +32,7 @@ import { AppShell } from '../components/AppShell';
 import { AudioWaveform } from '../components/AudioWaveform';
 import { MorningBriefingCard } from '../components/MorningBriefingCard';
 import { OutstandingDuesCard } from '../components/OutstandingDuesCard';
+import { ExpiryWatchlistCard } from '../components/ExpiryWatchlistCard';
 import { Reveal3D, Tilt3D } from '../components/Motion3D';
 import { useAppStore } from '../store/useAppStore';
 import { buildContextualAIInsights, computeBusinessMetrics } from '../lib/businessEngine';
@@ -277,6 +278,9 @@ export function DashboardPage() {
 
         {/* Customer & Supplier Outstanding Dues with One-Click SMS Reminders */}
         <OutstandingDuesCard />
+
+        {/* Product Expiry & Clearance Watchlist (renders only when items expire within 30 days) */}
+        <ExpiryWatchlistCard />
 
         {/* Date Filter Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">

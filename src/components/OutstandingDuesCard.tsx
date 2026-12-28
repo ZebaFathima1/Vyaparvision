@@ -19,6 +19,9 @@ import {
   X,
   ChevronRight,
   BarChart3,
+  QrCode,
+  History,
+  Trash2,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -46,6 +49,16 @@ import {
   cleanPhoneForWhatsApp,
   type ReminderTone,
 } from '../lib/reminders';
+import {
+  clearReminderHistory,
+  formatReminderTimeAgo,
+  getLatestReminderMap,
+  loadReminderHistory,
+  logReminderSent,
+  type ReminderChannel,
+  type ReminderHistoryEntry,
+} from '../lib/reminderHistory';
+import { UpiQrModal } from './UpiQrModal';
 import type { SupportedLanguage } from '../i18n';
 
 type DuesTab = 'customers' | 'suppliers' | 'aging';
@@ -65,13 +78,19 @@ export function OutstandingDuesCard() {
   const [msgLang, setMsgLang] = useState<SupportedLanguage>(language);
   const [tone, setTone] = useState<ReminderTone>('friendly');
   const [chartMode, setChartMode] = useState<AgingChartMode>('grouped');
-  const [remindedIds, setRemindedIds] = useState<Record<string, string>>({});
+  const [history, setHistory] = useState<ReminderHistoryEntry[]>(() =>
+    loadReminderHistory(workspace.business.id)
+  );
+  const [showHistory, setShowHistory] = useState(false);
+  const [qrTarget, setQrTarget] = useState<{ id: string; name: string; amountPaise: number } | null>(null);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bucketFilter, setBucketFilter] = useState<'all' | AgingBucketKey>('all');
   const [queueOpen, setQueueOpen] = useState(false);
   const [queueChannel, setQueueChannel] = useState<QueueChannel>('whatsapp');
   const [queueIndex, setQueueIndex] = useState(0);
+
+  const latestByParty = useMemo(() => getLatestReminderMap(history), [history]);
 
   const agingReport = useMemo(() => computeDuesAgingReport(workspace), [workspace]);
 
@@ -141,23 +160,43 @@ export function OutstandingDuesCard() {
       tone,
       ageDays: e.ageDays,
       shopPhone: workspace.business.phone,
+      upiId: workspace.business.upiId,
     });
 
-  const markReminded = (id: string, name: string, channel: 'SMS' | 'WhatsApp') => {
-    const time = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-    setRemindedIds((prev) => ({ ...prev, [id]: `${channel} · ${time}` }));
+  const recordReminder = (
+    party: { id: string; name: string; kind: 'customers' | 'suppliers'; amountPaise: number },
+    channel: ReminderChannel
+  ) => {
+    const next = logReminderSent(workspace.business.id, {
+      partyId: party.id,
+      partyName: party.name,
+      kind: party.kind,
+      channel,
+      amountPaise: party.amountPaise,
+    });
+    setHistory(next);
+  };
+
+  const markReminded = (
+    e: { id: string; name: string; kind: 'customers' | 'suppliers'; amountPaise: number },
+    channel: 'SMS' | 'WhatsApp'
+  ) => {
+    recordReminder(e, channel);
     pushToast({
       variant: 'success',
-      title: `${channel} reminder ready`,
-      description: `Opened ${channel} payment reminder for ${name}.`,
+      title: `${channel} reminder logged`,
+      description: `Opened ${channel} payment reminder for ${e.name}.`,
     });
   };
 
-  const handleCopy = async (id: string, name: string, text: string) => {
+  const handleCopy = async (
+    e: { id: string; name: string; kind: 'customers' | 'suppliers'; amountPaise: number },
+    text: string
+  ) => {
     try {
       await navigator.clipboard.writeText(text);
-      setRemindedIds((prev) => ({ ...prev, [id]: 'Copied' }));
-      pushToast({ variant: 'success', title: 'Reminder copied', description: `Paste to send to ${name}.` });
+      recordReminder(e, 'Copied');
+      pushToast({ variant: 'success', title: 'Reminder copied', description: `Paste to send to ${e.name}.` });
     } catch {
       pushToast({ variant: 'warning', title: 'Copy failed', description: 'Please copy manually.' });
     }
@@ -724,7 +763,7 @@ export function OutstandingDuesCard() {
                                 href={waUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                onClick={() => markReminded(e.id, e.name, 'WhatsApp')}
+                                onClick={() => markReminded(e, 'WhatsApp')}
                                 className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#25D366] text-[#052C25] text-[10.5px] font-bold hover:bg-[#1ebe5d]"
                               >
                                 <MessageCircle className="h-3 w-3" />
@@ -732,7 +771,7 @@ export function OutstandingDuesCard() {
                               </a>
                               <a
                                 href={smsUrl}
-                                onClick={() => markReminded(e.id, e.name, 'SMS')}
+                                onClick={() => markReminded(e, 'SMS')}
                                 className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#073C32] text-white text-[10.5px] font-bold hover:bg-[#059669]"
                               >
                                 <MessageSquareText className="h-3 w-3 text-[#D8F69B]" />
@@ -791,11 +830,13 @@ export function OutstandingDuesCard() {
                 tone,
                 ageDays: entry.ageDays,
                 shopPhone: workspace.business.phone,
+                upiId: workspace.business.upiId,
               });
               const smsHref = buildSmsUrl(reminderMsg, entry.phone);
               const waHref = buildWhatsAppUrl(reminderMsg, entry.phone);
               const hasDirectWa = Boolean(cleanPhoneForWhatsApp(entry.phone));
-              const statusNote = remindedIds[entry.id];
+              const latestLog = latestByParty[entry.id];
+              const statusNote = latestLog ? `${latestLog.channel} · ${formatReminderTimeAgo(latestLog.sentAt)}` : null;
               const badge = agingBadgeMeta(entry.bucket, entry.ageDays);
 
               return (
@@ -841,7 +882,7 @@ export function OutstandingDuesCard() {
                       href={waHref}
                       target="_blank"
                       rel="noopener noreferrer"
-                      onClick={() => markReminded(entry.id, entry.name, 'WhatsApp')}
+                      onClick={() => markReminded(entry, 'WhatsApp')}
                       title={hasDirectWa ? `Send WhatsApp message to ${entry.phone}` : 'No phone saved — pick contact in WhatsApp'}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] text-[#052C25] text-xs font-bold hover:bg-[#1ebe5d] transition-colors"
                     >
@@ -851,16 +892,31 @@ export function OutstandingDuesCard() {
 
                     <a
                       href={smsHref}
-                      onClick={() => markReminded(entry.id, entry.name, 'SMS')}
+                      onClick={() => markReminded(entry, 'SMS')}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#073C32] text-white text-xs font-bold hover:bg-[#059669] transition-colors"
                     >
                       <MessageSquareText className="h-3.5 w-3.5 text-[#D8F69B]" />
                       <span>SMS</span>
                     </a>
 
+                    {tab === 'customers' && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          recordReminder(entry, 'QR');
+                          setQrTarget({ id: entry.id, name: entry.name, amountPaise: entry.amountPaise });
+                        }}
+                        title={`Show UPI QR for ${entry.name}`}
+                        aria-label={`Show UPI QR for ${entry.name}`}
+                        className="p-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] text-[#073C32] dark:text-[#D8F69B] hover:border-[#059669]"
+                      >
+                        <QrCode className="h-3.5 w-3.5" />
+                      </button>
+                    )}
+
                     <button
                       type="button"
-                      onClick={() => handleCopy(entry.id, entry.name, reminderMsg)}
+                      onClick={() => handleCopy(entry, reminderMsg)}
                       aria-label={`Copy reminder for ${entry.name}`}
                       className="p-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] text-[#64748B] hover:text-[#059669] hover:border-[#059669]"
                     >
@@ -968,7 +1024,7 @@ export function OutstandingDuesCard() {
                     href={queueWaHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => markReminded(currentQueueEntry.id, currentQueueEntry.name, 'WhatsApp')}
+                    onClick={() => markReminded(currentQueueEntry, 'WhatsApp')}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#25D366] text-[#052C25] text-xs font-bold hover:bg-[#1ebe5d]"
                   >
                     <MessageCircle className="h-4 w-4" />
@@ -976,7 +1032,7 @@ export function OutstandingDuesCard() {
                   </a>
                   <a
                     href={queueSmsHref}
-                    onClick={() => markReminded(currentQueueEntry.id, currentQueueEntry.name, 'SMS')}
+                    onClick={() => markReminded(currentQueueEntry, 'SMS')}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#073C32] text-white text-xs font-bold hover:bg-[#059669]"
                   >
                     <MessageSquareText className="h-4 w-4 text-[#D8F69B]" />
@@ -987,7 +1043,7 @@ export function OutstandingDuesCard() {
                 <>
                   <a
                     href={queueSmsHref}
-                    onClick={() => markReminded(currentQueueEntry.id, currentQueueEntry.name, 'SMS')}
+                    onClick={() => markReminded(currentQueueEntry, 'SMS')}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#073C32] text-white text-xs font-bold hover:bg-[#059669]"
                   >
                     <MessageSquareText className="h-4 w-4 text-[#D8F69B]" />
@@ -997,7 +1053,7 @@ export function OutstandingDuesCard() {
                     href={queueWaHref}
                     target="_blank"
                     rel="noopener noreferrer"
-                    onClick={() => markReminded(currentQueueEntry.id, currentQueueEntry.name, 'WhatsApp')}
+                    onClick={() => markReminded(currentQueueEntry, 'WhatsApp')}
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#25D366] text-[#052C25] text-xs font-bold hover:bg-[#1ebe5d]"
                   >
                     <MessageCircle className="h-4 w-4" />
@@ -1007,7 +1063,7 @@ export function OutstandingDuesCard() {
               )}
               <button
                 type="button"
-                onClick={() => handleCopy(currentQueueEntry.id, currentQueueEntry.name, currentQueueMsg)}
+                onClick={() => handleCopy(currentQueueEntry, currentQueueMsg)}
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold"
               >
                 <Copy className="h-3.5 w-3.5" />
@@ -1047,6 +1103,58 @@ export function OutstandingDuesCard() {
           </div>
         </div>
       )}
+
+      {/* Persistent Reminder History Footer */}
+      {history.length > 0 && (
+        <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#243D35] space-y-2.5">
+          <div className="flex items-center justify-between text-xs">
+            <button
+              type="button"
+              onClick={() => setShowHistory((v) => !v)}
+              className="inline-flex items-center gap-1.5 font-semibold text-[#073C32] dark:text-[#D8F69B] hover:underline"
+            >
+              <History className="h-3.5 w-3.5" />
+              <span>{showHistory ? 'Hide' : 'View'} saved reminder history ({history.length})</span>
+            </button>
+            {showHistory && (
+              <button
+                type="button"
+                onClick={() => {
+                  clearReminderHistory(workspace.business.id);
+                  setHistory([]);
+                  pushToast({ variant: 'info', title: 'Reminder history cleared' });
+                }}
+                className="inline-flex items-center gap-1 text-[11px] text-[#64748B] hover:text-[#EF4444]"
+              >
+                <Trash2 className="h-3 w-3" />
+                <span>Clear log</span>
+              </button>
+            )}
+          </div>
+          {showHistory && (
+            <div className="max-h-48 overflow-y-auto divide-y divide-[#E5E7EB]/60 dark:divide-[#243D35] rounded-xl border border-[#E5E7EB] dark:border-[#243D35] bg-[#F6F7F2]/60 dark:bg-[#0E1C18]/60 px-3">
+              {history.slice(0, 20).map((h) => (
+                <div key={h.id} className="py-2 flex items-center justify-between gap-2 text-[11.5px]">
+                  <div className="min-w-0">
+                    <span className="font-semibold text-[#073C32] dark:text-white">{h.partyName}</span>
+                    <span className="text-[#64748B]"> · {h.channel} · {formatINRFromPaise(h.amountPaise)}</span>
+                  </div>
+                  <span className="text-[#64748B] shrink-0">{formatReminderTimeAgo(h.sentAt)}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      <UpiQrModal
+        open={Boolean(qrTarget)}
+        onClose={() => setQrTarget(null)}
+        title={qrTarget ? `Collect from ${qrTarget.name}` : 'UPI Payment'}
+        subtitle="Customer pending udhaar"
+        amountPaise={qrTarget?.amountPaise || 0}
+        note={qrTarget ? `Udhaar payment - ${qrTarget.name}` : undefined}
+      />
     </section>
   );
 }

@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FileDown, Printer, CheckCheck, RefreshCw, ShieldCheck, TrendingUp, ArrowRight } from 'lucide-react';
+import { FileDown, Printer, CheckCheck, RefreshCw, ShieldCheck, TrendingUp, ArrowRight, Download } from 'lucide-react';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts';
 import { AppShell } from '../components/AppShell';
 import { useAppStore } from '../store/useAppStore';
 import { computeBusinessMetrics } from '../lib/businessEngine';
+import { computeDuesAgingReport } from '../lib/intelligenceEngine';
 import { exportTablePDF, formatPdfMoney } from '../lib/pdfExport';
 import { formatINRFromPaise, formatISTDate } from '../lib/utils';
 import type { SupportedLanguage } from '../i18n';
@@ -161,6 +162,22 @@ export function ReportsPage() {
   const { workspace, pushToast } = useAppStore();
   const metrics = computeBusinessMetrics(workspace);
   const lowStockProducts = workspace.products.filter((p) => !p.isArchived && p.currentStock <= p.reorderThreshold);
+  const agingReport = useMemo(() => computeDuesAgingReport(workspace), [workspace]);
+
+  const downloadCsv = (filename: string, headers: string[], rows: (string | number)[][]) => {
+    const csv = [
+      headers.map((h) => `"${String(h).replace(/"/g, '""')}"`).join(','),
+      ...rows.map((r) => r.map((v) => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')),
+    ].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+    pushToast({ variant: 'success', title: 'CSV exported', description: `${rows.length} row(s) saved to ${filename}.` });
+  };
 
   const exportPnLPDF = () => {
     exportTablePDF({
@@ -414,6 +431,108 @@ export function ReportsPage() {
           </div>
         </div>
         </div>
+
+        {/* CSV / GSTR-1 Exports */}
+        <section className="p-5 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] space-y-3 no-print">
+          <div>
+            <h2 className="font-display font-bold text-base">Export Spreadsheets (CSV / Excel &amp; GSTR-1 Ready)</h2>
+            <p className="text-xs text-[#64748B]">Clean spreadsheet exports ready for Excel, Google Sheets, or your CA.</p>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <button
+              type="button"
+              onClick={() =>
+                downloadCsv(
+                  `gstr1-sales-${new Date().toISOString().slice(0, 10)}.csv`,
+                  ['Receipt #', 'Date (IST)', 'Customer', 'Payment Mode', 'Subtotal (INR)', 'Discount (INR)', 'Net Total (INR)', 'COGS (INR)', 'Gross Profit (INR)', 'Status'],
+                  workspace.sales.map((s) => [
+                    s.receiptNumber,
+                    formatISTDate(s.createdAt),
+                    s.customerName || 'Walk-in',
+                    s.paymentMethod.toUpperCase(),
+                    (s.subtotalPaise / 100).toFixed(2),
+                    (s.discountPaise / 100).toFixed(2),
+                    (s.totalPaise / 100).toFixed(2),
+                    (s.cogsPaise / 100).toFixed(2),
+                    (s.grossProfitPaise / 100).toFixed(2),
+                    s.status,
+                  ])
+                )
+              }
+              className="flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold hover:border-[#059669]"
+            >
+              <span>GSTR-1 Sales CSV</span>
+              <Download className="h-4 w-4 text-[#059669]" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                downloadCsv(
+                  `inventory-expiry-${new Date().toISOString().slice(0, 10)}.csv`,
+                  ['Product', 'SKU', 'Category', 'Stock', 'Unit', 'Cost (INR)', 'Sell Price (INR)', 'Expiry Date', 'Reorder At'],
+                  workspace.products.map((p) => [
+                    p.name,
+                    p.sku || '',
+                    p.category,
+                    p.currentStock,
+                    p.unit,
+                    (p.purchaseCostPaise / 100).toFixed(2),
+                    (p.sellingPricePaise / 100).toFixed(2),
+                    p.expiryDate || '',
+                    p.reorderThreshold,
+                  ])
+                )
+              }
+              className="flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold hover:border-[#059669]"
+            >
+              <span>Inventory &amp; Expiry CSV</span>
+              <Download className="h-4 w-4 text-[#059669]" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                downloadCsv(
+                  `expenses-${new Date().toISOString().slice(0, 10)}.csv`,
+                  ['Date', 'Category', 'Description', 'Amount (INR)', 'Method', 'Status'],
+                  workspace.expenses.map((e) => [
+                    formatISTDate(e.expenseDate),
+                    e.category,
+                    e.description,
+                    (e.amountPaise / 100).toFixed(2),
+                    e.paymentMethod.toUpperCase(),
+                    e.status,
+                  ])
+                )
+              }
+              className="flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold hover:border-[#059669]"
+            >
+              <span>Expenses CSV</span>
+              <Download className="h-4 w-4 text-[#059669]" />
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                downloadCsv(
+                  `dues-aging-${new Date().toISOString().slice(0, 10)}.csv`,
+                  ['Type', 'Party Name', 'Phone', 'Since', 'Age (Days)', 'Bucket', 'Amount (INR)'],
+                  agingReport.entries.map((e) => [
+                    e.kind === 'customers' ? 'Customer' : 'Supplier',
+                    e.name,
+                    e.phone || '',
+                    formatISTDate(e.referenceDateIso),
+                    e.ageDays,
+                    e.bucket,
+                    (e.amountPaise / 100).toFixed(2),
+                  ])
+                )
+              }
+              className="flex items-center justify-between px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#243D35] text-xs font-semibold hover:border-[#059669]"
+            >
+              <span>Dues Aging CSV</span>
+              <Download className="h-4 w-4 text-[#059669]" />
+            </button>
+          </div>
+        </section>
       </div>
     </AppShell>
   );
@@ -494,6 +613,8 @@ export function SettingsPage() {
   const [name, setName] = useState(workspace.business.name);
   const [city, setCity] = useState(workspace.business.city || '');
   const [gst, setGst] = useState(workspace.business.gstNumber || '');
+  const [phone, setPhone] = useState(workspace.business.phone || '');
+  const [upiId, setUpiId] = useState(workspace.business.upiId || '');
 
   return (
     <AppShell title="Business Settings">
@@ -518,7 +639,7 @@ export function SettingsPage() {
             <div className="p-3 rounded-xl bg-[#F6F7F2] dark:bg-[#0E1C18]">
               <p className="text-[#64748B]">Gemini Server API ({config?.geminiModel || 'gemini-helium'})</p>
               <p className={`font-semibold mt-0.5 ${config?.geminiConfigured ? 'text-[#059669]' : 'text-[#D97706]'}`}>
-                {config?.geminiConfigured ? 'Configured on server' : 'Not configured (add GEMINI_API_KEY in Secrets)'}
+                {config?.geminiConfigured ? 'Configured on server (with offline fallback)' : 'Offline fallback active (add GEMINI_API_KEY in Secrets)'}
               </p>
             </div>
           </div>
@@ -529,7 +650,7 @@ export function SettingsPage() {
 
         {/* Business Details */}
         <section className="p-5 rounded-2xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] space-y-4">
-          <h2 className="font-display font-bold text-base">Store Information</h2>
+          <h2 className="font-display font-bold text-base">Store &amp; UPI Payment Details</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
             <div>
               <label className="block font-semibold mb-1">Shop name</label>
@@ -538,6 +659,14 @@ export function SettingsPage() {
             <div>
               <label className="block font-semibold mb-1">City</label>
               <input value={city} onChange={(e) => setCity(e.target.value)} className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent" />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">Shop Phone (shown in reminders)</label>
+              <input value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="e.g. 9876543210" className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent font-mono" />
+            </div>
+            <div>
+              <label className="block font-semibold mb-1">Shop UPI ID (for QR &amp; WhatsApp pay links)</label>
+              <input value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="e.g. yourshop@ybl" className="w-full px-3 py-2 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] bg-transparent font-mono" />
             </div>
             <div className="sm:col-span-2">
               <label className="block font-semibold mb-1">GST Number (optional)</label>
@@ -551,10 +680,21 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={() => {
-                updateBusiness({ name, city, gstNumber: gst || undefined });
-                pushToast({ variant: 'success', title: 'Business settings saved' });
+                const trimmedUpi = upiId.trim();
+                if (trimmedUpi && !/^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/.test(trimmedUpi)) {
+                  pushToast({ variant: 'warning', title: 'Invalid UPI ID format', description: 'Use format like yourshop@ybl or name@okaxis.' });
+                  return;
+                }
+                updateBusiness({
+                  name,
+                  city,
+                  phone: phone.trim() || undefined,
+                  upiId: trimmedUpi || undefined,
+                  gstNumber: gst || undefined,
+                });
+                pushToast({ variant: 'success', title: 'Business & UPI settings saved' });
               }}
-              className="px-5 py-2 rounded-lg bg-[#059669] text-white text-xs font-semibold"
+              className="px-5 py-2 rounded-lg bg-[#059669] text-white text-xs font-semibold hover:bg-[#073C32]"
             >
               Save changes
             </button>

@@ -46,40 +46,46 @@ export function buildPaymentReminderMessage(opts: {
   tone?: ReminderTone;
   ageDays?: number;
   shopPhone?: string;
+  upiId?: string;
 }): string {
-  const { kind, shopName, personName, amountPaise, lang, tone = 'friendly', ageDays, shopPhone } = opts;
+  const { kind, shopName, personName, amountPaise, lang, tone = 'friendly', ageDays, shopPhone, upiId } = opts;
   const amt = Math.round(amountPaise / 100).toLocaleString('en-IN');
   const ageSuffixEn = typeof ageDays === 'number' && ageDays > 0 ? ` (pending ${ageDays} day${ageDays === 1 ? '' : 's'})` : '';
   const ageSuffixHi = typeof ageDays === 'number' && ageDays > 0 ? ` (${ageDays} दिनों से बाकी)` : '';
   const ageSuffixTe = typeof ageDays === 'number' && ageDays > 0 ? ` (${ageDays} రోజులుగా పెండింగ్)` : '';
+  const cleanUpi = upiId?.trim() || '';
+  const upiLink =
+    cleanUpi && kind === 'customers' && amountPaise > 0
+      ? `\nUPI ID: ${cleanUpi}\nPay now: upi://pay?pa=${encodeURIComponent(cleanUpi)}&pn=${encodeURIComponent(shopName.slice(0, 40))}&am=${(amountPaise / 100).toFixed(2)}&cu=INR`
+      : '';
   const contactLine = shopPhone ? `\n📞 ${shopPhone}` : '';
 
   if (kind === 'customers') {
     if (lang === 'hi') {
       if (tone === 'final') {
-        return `नमस्ते ${personName} जी,\n${shopName} से अंतिम विनम्र अनुरोध: आपका ₹${amt} का उधार${ageSuffixHi} अभी भी बाकी है। कृपया आज ही नकद या UPI से भुगतान कर दें ताकि खाता अपडेट रहे। धन्यवाद!${contactLine}`;
+        return `नमस्ते ${personName} जी,\n${shopName} से अंतिम विनम्र अनुरोध: आपका ₹${amt} का उधार${ageSuffixHi} अभी भी बाकी है। कृपया आज ही नकद या UPI से भुगतान कर दें ताकि खाता अपडेट रहे। धन्यवाद!${upiLink}${contactLine}`;
       }
       if (tone === 'overdue') {
-        return `नमस्ते ${personName} जी,\n${shopName} से रिमाइंडर: आपका ₹${amt} का बकाया${ageSuffixHi} ओवरड्यू हो गया है। कृपया जल्द से जल्द नकद या UPI से भुगतान करके पुष्टि कर दें। धन्यवाद!${contactLine}`;
+        return `नमस्ते ${personName} जी,\n${shopName} से रिमाइंडर: आपका ₹${amt} का बकाया${ageSuffixHi} ओवरड्यू हो गया है। कृपया जल्द से जल्द नकद या UPI से भुगतान करके पुष्टि कर दें। धन्यवाद!${upiLink}${contactLine}`;
       }
-      return `नमस्ते ${personName} जी!\n${shopName} से विनम्र रिमाइंडर: आपका ₹${amt} का उधार बाकी है। कृपया सुविधा के अनुसार नकद या UPI से भुगतान कर दें। धन्यवाद!${contactLine}`;
+      return `नमस्ते ${personName} जी!\n${shopName} से विनम्र रिमाइंडर: आपका ₹${amt} का उधार बाकी है। कृपया सुविधा के अनुसार नकद या UPI से भुगतान कर दें। धन्यवाद!${upiLink}${contactLine}`;
     }
     if (lang === 'te') {
       if (tone === 'final') {
-        return `నమస్తే ${personName} గారు,\n${shopName} నుండి చివరి రిమైండర్: మీ ₹${amt} బకాయి${ageSuffixTe} ఇంకా పెండింగ్‌లో ఉంది. దయచేసి ఈరోజే క్యాష్ లేదా UPI ద్వారా చెల్లించి ఖాతాను క్లియర్ చేయండి. ధన్యవాదాలు!${contactLine}`;
+        return `నమస్తే ${personName} గారు,\n${shopName} నుండి చివరి రిమైండర్: మీ ₹${amt} బకాయి${ageSuffixTe} ఇంకా పెండింగ్‌లో ఉంది. దయచేసి ఈరోజే క్యాష్ లేదా UPI ద్వారా చెల్లించి ఖాతాను క్లియర్ చేయండి. ధన్యవాదాలు!${upiLink}${contactLine}`;
       }
       if (tone === 'overdue') {
-        return `నమస్తే ${personName} గారు,\n${shopName} నుండి రిమైండర్: మీ ₹${amt} బకాయి${ageSuffixTe} గడువు దాటింది. దయచేసి వీలైనంత త్వరగా క్యాష్ లేదా UPI ద్వారా చెల్లించండి. ధన్యవాదాలు!${contactLine}`;
+        return `నమస్తే ${personName} గారు,\n${shopName} నుండి రిమైండర్: మీ ₹${amt} బకాయి${ageSuffixTe} గడువు దాటింది. దయచేసి వీలైనంత త్వరగా క్యాష్ లేదా UPI ద్వారా చెల్లించండి. ధన్యవాదాలు!${upiLink}${contactLine}`;
       }
-      return `నమస్తే ${personName} గారు!\n${shopName} నుండి చిన్న రిమైండర్: మీ బకాయి ₹${amt} ఉంది. దయచేసి వీలైనప్పుడు క్యాష్ లేదా UPI ద్వారా చెల్లించండి. ధన్యవాదాలు!${contactLine}`;
+      return `నమస్తే ${personName} గారు!\n${shopName} నుండి చిన్న రిమైండర్: మీ బకాయి ₹${amt} ఉంది. దయచేసి వీలైనప్పుడు క్యాష్ లేదా UPI ద్వారా చెల్లించండి. ధన్యవాదాలు!${upiLink}${contactLine}`;
     }
     if (tone === 'final') {
-      return `Namaste ${personName} ji,\nFinal polite reminder from ${shopName}: your pending udhaar of Rs.${amt}${ageSuffixEn} is still unpaid. Kindly settle today via Cash or UPI so we can update your ledger. Thank you!${contactLine}`;
+      return `Namaste ${personName} ji,\nFinal polite reminder from ${shopName}: your pending udhaar of Rs.${amt}${ageSuffixEn} is still unpaid. Kindly settle today via Cash or UPI so we can update your ledger. Thank you!${upiLink}${contactLine}`;
     }
     if (tone === 'overdue') {
-      return `Namaste ${personName} ji,\nPayment overdue reminder from ${shopName}: your balance of Rs.${amt}${ageSuffixEn} is past due. Please complete payment soon via Cash or UPI and confirm. Thank you!${contactLine}`;
+      return `Namaste ${personName} ji,\nPayment overdue reminder from ${shopName}: your balance of Rs.${amt}${ageSuffixEn} is past due. Please complete payment soon via Cash or UPI and confirm. Thank you!${upiLink}${contactLine}`;
     }
-    return `Namaste ${personName} ji!\nFriendly payment reminder from ${shopName}: your pending balance is Rs.${amt}. Please pay at your convenience via Cash or UPI. Thank you!${contactLine}`;
+    return `Namaste ${personName} ji!\nFriendly payment reminder from ${shopName}: your pending balance is Rs.${amt}. Please pay at your convenience via Cash or UPI. Thank you!${upiLink}${contactLine}`;
   }
 
   // Suppliers
