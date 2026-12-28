@@ -590,7 +590,7 @@ async function createApp() {
       const interaction = await ai.interactions.create({
         model: GEMINI_MODEL,
         system_instruction:
-          'You are VyaparVision AI Smart Counter parser supporting English, Telugu, and Hindi. Parse the user\'s sale command or conversational correction (e.g., "Sorry, seven packets" updates the matching item in Current draft cart instead of duplicating it). If the user is asking a question about sales, profit, loss, expenses, customers, or stock instead of creating a bill, set intent to "query". Match product names against the Catalog and return exact productId. Detect whether a mentioned price is per unit (isTotalPrice: false) or a total for all units (isTotalPrice: true). Write "explanation" directly to the shopkeeper in second person ("you" / "आप" / "మీరు") in the EXACT SAME language they spoke or typed — never say "The user is asking". Always set detectedLanguage to "en", "hi", or "te" matching the user\'s message. Always set requiresConfirmation: true.',
+          'You are VyaparVision AI Smart Counter parser supporting English, Telugu, and Hindi (including Hinglish and Tenglish). Parse the user\'s command into one of these intents: "record_sale" / "update_draft" / "remove_item" for inventory sales, "record_expense" for daily operating expenses (tea/chai, electricity/bijli/current, rent/kiraya/adde, salary/tankhwa/jeetham, auto/transport/petrol, packaging, maintenance), "record_cash_deposit" for cash deposits or withdrawals (bank deposit/jama, safe/tijori, UPI wallet, owner draw), or "query" for questions about business figures. For "record_expense" populate expenseDraft (category, description, amountRupees, paymentMethod). For "record_cash_deposit" populate depositDraft (destination: bank|upi|safe|owner_draw, amountRupees, note). Match product names against the Catalog and return exact productId for sales. Detect whether a mentioned price is per unit (isTotalPrice: false) or a total for all units (isTotalPrice: true). Write "explanation" directly to the shopkeeper in second person ("you" / "आप" / "మీరు") in the EXACT SAME language they spoke or typed. Always set detectedLanguage to "en", "hi", or "te". Always set requiresConfirmation: true.',
         input: inputBlocks,
         response_format: {
           type: 'text',
@@ -598,11 +598,28 @@ async function createApp() {
           schema: {
             type: 'object',
             properties: {
-              intent: { type: 'string', enum: ['record_sale', 'update_draft', 'remove_item', 'query', 'unknown'] },
+              intent: { type: 'string', enum: ['record_sale', 'update_draft', 'remove_item', 'record_expense', 'record_cash_deposit', 'query', 'unknown'] },
               detectedLanguage: { type: 'string', enum: ['en', 'te', 'hi'] },
               transcript: { type: 'string' },
               explanation: { type: 'string' },
               requiresConfirmation: { type: 'boolean' },
+              expenseDraft: {
+                type: 'object',
+                properties: {
+                  category: { type: 'string', enum: ['rent', 'electricity', 'salary', 'transportation', 'packaging', 'maintenance', 'other'] },
+                  description: { type: 'string' },
+                  amountRupees: { type: 'number' },
+                  paymentMethod: { type: 'string', enum: ['cash', 'upi', 'card', 'bank'] },
+                },
+              },
+              depositDraft: {
+                type: 'object',
+                properties: {
+                  destination: { type: 'string', enum: ['bank', 'upi', 'safe', 'owner_draw'] },
+                  amountRupees: { type: 'number' },
+                  note: { type: 'string' },
+                },
+              },
               items: {
                 type: 'array',
                 items: {

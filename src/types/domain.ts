@@ -179,6 +179,20 @@ export interface Expense {
   createdAt: string;
 }
 
+export type CashDepositDestination = 'bank' | 'upi' | 'safe' | 'owner_draw';
+
+export interface CashDeposit {
+  id: string;
+  businessId: string;
+  destination: CashDepositDestination;
+  amountPaise: number;
+  note: string;
+  source: 'voice' | 'text_ai' | 'manual';
+  depositDate: string;
+  status: 'confirmed' | 'reversed';
+  createdAt: string;
+}
+
 export interface Customer {
   id: string;
   businessId: string;
@@ -320,6 +334,7 @@ export interface BusinessWorkspaceState {
   invoices: Invoice[];
   sales: Sale[];
   expenses: Expense[];
+  cashDeposits?: CashDeposit[];
   customers: Customer[];
   suppliers: Supplier[];
   purchaseOrders: PurchaseOrder[];

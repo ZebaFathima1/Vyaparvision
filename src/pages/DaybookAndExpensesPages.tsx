@@ -7,12 +7,18 @@ import { formatINRFromPaise, formatISTDate, formatISTTime, rupeesToPaise } from 
 import type { ExpenseCategory } from '../types/domain';
 
 export function DaybookPage() {
-  const { workspace, reverseSale, pushToast } = useAppStore();
-  const [tab, setTab] = useState<'sales' | 'purchases' | 'movements'>('sales');
+  const { workspace, reverseSale, reverseCashDeposit, pushToast } = useAppStore();
+  const [tab, setTab] = useState<'sales' | 'purchases' | 'movements' | 'deposits'>('sales');
   const [search, setSearch] = useState('');
+  const cashDeposits = workspace.cashDeposits || [];
 
   const filteredSales = workspace.sales.filter(
     (s) => s.receiptNumber.toLowerCase().includes(search.toLowerCase()) || (s.customerName || '').toLowerCase().includes(search.toLowerCase())
+  );
+  const filteredDeposits = cashDeposits.filter(
+    (d) =>
+      d.note.toLowerCase().includes(search.toLowerCase()) ||
+      d.destination.toLowerCase().includes(search.toLowerCase())
   );
 
   const exportActiveTab = () => {
@@ -67,6 +73,29 @@ export function DaybookPage() {
           formatPdfMoney(inv.grandTotalPaise),
         ]),
       });
+    } else if (tab === 'deposits') {
+      const totalDep = filteredDeposits.filter((d) => d.status === 'confirmed').reduce((a, d) => a + d.amountPaise, 0);
+      exportTablePDF({
+        filename: 'vyaparvision-daybook-deposits.pdf',
+        title: 'Daybook — Cash Deposits & Withdrawals',
+        businessName: workspace.business.name,
+        businessCity: workspace.business.city,
+        gstNumber: workspace.business.gstNumber,
+        summary: [
+          { label: 'Total Confirmed Deposits', value: formatPdfMoney(totalDep) },
+          { label: 'Entries', value: String(filteredDeposits.length) },
+        ],
+        headers: ['Date', 'Destination', 'Note', 'Source', 'Amount', 'Status'],
+        rightAlignCols: [4],
+        rows: filteredDeposits.map((d) => [
+          formatISTDate(d.depositDate),
+          d.destination.replace('_', ' '),
+          d.note,
+          d.source,
+          formatPdfMoney(d.amountPaise),
+          d.status,
+        ]),
+      });
     } else {
       exportTablePDF({
         filename: 'vyaparvision-daybook-movements.pdf',
@@ -94,13 +123,13 @@ export function DaybookPage() {
       <div className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-white dark:bg-[#111520] border border-[#E5E7EB] dark:border-[#252D42]">
-            {(['sales', 'purchases', 'movements'] as const).map((t) => (
+            {(['sales', 'purchases', 'movements', 'deposits'] as const).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setTab(t)}
                 className={`px-3.5 py-1.5 rounded-md text-xs font-semibold capitalize ${
-                  tab === t ? 'bg-[#0E1322] text-white' : 'text-[#64748B]'
+                  tab === t ? 'bg-[#0E1322] text-white dark:bg-[#FBBF24] dark:text-[#090D18]' : 'text-[#64748B]'
                 }`}
               >
                 {t}
@@ -234,6 +263,61 @@ export function DaybookPage() {
                     <td className="py-3 px-4 text-[#64748B]">{m.note}</td>
                   </tr>
                 ))}
+              </tbody>
+            </table>
+          )}
+
+          {tab === 'deposits' && (
+            <table className="w-full min-w-[560px] text-xs">
+              <thead>
+                <tr className="border-b border-[#E5E7EB] dark:border-[#252D42] text-left text-[#64748B]">
+                  <th className="py-3 px-4">Date</th>
+                  <th className="py-3 px-3">Destination</th>
+                  <th className="py-3 px-3">Note</th>
+                  <th className="py-3 px-3">Source</th>
+                  <th className="py-3 px-3 text-right">Amount</th>
+                  <th className="py-3 px-3">Status</th>
+                  <th className="py-3 px-4 text-right no-print">Action</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E5E7EB] dark:divide-[#252D42]">
+                {filteredDeposits.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-10 text-center text-[#64748B]">
+                      No cash deposits logged yet. Use Voice Cash Deposit inside Smart Counter to record one.
+                    </td>
+                  </tr>
+                ) : (
+                  filteredDeposits.map((dep) => (
+                    <tr key={dep.id} className="hover:bg-[#F5F6F8]/70 dark:hover:bg-white/5 transition-colors">
+                      <td className="py-3 px-4 whitespace-nowrap text-[#64748B]">{formatISTDate(dep.depositDate)}</td>
+                      <td className="py-3 px-3 font-semibold capitalize">{dep.destination.replace('_', ' ')}</td>
+                      <td className="py-3 px-3">{dep.note}</td>
+                      <td className="py-3 px-3 capitalize text-[#64748B]">{dep.source.replace('_', ' ')}</td>
+                      <td className="py-3 px-3 text-right font-mono font-semibold tabular-nums">{formatINRFromPaise(dep.amountPaise)}</td>
+                      <td className="py-3 px-3">
+                        <span className={dep.status === 'confirmed' ? 'text-[#2553EB] font-semibold capitalize' : 'text-[#DC2626] font-semibold capitalize'}>
+                          {dep.status}
+                        </span>
+                      </td>
+                      <td className="py-3 px-4 text-right no-print">
+                        {dep.status === 'confirmed' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              reverseCashDeposit(dep.id);
+                              pushToast({ variant: 'info', title: 'Cash deposit reversed' });
+                            }}
+                            className="inline-flex items-center gap-1 text-[#DC2626] hover:underline font-semibold"
+                          >
+                            <RotateCcw className="h-3 w-3" />
+                            <span>Reverse</span>
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           )}

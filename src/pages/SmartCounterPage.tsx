@@ -20,6 +20,9 @@ import {
   VolumeX,
   QrCode,
   X,
+  Wallet,
+  Landmark,
+  Undo2,
 } from 'lucide-react';
 import { AppShell } from '../components/AppShell';
 import { AudioWaveform } from '../components/AudioWaveform';
@@ -28,15 +31,22 @@ import { ThermalReceiptModal } from '../components/ThermalReceiptModal';
 import { useAppStore } from '../store/useAppStore';
 import { computeSaleTotals, detectSaleMistakes, generateId } from '../lib/businessEngine';
 import { answerAssistantLocally, parseCommandLocally } from '../lib/localFallbackAI';
+import {
+  DEPOSIT_DESTINATION_LABELS,
+  REGIONAL_VOICE_EXAMPLES,
+  parseExpenseOrDepositLocally,
+  type ParsedDepositDraft,
+  type ParsedExpenseDraft,
+} from '../lib/voiceShortcuts';
 import { exportGSTInvoicePDF } from '../lib/pdfExport';
 import { detectLanguageFromText, speakText, stopSpeaking, type SpeechLang } from '../lib/speech';
-import { formatINRFromPaise, formatISTDate, formatISTTime, rupeesToPaise } from '../lib/utils';
+import { formatINRFromPaise, formatISTDate, formatISTTime, getTodayISTKey, rupeesToPaise } from '../lib/utils';
 import { useVoiceRecorder } from '../hooks/useVoiceRecorder';
-import type { MistakeWarning, PaymentMethod, SaleLineInput } from '../types/domain';
+import type { CashDepositDestination, ExpenseCategory, MistakeWarning, PaymentMethod, SaleLineInput } from '../types/domain';
 
 export function SmartCounterPage() {
   const [searchParams] = useSearchParams();
-  const { workspace, language, confirmSale, pushToast } = useAppStore();
+  const { workspace, language, confirmSale, addExpense, reverseExpense, addCashDeposit, reverseCashDeposit, pushToast } = useAppStore();
 
   const [query, setQuery] = useState('');
   const [category, setCategory] = useState('All');
@@ -71,6 +81,23 @@ export function SmartCounterPage() {
   const [barcodeInput, setBarcodeInput] = useState('');
   const [upiQrOpen, setUpiQrOpen] = useState(false);
   const [thermalOpen, setThermalOpen] = useState(false);
+  const [voiceTargetMode, setVoiceTargetMode] = useState<'sale' | 'expense' | 'deposit'>('sale');
+  const [pendingShortcut, setPendingShortcut] = useState<
+    | { kind: 'expense'; draft: ParsedExpenseDraft; source: 'voice' | 'text_ai' | 'manual' }
+    | { kind: 'deposit'; draft: ParsedDepositDraft; source: 'voice' | 'text_ai' | 'manual' }
+    | null
+  >(null);
+
+  const todayKey = getTodayISTKey();
+  const todayQuickExpenses = useMemo(
+    () => workspace.expenses.filter((e) => e.expenseDate.slice(0, 10) === todayKey).slice(0, 3),
+    [workspace.expenses, todayKey]
+  );
+  const todayQuickDeposits = useMemo(
+    () => (workspace.cashDeposits || []).filter((d) => d.depositDate.slice(0, 10) === todayKey).slice(0, 3),
+    [workspace.cashDeposits, todayKey]
+  );
+  const regionalExamples = REGIONAL_VOICE_EXAMPLES[language] || REGIONAL_VOICE_EXAMPLES.en;
 
   const activeProducts = useMemo(() => workspace.products.filter((p) => !p.isArchived), [workspace.products]);
   const categories = useMemo(
@@ -165,6 +192,81 @@ export function SmartCounterPage() {
     });
   };
 
+  const triggerVoiceShortcut = (mode: 'sale' | 'expense' | 'deposit') => {
+    if (recorder.isRecording && voiceTargetMode === mode) {
+      recorder.toggleRecording();
+      return;
+    }
+    setVoiceTargetMode(mode);
+    setParseError(null);
+    if (!recorder.isRecording) {
+      recorder.toggleRecording();
+    }
+  };
+
+  const applyLocalShortcutIfMatched = (
+    text: string,
+    source: 'voice' | 'text_ai' | 'manual',
+    forced?: 'expense' | 'deposit'
+  ): boolean => {
+    const detectedLang = detectLanguageFromText(text, language);
+    const shortcut = parseExpenseOrDepositLocally(text, detectedLang, forced);
+    if (!shortcut) return false;
+    setCommand(text);
+    setPendingShortcut({ kind: shortcut.kind, draft: shortcut.draft, source } as any);
+    setParseFeedback(shortcut.draft.explanation);
+    setParseFeedbackLang(detectedLang);
+    setParseError(null);
+    setVoiceTargetMode('sale');
+    if (source === 'voice') speakReply(shortcut.draft.explanation, detectedLang);
+    return true;
+  };
+
+  const handleConfirmShortcut = () => {
+    if (!pendingShortcut) return;
+    if (pendingShortcut.kind === 'expense') {
+      const paise = rupeesToPaise(Number(pendingShortcut.draft.amountRupees) || 0);
+      if (paise <= 0 || !pendingShortcut.draft.description.trim()) {
+        pushToast({ variant: 'error', title: 'Enter valid expense details', description: 'Amount must be greater than ₹0 and description is required.' });
+        return;
+      }
+      addExpense({
+        category: pendingShortcut.draft.category,
+        description: pendingShortcut.draft.description.trim(),
+        amountPaise: paise,
+        paymentMethod: pendingShortcut.draft.paymentMethod,
+        expenseDate: pendingShortcut.draft.expenseDate,
+      });
+      pushToast({
+        variant: 'success',
+        title: `Expense logged: ${formatINRFromPaise(paise)}`,
+        description: `${pendingShortcut.draft.description.trim()} · ${pendingShortcut.draft.category}`,
+      });
+    } else {
+      const paise = rupeesToPaise(Number(pendingShortcut.draft.amountRupees) || 0);
+      if (paise <= 0) {
+        pushToast({ variant: 'error', title: 'Enter valid deposit amount', description: 'Amount must be greater than ₹0.' });
+        return;
+      }
+      const destLabel = DEPOSIT_DESTINATION_LABELS[pendingShortcut.draft.destination][language];
+      addCashDeposit({
+        destination: pendingShortcut.draft.destination,
+        amountPaise: paise,
+        note: pendingShortcut.draft.note.trim() || destLabel,
+        source: pendingShortcut.source,
+        depositDate: pendingShortcut.draft.depositDate,
+      });
+      pushToast({
+        variant: 'success',
+        title: `Cash deposit logged: ${formatINRFromPaise(paise)}`,
+        description: destLabel,
+      });
+    }
+    setPendingShortcut(null);
+    setCommand('');
+    setParseFeedback(null);
+  };
+
   const runAICommand = async (payload: { text?: string; audioBase64?: string; audioMimeType?: string; source: 'voice' | 'text_ai' }) => {
     stopSpeaking();
     setIsSpeaking(false);
@@ -172,6 +274,16 @@ export function SmartCounterPage() {
     setParseError(null);
     setParseFeedback(null);
     setAssistantQueryUsed(null);
+
+    // Instant regional voice shortcut parsing for daily expenses & cash deposits
+    if (payload.text) {
+      const forcedMode = voiceTargetMode === 'sale' ? undefined : voiceTargetMode;
+      if (applyLocalShortcutIfMatched(payload.text, payload.source, forcedMode)) {
+        setParsing(false);
+        return;
+      }
+    }
+
     try {
       const res = await fetch('/api/gemini/parse-command', {
         method: 'POST',
@@ -229,12 +341,50 @@ export function SmartCounterPage() {
       if (transcriptText) setCommand(transcriptText);
       const replyLang: SpeechLang = data.detectedLanguage || detectLanguageFromText(transcriptText, language);
 
-      if (Array.isArray(data.items) && data.items.length > 0) {
+      if (data.intent === 'record_expense' && data.expenseDraft) {
+        const d = data.expenseDraft as { category?: ExpenseCategory; description?: string; amountRupees?: number; paymentMethod?: 'cash' | 'upi' | 'card' | 'bank' };
+        const msg = data.explanation || 'Expense draft ready. Review and confirm.';
+        setPendingShortcut({
+          kind: 'expense',
+          source: payload.source,
+          draft: {
+            category: d.category || 'other',
+            description: d.description || transcriptText || 'Daily shop expense',
+            amountRupees: Math.max(0, Number(d.amountRupees) || 0),
+            paymentMethod: d.paymentMethod || 'cash',
+            expenseDate: new Date().toISOString().slice(0, 10),
+            explanation: msg,
+          },
+        });
+        setParseFeedback(msg);
+        setParseFeedbackLang(replyLang);
+        setVoiceTargetMode('sale');
+        if (payload.source === 'voice') speakReply(msg, replyLang);
+      } else if (data.intent === 'record_cash_deposit' && data.depositDraft) {
+        const d = data.depositDraft as { destination?: CashDepositDestination; amountRupees?: number; note?: string };
+        const msg = data.explanation || 'Cash deposit draft ready. Review and confirm.';
+        setPendingShortcut({
+          kind: 'deposit',
+          source: payload.source,
+          draft: {
+            destination: d.destination || 'bank',
+            amountRupees: Math.max(0, Number(d.amountRupees) || 0),
+            note: d.note || transcriptText || 'Cash deposit',
+            depositDate: new Date().toISOString().slice(0, 10),
+            explanation: msg,
+          },
+        });
+        setParseFeedback(msg);
+        setParseFeedbackLang(replyLang);
+        setVoiceTargetMode('sale');
+        if (payload.source === 'voice') speakReply(msg, replyLang);
+      } else if (Array.isArray(data.items) && data.items.length > 0) {
         applyParsedItemsToCart(data.items);
         setDraftSource(payload.source);
         const msg = data.explanation || 'Draft updated. Please review and confirm before saving.';
         setParseFeedback(msg);
         setParseFeedbackLang(replyLang);
+        setVoiceTargetMode('sale');
         if (payload.source === 'voice') speakReply(msg, replyLang);
       } else if (data.intent === 'query' && transcriptText) {
         // Automatically answer business questions directly using Vyapar Assistant with full store data!
@@ -706,6 +856,331 @@ export function SmartCounterPage() {
               {parsing ? 'Parsing...' : 'Parse with Gemini'}
             </button>
           </form>
+
+          {/* Voice-Activated Quick Shortcuts: Daily Expense & Cash Deposit */}
+          <div className="rounded-xl bg-white/[0.06] border border-white/10 p-3.5 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => triggerVoiceShortcut('expense')}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
+                    recorder.isRecording && voiceTargetMode === 'expense'
+                      ? 'bg-[#DC2626] text-white'
+                      : 'bg-[#FBBF24] text-[#090D18] hover:bg-[#F59E0B]'
+                  }`}
+                >
+                  <Wallet className="h-3.5 w-3.5" />
+                  <span>{recorder.isRecording && voiceTargetMode === 'expense' ? 'Listening Expense...' : 'Voice Expense'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => triggerVoiceShortcut('deposit')}
+                  className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-lg text-xs font-bold transition-colors whitespace-nowrap ${
+                    recorder.isRecording && voiceTargetMode === 'deposit'
+                      ? 'bg-[#DC2626] text-white'
+                      : 'bg-[#2553EB] text-white hover:bg-[#3B82F6]'
+                  }`}
+                >
+                  <Landmark className="h-3.5 w-3.5" />
+                  <span>{recorder.isRecording && voiceTargetMode === 'deposit' ? 'Listening Deposit...' : 'Voice Cash Deposit'}</span>
+                </button>
+              </div>
+              <span className="text-[11px] text-[#94A3B8]">
+                {voiceTargetMode === 'expense'
+                  ? regionalExamples.expenseHint
+                  : voiceTargetMode === 'deposit'
+                    ? regionalExamples.depositHint
+                    : 'Tap to log expenses or deposits in EN · हिन्दी · తెలుగు'}
+              </span>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+              <span className="text-[#94A3B8] mr-1">Quick try:</span>
+              {regionalExamples.expense.slice(0, 2).map((phrase) => (
+                <button
+                  key={phrase}
+                  type="button"
+                  onClick={() => applyLocalShortcutIfMatched(phrase, 'text_ai', 'expense')}
+                  className="px-2.5 py-1 rounded-md bg-white/[0.08] hover:bg-white/[0.16] text-[#FDE68A] transition-colors whitespace-nowrap"
+                >
+                  {phrase}
+                </button>
+              ))}
+              {regionalExamples.deposit.slice(0, 2).map((phrase) => (
+                <button
+                  key={phrase}
+                  type="button"
+                  onClick={() => applyLocalShortcutIfMatched(phrase, 'text_ai', 'deposit')}
+                  className="px-2.5 py-1 rounded-md bg-white/[0.08] hover:bg-white/[0.16] text-[#BFDBFE] transition-colors whitespace-nowrap"
+                >
+                  {phrase}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Confirmation Draft Card for Voice Expense / Cash Deposit */}
+          {pendingShortcut && (
+            <div className="rounded-xl bg-white text-[#0F172A] dark:bg-[#111520] dark:text-[#F1F5F9] border border-[#E2E5EC] dark:border-[#252D42] p-4 space-y-3 shadow-xl">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <span
+                    className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 ${
+                      pendingShortcut.kind === 'expense'
+                        ? 'bg-[#FEF3C7] text-[#B45309] dark:bg-amber-950/60 dark:text-[#FBBF24]'
+                        : 'bg-[#DBEAFE] text-[#1E40AF] dark:bg-[#162038] dark:text-[#60A5FA]'
+                    }`}
+                  >
+                    {pendingShortcut.kind === 'expense' ? <Wallet className="h-4 w-4" /> : <Landmark className="h-4 w-4" />}
+                  </span>
+                  <div>
+                    <h3 className="font-display font-bold text-sm">
+                      {pendingShortcut.kind === 'expense' ? 'Confirm Daily Expense' : 'Confirm Cash Deposit'}
+                    </h3>
+                    <p className="text-[11px] text-[#64748B]">Review fields before saving to your ledger</p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPendingShortcut(null)}
+                  aria-label="Dismiss shortcut draft"
+                  className="p-1 rounded-lg text-[#64748B] hover:bg-[#F5F6F8] dark:hover:bg-white/10"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              {pendingShortcut.kind === 'expense' ? (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                  <label className="space-y-1 sm:col-span-2">
+                    <span className="text-[#64748B] font-medium">Description</span>
+                    <input
+                      type="text"
+                      value={pendingShortcut.draft.description}
+                      onChange={(e) =>
+                        setPendingShortcut({
+                          ...pendingShortcut,
+                          draft: { ...pendingShortcut.draft, description: e.target.value },
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-transparent"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[#64748B] font-medium">Amount (₹)</span>
+                    <input
+                      type="number"
+                      min={1}
+                      value={pendingShortcut.draft.amountRupees || ''}
+                      onChange={(e) =>
+                        setPendingShortcut({
+                          ...pendingShortcut,
+                          draft: { ...pendingShortcut.draft, amountRupees: Math.max(0, Number(e.target.value) || 0) },
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-transparent font-mono font-semibold tabular-nums"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[#64748B] font-medium">Category</span>
+                    <select
+                      value={pendingShortcut.draft.category}
+                      onChange={(e) =>
+                        setPendingShortcut({
+                          ...pendingShortcut,
+                          draft: { ...pendingShortcut.draft, category: e.target.value as ExpenseCategory },
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520]"
+                    >
+                      <option value="electricity">Electricity</option>
+                      <option value="rent">Rent</option>
+                      <option value="salary">Salary</option>
+                      <option value="transportation">Transport / Fuel</option>
+                      <option value="packaging">Packaging</option>
+                      <option value="maintenance">Maintenance</option>
+                      <option value="other">Other daily expense</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[#64748B] font-medium">Payment method</span>
+                    <select
+                      value={pendingShortcut.draft.paymentMethod}
+                      onChange={(e) =>
+                        setPendingShortcut({
+                          ...pendingShortcut,
+                          draft: { ...pendingShortcut.draft, paymentMethod: e.target.value as 'cash' | 'upi' | 'card' | 'bank' },
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520]"
+                    >
+                      <option value="cash">Cash</option>
+                      <option value="upi">UPI</option>
+                      <option value="card">Card</option>
+                      <option value="bank">Bank transfer</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[#64748B] font-medium">Date</span>
+                    <input
+                      type="date"
+                      value={pendingShortcut.draft.expenseDate}
+                      onChange={(e) =>
+                        setPendingShortcut({
+                          ...pendingShortcut,
+                          draft: { ...pendingShortcut.draft, expenseDate: e.target.value },
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-transparent"
+                    />
+                  </label>
+                  <div className="sm:col-span-2 flex items-end justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setPendingShortcut(null)}
+                      className="px-4 py-2 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] font-semibold"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleConfirmShortcut}
+                      className="px-4 py-2 rounded-lg bg-[#0E1322] text-[#FBBF24] dark:bg-[#FBBF24] dark:text-[#090D18] font-bold hover:opacity-90"
+                    >
+                      Save Expense
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 text-xs">
+                  <label className="space-y-1">
+                    <span className="text-[#64748B] font-medium">Destination</span>
+                    <select
+                      value={pendingShortcut.draft.destination}
+                      onChange={(e) =>
+                        setPendingShortcut({
+                          ...pendingShortcut,
+                          draft: { ...pendingShortcut.draft, destination: e.target.value as CashDepositDestination },
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-white dark:bg-[#111520]"
+                    >
+                      <option value="bank">Bank account</option>
+                      <option value="upi">UPI / Digital wallet</option>
+                      <option value="safe">Shop safe / locker</option>
+                      <option value="owner_draw">Owner withdrawal</option>
+                    </select>
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[#64748B] font-medium">Amount (₹)</span>
+                    <input
+                      type="number"
+                      min={1}
+                      value={pendingShortcut.draft.amountRupees || ''}
+                      onChange={(e) =>
+                        setPendingShortcut({
+                          ...pendingShortcut,
+                          draft: { ...pendingShortcut.draft, amountRupees: Math.max(0, Number(e.target.value) || 0) },
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-transparent font-mono font-semibold tabular-nums"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[#64748B] font-medium">Note</span>
+                    <input
+                      type="text"
+                      value={pendingShortcut.draft.note}
+                      onChange={(e) =>
+                        setPendingShortcut({
+                          ...pendingShortcut,
+                          draft: { ...pendingShortcut.draft, note: e.target.value },
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-transparent"
+                    />
+                  </label>
+                  <label className="space-y-1">
+                    <span className="text-[#64748B] font-medium">Date</span>
+                    <input
+                      type="date"
+                      value={pendingShortcut.draft.depositDate}
+                      onChange={(e) =>
+                        setPendingShortcut({
+                          ...pendingShortcut,
+                          draft: { ...pendingShortcut.draft, depositDate: e.target.value },
+                        })
+                      }
+                      className="w-full px-3 py-2 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] bg-transparent"
+                    />
+                  </label>
+                  <div className="sm:col-span-2 lg:col-span-4 flex justify-end gap-2 pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setPendingShortcut(null)}
+                      className="px-4 py-2 rounded-lg border border-[#E2E5EC] dark:border-[#252D42] font-semibold"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleConfirmShortcut}
+                      className="px-4 py-2 rounded-lg bg-[#2553EB] text-white font-bold hover:bg-[#1D4ED8]"
+                    >
+                      Log Cash Deposit
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Compact Today's Logged Expenses & Deposits */}
+          {(todayQuickExpenses.length > 0 || todayQuickDeposits.length > 0) && (
+            <div className="rounded-lg bg-black/20 border border-white/10 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="flex flex-wrap items-center gap-3">
+                {todayQuickExpenses.map((exp) => (
+                  <span key={exp.id} className="inline-flex items-center gap-1.5 text-[#FDE68A] tabular-nums">
+                    <span className={exp.status === 'reversed' ? 'line-through opacity-60' : ''}>
+                      Exp: {exp.description} ({formatINRFromPaise(exp.amountPaise)})
+                    </span>
+                    {exp.status === 'confirmed' && (
+                      <button
+                        type="button"
+                        onClick={() => reverseExpense(exp.id)}
+                        aria-label={`Reverse ${exp.description}`}
+                        className="opacity-75 hover:opacity-100"
+                      >
+                        <Undo2 className="h-3 w-3" />
+                      </button>
+                    )}
+                  </span>
+                ))}
+                {todayQuickDeposits.map((dep) => (
+                  <span key={dep.id} className="inline-flex items-center gap-1.5 text-[#BFDBFE] tabular-nums">
+                    <span className={dep.status === 'reversed' ? 'line-through opacity-60' : ''}>
+                      Dep: {DEPOSIT_DESTINATION_LABELS[dep.destination][language]} ({formatINRFromPaise(dep.amountPaise)})
+                    </span>
+                    {dep.status === 'confirmed' && (
+                      <button
+                        type="button"
+                        onClick={() => reverseCashDeposit(dep.id)}
+                        aria-label={`Reverse deposit ${dep.note}`}
+                        className="opacity-75 hover:opacity-100"
+                      >
+                        <Undo2 className="h-3 w-3" />
+                      </button>
+                    )}
+                  </span>
+                ))}
+              </div>
+              <div className="flex items-center gap-3 whitespace-nowrap">
+                <Link to="/expenses" className="text-[#FBBF24] hover:underline font-medium">Expenses</Link>
+                <Link to="/daybook" className="text-[#93C5FD] hover:underline font-medium">Daybook</Link>
+              </div>
+            </div>
+          )}
 
           {/* Transparent interactive test scenarios */}
           <div className="flex flex-wrap items-center gap-2 text-xs">

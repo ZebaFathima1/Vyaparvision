@@ -4,6 +4,7 @@ import type {
   AppNotification,
   Business,
   BusinessWorkspaceState,
+  CashDeposit,
   Customer,
   Expense,
   PaymentMethod,
@@ -124,6 +125,8 @@ interface AppState {
   adjustProductStock: (productId: string, delta: number, note: string) => void;
   addExpense: (expense: Omit<Expense, 'id' | 'businessId' | 'status' | 'createdAt'>) => void;
   reverseExpense: (expenseId: string) => void;
+  addCashDeposit: (deposit: Omit<CashDeposit, 'id' | 'businessId' | 'status' | 'createdAt'>) => CashDeposit;
+  reverseCashDeposit: (depositId: string) => void;
   upsertCustomer: (customer: Omit<Customer, 'id' | 'businessId' | 'payments' | 'createdAt'> & { id?: string }) => void;
   settleCredit: (customerId: string, amountPaise: number, method: PaymentMethod, note?: string) => Promise<{ ok: boolean; error?: string }>;
   upsertSupplier: (supplier: Omit<Supplier, 'id' | 'businessId' | 'createdAt'> & { id?: string }) => void;
@@ -169,6 +172,31 @@ function persistWorkspace(ws: BusinessWorkspaceState, authMode: AuthMode) {
   if (authMode === 'supabase') return;
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(ws));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function cashDepositKey(businessId: string): string {
+  return `vyaparvision-cash-deposits-${businessId}`;
+}
+
+function loadCashDepositsForBusiness(businessId: string): CashDeposit[] {
+  if (typeof window === 'undefined' || !businessId) return [];
+  try {
+    const raw = window.localStorage.getItem(cashDepositKey(businessId));
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as CashDeposit[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveCashDepositsForBusiness(businessId: string, deposits: CashDeposit[]) {
+  if (typeof window === 'undefined' || !businessId) return;
+  try {
+    window.localStorage.setItem(cashDepositKey(businessId), JSON.stringify(deposits));
   } catch {
     // ignore storage quota errors
   }
@@ -329,9 +357,10 @@ export const useAppStore = create<AppState>((set, get) => ({
     try {
       const { workspace, isAdmin } = await loadWorkspaceFromSupabase(user.id);
       if (workspace) {
+        const savedDeposits = loadCashDepositsForBusiness(workspace.business.id);
         set({
           user: { ...user, role: isAdmin ? 'platform_admin' : user.role },
-          workspace,
+          workspace: { ...workspace, cashDeposits: savedDeposits },
           needsOnboarding: false,
           workspaceSyncError: null,
         });
@@ -629,6 +658,37 @@ export const useAppStore = create<AppState>((set, get) => ({
         void get().refreshCloudWorkspace();
       });
     }
+  },
+
+  addCashDeposit: (deposit) => {
+    const state = get();
+    const ws = state.workspace;
+    const now = new Date().toISOString();
+    const created: CashDeposit = {
+      ...deposit,
+      id: generateId('dep'),
+      businessId: ws.business.id,
+      status: 'confirmed',
+      createdAt: now,
+    };
+    const nextDeposits = [created, ...(ws.cashDeposits || [])];
+    const next = { ...ws, cashDeposits: nextDeposits };
+    saveCashDepositsForBusiness(ws.business.id, nextDeposits);
+    persistWorkspace(next, state.authMode);
+    set({ workspace: next });
+    return created;
+  },
+
+  reverseCashDeposit: (depositId) => {
+    const state = get();
+    const ws = state.workspace;
+    const nextDeposits = (ws.cashDeposits || []).map((d) =>
+      d.id === depositId ? { ...d, status: 'reversed' as const } : d
+    );
+    const next = { ...ws, cashDeposits: nextDeposits };
+    saveCashDepositsForBusiness(ws.business.id, nextDeposits);
+    persistWorkspace(next, state.authMode);
+    set({ workspace: next });
   },
 
   upsertCustomer: (customer) => {
