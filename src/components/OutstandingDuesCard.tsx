@@ -18,6 +18,7 @@ import {
   Download,
   X,
   ChevronRight,
+  BarChart3,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -28,76 +29,48 @@ import {
   Tooltip,
   CartesianGrid,
   Legend,
+  PieChart,
+  Pie,
+  Cell,
 } from 'recharts';
 import { useAppStore } from '../store/useAppStore';
 import { computeDuesAgingReport, type AgingBucketKey } from '../lib/intelligenceEngine';
 import { exportTablePDF, formatPdfMoney } from '../lib/pdfExport';
 import { formatINRFromPaise, formatISTDate } from '../lib/utils';
 import { speakText, stopSpeaking } from '../lib/speech';
+import {
+  agingBadgeMeta,
+  buildPaymentReminderMessage,
+  buildSmsUrl,
+  buildWhatsAppUrl,
+  cleanPhoneForWhatsApp,
+  type ReminderTone,
+} from '../lib/reminders';
 import type { SupportedLanguage } from '../i18n';
 
 type DuesTab = 'customers' | 'suppliers' | 'aging';
+type AgingChartMode = 'grouped' | 'stacked' | 'pie';
+type QueueChannel = 'whatsapp' | 'sms';
 
-function cleanPhoneForSms(phone?: string): string {
-  if (!phone) return '';
-  return phone.replace(/[^\d+]/g, '');
-}
-
-function cleanPhoneForWa(phone?: string): string {
-  if (!phone) return '';
-  const digits = phone.replace(/\D/g, '');
-  if (digits.length === 10) return `91${digits}`;
-  return digits;
-}
-
-function buildReminderText(
-  kind: 'customers' | 'suppliers',
-  shopName: string,
-  personName: string,
-  amountPaise: number,
-  lang: SupportedLanguage
-): string {
-  const amt = Math.round(amountPaise / 100).toLocaleString('en-IN');
-  if (kind === 'customers') {
-    if (lang === 'hi') {
-      return `नमस्ते ${personName} जी! ${shopName} से विनम्र रिमाइंडर: आपका ₹${amt} का उधार बाकी है। कृपया सुविधा के अनुसार नकद या UPI से भुगतान कर दें। धन्यवाद!`;
-    }
-    if (lang === 'te') {
-      return `నమస్తే ${personName} గారు! ${shopName} నుండి చిన్న రిమైండర్: మీ బకాయి ₹${amt} ఉంది. దయచేసి వీలైనప్పుడు క్యాష్ లేదా UPI ద్వారా చెల్లించండి. ధన్యవాదాలు!`;
-    }
-    return `Namaste ${personName} ji! Friendly payment reminder from ${shopName}: your pending balance is Rs.${amt}. Please pay at your convenience via Cash or UPI. Thank you!`;
-  }
-  if (lang === 'hi') {
-    return `नमस्ते ${personName} जी, ${shopName} की ओर से संदेश: हमारे रिकॉर्ड में ₹${amt} बकाया दिख रहा है। भुगतान की पुष्टि व समय बता दें। धन्यवाद!`;
-  }
-  if (lang === 'te') {
-    return `నమస్తే ${personName} గారు, ${shopName} నుండి సందేశం: మా లెక్క ప్రకారం ₹${amt} చెల్లించవలసి ఉంది. దయచేసి చెల్లింపు వివరాలను నిర్ధారించండి. ధన్యవాదాలు!`;
-  }
-  return `Namaste ${personName} ji, update from ${shopName}: our ledger shows Rs.${amt} pending payable to your account. Please share payment details/confirmation. Thank you!`;
-}
-
-function agingBadgeMeta(bucket: AgingBucketKey, ageDays: number) {
-  if (bucket === '60+') {
-    return { label: `${ageDays}d · Critical`, cls: 'bg-red-100 text-red-700 dark:bg-red-950/50 dark:text-red-300' };
-  }
-  if (bucket === '31-60') {
-    return { label: `${ageDays}d · Overdue`, cls: 'bg-amber-100 text-amber-800 dark:bg-amber-950/50 dark:text-amber-300' };
-  }
-  if (bucket === '8-30') {
-    return { label: `${ageDays}d · Due soon`, cls: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-950/50 dark:text-indigo-300' };
-  }
-  return { label: ageDays === 0 ? 'Today · Fresh' : `${ageDays}d · Fresh`, cls: 'bg-[#D1FAE5] text-[#073C32] dark:bg-[#0D3D31] dark:text-[#D8F69B]' };
-}
+const BUCKET_COLORS: Record<AgingBucketKey, string> = {
+  '0-7': '#059669',
+  '8-30': '#6366F1',
+  '31-60': '#F59E0B',
+  '60+': '#EF4444',
+};
 
 export function OutstandingDuesCard() {
   const { workspace, language, pushToast } = useAppStore();
   const [tab, setTab] = useState<DuesTab>('customers');
   const [msgLang, setMsgLang] = useState<SupportedLanguage>(language);
+  const [tone, setTone] = useState<ReminderTone>('friendly');
+  const [chartMode, setChartMode] = useState<AgingChartMode>('grouped');
   const [remindedIds, setRemindedIds] = useState<Record<string, string>>({});
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [bucketFilter, setBucketFilter] = useState<'all' | AgingBucketKey>('all');
   const [queueOpen, setQueueOpen] = useState(false);
+  const [queueChannel, setQueueChannel] = useState<QueueChannel>('whatsapp');
   const [queueIndex, setQueueIndex] = useState(0);
 
   const agingReport = useMemo(() => computeDuesAgingReport(workspace), [workspace]);
@@ -121,6 +94,7 @@ export function OutstandingDuesCard() {
   const activeList = tab === 'customers' ? customerEntries : supplierEntries;
   const activeKind: 'customers' | 'suppliers' = tab === 'suppliers' ? 'suppliers' : 'customers';
   const netPositionPaise = agingReport.totalReceivablePaise - agingReport.totalPayablePaise;
+  const totalDuesPaise = agingReport.totalReceivablePaise + agingReport.totalPayablePaise;
 
   const selectedEntries = useMemo(
     () => agingReport.entries.filter((e) => selectedIds.includes(e.id)),
@@ -146,12 +120,28 @@ export function OutstandingDuesCard() {
       .filter((e) => (tab === 'aging' ? true : e.kind === activeKind) && e.ageDays > 30)
       .map((e) => e.id);
     if (overdueIds.length === 0) {
-      pushToast({ variant: 'info', title: 'No 30+ day overdue dues', description: 'Everything in this view is under 30 days old.' });
+      pushToast({
+        variant: 'info',
+        title: 'No 30+ day overdue dues',
+        description: 'Everything in this view is under 30 days old.',
+      });
       return;
     }
     setSelectedIds(overdueIds);
     pushToast({ variant: 'success', title: `Selected ${overdueIds.length} overdue account(s)` });
   };
+
+  const getReminderMsg = (e: (typeof agingReport.entries)[number]) =>
+    buildPaymentReminderMessage({
+      kind: e.kind,
+      shopName: workspace.business.name,
+      personName: e.name,
+      amountPaise: e.amountPaise,
+      lang: msgLang,
+      tone,
+      ageDays: e.ageDays,
+      shopPhone: workspace.business.phone,
+    });
 
   const markReminded = (id: string, name: string, channel: 'SMS' | 'WhatsApp') => {
     const time = new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
@@ -167,7 +157,7 @@ export function OutstandingDuesCard() {
     try {
       await navigator.clipboard.writeText(text);
       setRemindedIds((prev) => ({ ...prev, [id]: 'Copied' }));
-      pushToast({ variant: 'success', title: 'Reminder SMS copied', description: `Paste to send to ${name}.` });
+      pushToast({ variant: 'success', title: 'Reminder copied', description: `Paste to send to ${name}.` });
     } catch {
       pushToast({ variant: 'warning', title: 'Copy failed', description: 'Please copy manually.' });
     }
@@ -177,7 +167,7 @@ export function OutstandingDuesCard() {
     if (selectedEntries.length === 0) return;
     const bundle = selectedEntries
       .map((e) => {
-        const msg = buildReminderText(e.kind, workspace.business.name, e.name, e.amountPaise, msgLang);
+        const msg = getReminderMsg(e);
         return `${e.name} (${e.phone || 'no phone'}) — ${formatINRFromPaise(e.amountPaise)} [${e.ageDays}d]\n${msg}`;
       })
       .join('\n\n');
@@ -195,9 +185,9 @@ export function OutstandingDuesCard() {
 
   const exportRemindersCsv = (rowsToExport = selectedEntries.length > 0 ? selectedEntries : agingReport.entries) => {
     if (rowsToExport.length === 0) return;
-    const header = 'type,name,phone,amount_rupees,age_days,bucket,sms_message';
+    const header = 'type,name,phone,amount_rupees,age_days,bucket,tone,message,whatsapp_link';
     const csvRows = rowsToExport.map((e) => {
-      const msg = buildReminderText(e.kind, workspace.business.name, e.name, e.amountPaise, msgLang);
+      const msg = getReminderMsg(e);
       return [
         e.kind === 'customers' ? 'Customer Receivable' : 'Supplier Payable',
         e.name,
@@ -205,7 +195,9 @@ export function OutstandingDuesCard() {
         Math.round(e.amountPaise / 100),
         e.ageDays,
         e.bucket,
+        tone,
         msg,
+        buildWhatsAppUrl(msg, e.phone),
       ]
         .map((v) => `"${String(v).replace(/"/g, '""')}"`)
         .join(',');
@@ -264,27 +256,36 @@ export function OutstandingDuesCard() {
 
   const agingChartData = agingReport.buckets.map((b) => ({
     name: b.label,
+    key: b.key,
     Customers: Math.round(b.customersPaise / 100),
     Suppliers: Math.round(b.suppliersPaise / 100),
+    Total: Math.round(b.totalPaise / 100),
   }));
+
+  const agingPieData = agingReport.buckets
+    .filter((b) => b.totalPaise > 0)
+    .map((b) => ({
+      name: b.label,
+      key: b.key,
+      value: Math.round(b.totalPaise / 100),
+    }));
 
   const visibleAgingEntries =
     bucketFilter === 'all'
       ? agingReport.entries
       : agingReport.entries.filter((e) => e.bucket === bucketFilter);
 
+  const openBulkQueue = (channel: QueueChannel) => {
+    setQueueChannel(channel);
+    setQueueIndex(0);
+    setQueueOpen(true);
+  };
+
   const currentQueueEntry = selectedEntries[queueIndex] || null;
-  const currentQueueMsg = currentQueueEntry
-    ? buildReminderText(currentQueueEntry.kind, workspace.business.name, currentQueueEntry.name, currentQueueEntry.amountPaise, msgLang)
-    : '';
-  const queueSmsHref = currentQueueEntry
-    ? cleanPhoneForSms(currentQueueEntry.phone)
-      ? `sms:${cleanPhoneForSms(currentQueueEntry.phone)}?body=${encodeURIComponent(currentQueueMsg)}`
-      : `sms:?body=${encodeURIComponent(currentQueueMsg)}`
-    : '#';
-  const queueWaHref = currentQueueEntry && cleanPhoneForWa(currentQueueEntry.phone)
-    ? `https://wa.me/${cleanPhoneForWa(currentQueueEntry.phone)}?text=${encodeURIComponent(currentQueueMsg)}`
-    : null;
+  const currentQueueMsg = currentQueueEntry ? getReminderMsg(currentQueueEntry) : '';
+  const queueSmsHref = currentQueueEntry ? buildSmsUrl(currentQueueMsg, currentQueueEntry.phone) : '#';
+  const queueWaHref = currentQueueEntry ? buildWhatsAppUrl(currentQueueMsg, currentQueueEntry.phone) : '#';
+  const queueHasDirectPhone = currentQueueEntry ? Boolean(cleanPhoneForWhatsApp(currentQueueEntry.phone)) : false;
 
   return (
     <section className="rounded-3xl vv-card p-5 sm:p-6 space-y-5">
@@ -292,27 +293,50 @@ export function OutstandingDuesCard() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="space-y-0.5">
           <h3 className="font-display font-extrabold text-lg text-[#073C32] dark:text-white flex items-center gap-2">
-            <MessageSquareText className="h-5 w-5 text-[#059669]" />
-            <span>Outstanding Dues, Aging &amp; Bulk Reminders</span>
+            <MessageCircle className="h-5 w-5 text-[#059669]" />
+            <span>Outstanding Dues, Aging Chart &amp; WhatsApp Reminders</span>
           </h3>
           <p className="text-xs text-[#64748B]">
-            Track aging buckets, monitor customer udhaar &amp; supplier payables, and trigger single or bulk SMS reminders
+            Visualize aging buckets and send one-click or bulk WhatsApp &amp; SMS reminders in EN, Hindi, or Telugu
           </p>
         </div>
 
-        <div className="inline-flex items-center rounded-lg bg-[#F6F7F2] dark:bg-[#0E1C18] p-0.5 border border-[#E5E7EB] dark:border-[#243D35]">
-          {(['en', 'hi', 'te'] as const).map((lc) => (
-            <button
-              key={lc}
-              type="button"
-              onClick={() => setMsgLang(lc)}
-              className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
-                msgLang === lc ? 'bg-[#073C32] text-[#D8F69B]' : 'text-[#64748B] hover:text-[#102D25] dark:hover:text-white'
-              }`}
-            >
-              {lc === 'en' ? 'EN' : lc === 'hi' ? 'हिन्दी' : 'తెలుగు'}
-            </button>
-          ))}
+        <div className="flex flex-wrap items-center gap-2">
+          {/* Tone Selector */}
+          <div className="inline-flex items-center rounded-lg bg-[#F6F7F2] dark:bg-[#0E1C18] p-0.5 border border-[#E5E7EB] dark:border-[#243D35]">
+            {([
+              { id: 'friendly', label: 'Friendly' },
+              { id: 'overdue', label: 'Overdue' },
+              { id: 'final', label: 'Final' },
+            ] as const).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setTone(item.id)}
+                className={`px-2 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                  tone === item.id ? 'bg-[#059669] text-white' : 'text-[#64748B] hover:text-[#102D25] dark:hover:text-white'
+                }`}
+              >
+                {item.label}
+              </button>
+            ))}
+          </div>
+
+          {/* Language Selector */}
+          <div className="inline-flex items-center rounded-lg bg-[#F6F7F2] dark:bg-[#0E1C18] p-0.5 border border-[#E5E7EB] dark:border-[#243D35]">
+            {(['en', 'hi', 'te'] as const).map((lc) => (
+              <button
+                key={lc}
+                type="button"
+                onClick={() => setMsgLang(lc)}
+                className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                  msgLang === lc ? 'bg-[#073C32] text-[#D8F69B]' : 'text-[#64748B] hover:text-[#102D25] dark:hover:text-white'
+                }`}
+              >
+                {lc === 'en' ? 'EN' : lc === 'hi' ? 'हिन्दी' : 'తెలుగు'}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -369,6 +393,51 @@ export function OutstandingDuesCard() {
         </div>
       </div>
 
+      {/* Always-visible Compact Aging Distribution Strip */}
+      {totalDuesPaise > 0 && (
+        <button
+          type="button"
+          onClick={() => setTab('aging')}
+          className="w-full text-left rounded-2xl bg-[#F6F7F2]/80 dark:bg-[#0E1C18]/80 border border-[#E5E7EB] dark:border-[#243D35] hover:border-[#059669] p-3.5 space-y-2.5 transition-colors"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+            <span className="font-bold text-[#073C32] dark:text-white inline-flex items-center gap-1.5">
+              <BarChart3 className="h-3.5 w-3.5 text-[#059669]" />
+              <span>Aging Report Breakdown</span>
+            </span>
+            <span className="text-[#059669] font-semibold">Open full chart →</span>
+          </div>
+
+          <div className="h-3 w-full rounded-full overflow-hidden flex bg-[#E5E7EB] dark:bg-[#243D35]">
+            {agingReport.buckets.map((b) => {
+              const pct = (b.totalPaise / totalDuesPaise) * 100;
+              if (pct <= 0) return null;
+              return (
+                <div
+                  key={b.key}
+                  style={{ width: `${Math.max(pct, 2)}%`, backgroundColor: BUCKET_COLORS[b.key] }}
+                  title={`${b.label}: ${formatINRFromPaise(b.totalPaise)} (${Math.round(pct)}%)`}
+                />
+              );
+            })}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px]">
+            {agingReport.buckets.map((b) => {
+              const pct = totalDuesPaise > 0 ? Math.round((b.totalPaise / totalDuesPaise) * 100) : 0;
+              return (
+                <span key={b.key} className="inline-flex items-center gap-1.5 text-[#476058] dark:text-[#DCEBE6]">
+                  <span className="h-2.5 w-2.5 rounded-sm shrink-0" style={{ backgroundColor: BUCKET_COLORS[b.key] }} />
+                  <span className="font-semibold">{b.label}:</span>
+                  <span className="font-mono tabular-nums">{formatINRFromPaise(b.totalPaise)}</span>
+                  <span className="text-[#64748B]">({pct}%)</span>
+                </span>
+              );
+            })}
+          </div>
+        </button>
+      )}
+
       {/* Tabs + quick actions */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <div className="inline-flex flex-wrap rounded-xl bg-[#F6F7F2] dark:bg-[#0E1C18] p-1 border border-[#E5E7EB] dark:border-[#243D35]">
@@ -399,8 +468,8 @@ export function OutstandingDuesCard() {
               tab === 'aging' ? 'bg-[#073C32] text-[#D8F69B]' : 'text-[#64748B]'
             }`}
           >
-            <Clock className="h-3.5 w-3.5" />
-            <span>Aging Report</span>
+            <BarChart3 className="h-3.5 w-3.5" />
+            <span>Aging Report Chart</span>
           </button>
         </div>
 
@@ -447,14 +516,19 @@ export function OutstandingDuesCard() {
           <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              onClick={() => {
-                setQueueIndex(0);
-                setQueueOpen(true);
-              }}
+              onClick={() => openBulkQueue('whatsapp')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] text-[#052C25] text-xs font-bold hover:bg-[#1ebe5d]"
+            >
+              <MessageCircle className="h-3.5 w-3.5" />
+              <span>WhatsApp Queue</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => openBulkQueue('sms')}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#D8F69B] text-[#073C32] text-xs font-bold hover:bg-[#c8ee7a]"
             >
               <Send className="h-3.5 w-3.5" />
-              <span>Launch SMS Queue</span>
+              <span>SMS Queue</span>
             </button>
             <button
               type="button"
@@ -508,7 +582,10 @@ export function OutstandingDuesCard() {
                           : 'bg-[#F6F7F2] dark:bg-[#0E1C18] border-[#E5E7EB] dark:border-[#243D35] hover:border-[#059669]'
                       }`}
                     >
-                      <p className={`text-[11px] font-bold ${active ? 'text-[#D8F69B]' : 'text-[#64748B]'}`}>{b.label}</p>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className={`text-[11px] font-bold ${active ? 'text-[#D8F69B]' : 'text-[#64748B]'}`}>{b.label}</p>
+                        <span className="h-2.5 w-2.5 rounded-full shrink-0" style={{ backgroundColor: BUCKET_COLORS[b.key] }} />
+                      </div>
                       <p className="font-mono font-extrabold text-lg tabular-nums mt-0.5">{formatINRFromPaise(b.totalPaise)}</p>
                       <p className={`text-[10.5px] ${active ? 'text-[#DCEBE6]' : 'text-[#64748B]'}`}>
                         {b.customersCount} cust · {b.suppliersCount} supp
@@ -518,19 +595,77 @@ export function OutstandingDuesCard() {
                 })}
               </div>
 
-              {/* Aging Bar Chart */}
-              <div className="h-56 w-full rounded-2xl bg-[#F6F7F2]/60 dark:bg-[#0E1C18]/60 border border-[#E5E7EB] dark:border-[#243D35] p-3">
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={agingChartData}>
-                    <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
-                    <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} />
-                    <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
-                    <Tooltip formatter={(val) => `₹${Number(val ?? 0).toLocaleString('en-IN')}`} />
-                    <Legend wrapperStyle={{ fontSize: 12 }} />
-                    <Bar dataKey="Customers" fill="#059669" radius={[5, 5, 0, 0]} isAnimationActive={false} />
-                    <Bar dataKey="Suppliers" fill="#F59E0B" radius={[5, 5, 0, 0]} isAnimationActive={false} />
-                  </BarChart>
-                </ResponsiveContainer>
+              {/* Chart Mode Switcher + Chart */}
+              <div className="rounded-2xl bg-[#F6F7F2]/60 dark:bg-[#0E1C18]/60 border border-[#E5E7EB] dark:border-[#243D35] p-3.5 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-bold text-[#073C32] dark:text-white">Dues Aging Distribution (₹)</p>
+                  <div className="inline-flex rounded-lg bg-white dark:bg-[#13241F] p-0.5 border border-[#E5E7EB] dark:border-[#243D35]">
+                    {([
+                      { id: 'grouped', label: 'Grouped' },
+                      { id: 'stacked', label: 'Stacked' },
+                      { id: 'pie', label: 'Bucket Share' },
+                    ] as const).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => setChartMode(m.id)}
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-semibold transition-colors ${
+                          chartMode === m.id ? 'bg-[#073C32] text-[#D8F69B]' : 'text-[#64748B]'
+                        }`}
+                      >
+                        {m.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="h-60 w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    {chartMode === 'pie' ? (
+                      <PieChart>
+                        <Pie
+                          data={agingPieData}
+                          dataKey="value"
+                          nameKey="name"
+                          cx="50%"
+                          cy="50%"
+                          innerRadius={52}
+                          outerRadius={86}
+                          paddingAngle={3}
+                          isAnimationActive={false}
+                        >
+                          {agingPieData.map((entry) => (
+                            <Cell key={entry.key} fill={BUCKET_COLORS[entry.key]} />
+                          ))}
+                        </Pie>
+                        <Tooltip formatter={(val) => `₹${Number(val ?? 0).toLocaleString('en-IN')}`} />
+                        <Legend wrapperStyle={{ fontSize: 12 }} />
+                      </PieChart>
+                    ) : (
+                      <BarChart data={agingChartData}>
+                        <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
+                        <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} />
+                        <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
+                        <Tooltip formatter={(val) => `₹${Number(val ?? 0).toLocaleString('en-IN')}`} />
+                        <Legend wrapperStyle={{ fontSize: 12 }} />
+                        <Bar
+                          dataKey="Customers"
+                          stackId={chartMode === 'stacked' ? 'dues' : undefined}
+                          fill="#059669"
+                          radius={chartMode === 'stacked' ? [0, 0, 0, 0] : [5, 5, 0, 0]}
+                          isAnimationActive={false}
+                        />
+                        <Bar
+                          dataKey="Suppliers"
+                          stackId={chartMode === 'stacked' ? 'dues' : undefined}
+                          fill="#F59E0B"
+                          radius={[5, 5, 0, 0]}
+                          isAnimationActive={false}
+                        />
+                      </BarChart>
+                    )}
+                  </ResponsiveContainer>
+                </div>
               </div>
 
               {/* Aging Table */}
@@ -547,7 +682,7 @@ export function OutstandingDuesCard() {
                 </button>
               </div>
               <div className="overflow-x-auto">
-                <table className="w-full min-w-[560px] text-xs">
+                <table className="w-full min-w-[680px] text-xs">
                   <thead>
                     <tr className="text-left text-[#64748B] border-b border-[#E5E7EB] dark:border-[#243D35]">
                       <th className="py-2 pr-2 w-8" />
@@ -555,12 +690,16 @@ export function OutstandingDuesCard() {
                       <th className="py-2 pr-3">Type</th>
                       <th className="py-2 pr-3">Since</th>
                       <th className="py-2 pr-3">Aging</th>
-                      <th className="py-2 text-right">Amount</th>
+                      <th className="py-2 pr-3 text-right">Amount</th>
+                      <th className="py-2 text-right">Remind</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E5E7EB]/60 dark:divide-[#243D35]">
                     {visibleAgingEntries.map((e) => {
                       const badge = agingBadgeMeta(e.bucket, e.ageDays);
+                      const msg = getReminderMsg(e);
+                      const waUrl = buildWhatsAppUrl(msg, e.phone);
+                      const smsUrl = buildSmsUrl(msg, e.phone);
                       return (
                         <tr key={`${e.kind}-${e.id}`}>
                           <td className="py-2.5 pr-2">
@@ -578,7 +717,29 @@ export function OutstandingDuesCard() {
                           <td className="py-2.5 pr-3">
                             <span className={`px-2 py-0.5 rounded-md text-[10.5px] font-bold ${badge.cls}`}>{badge.label}</span>
                           </td>
-                          <td className="py-2.5 text-right font-mono font-bold tabular-nums">{formatINRFromPaise(e.amountPaise)}</td>
+                          <td className="py-2.5 pr-3 text-right font-mono font-bold tabular-nums">{formatINRFromPaise(e.amountPaise)}</td>
+                          <td className="py-2.5 text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <a
+                                href={waUrl}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                onClick={() => markReminded(e.id, e.name, 'WhatsApp')}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#25D366] text-[#052C25] text-[10.5px] font-bold hover:bg-[#1ebe5d]"
+                              >
+                                <MessageCircle className="h-3 w-3" />
+                                <span>WhatsApp</span>
+                              </a>
+                              <a
+                                href={smsUrl}
+                                onClick={() => markReminded(e.id, e.name, 'SMS')}
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-[#073C32] text-white text-[10.5px] font-bold hover:bg-[#059669]"
+                              >
+                                <MessageSquareText className="h-3 w-3 text-[#D8F69B]" />
+                                <span>SMS</span>
+                              </a>
+                            </div>
+                          </td>
                         </tr>
                       );
                     })}
@@ -621,15 +782,19 @@ export function OutstandingDuesCard() {
 
           <div className="divide-y divide-[#E5E7EB] dark:divide-[#243D35] max-h-96 overflow-y-auto pr-1">
             {activeList.map((entry) => {
-              const reminderMsg = buildReminderText(activeKind, workspace.business.name, entry.name, entry.amountPaise, msgLang);
-              const smsPhone = cleanPhoneForSms(entry.phone);
-              const waPhone = cleanPhoneForWa(entry.phone);
-              const smsHref = smsPhone
-                ? `sms:${smsPhone}?body=${encodeURIComponent(reminderMsg)}`
-                : `sms:?body=${encodeURIComponent(reminderMsg)}`;
-              const waHref = waPhone
-                ? `https://wa.me/${waPhone}?text=${encodeURIComponent(reminderMsg)}`
-                : null;
+              const reminderMsg = buildPaymentReminderMessage({
+                kind: activeKind,
+                shopName: workspace.business.name,
+                personName: entry.name,
+                amountPaise: entry.amountPaise,
+                lang: msgLang,
+                tone,
+                ageDays: entry.ageDays,
+                shopPhone: workspace.business.phone,
+              });
+              const smsHref = buildSmsUrl(reminderMsg, entry.phone);
+              const waHref = buildWhatsAppUrl(reminderMsg, entry.phone);
+              const hasDirectWa = Boolean(cleanPhoneForWhatsApp(entry.phone));
               const statusNote = remindedIds[entry.id];
               const badge = agingBadgeMeta(entry.bucket, entry.ageDays);
 
@@ -673,32 +838,30 @@ export function OutstandingDuesCard() {
                     </span>
 
                     <a
+                      href={waHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() => markReminded(entry.id, entry.name, 'WhatsApp')}
+                      title={hasDirectWa ? `Send WhatsApp message to ${entry.phone}` : 'No phone saved — pick contact in WhatsApp'}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#25D366] text-[#052C25] text-xs font-bold hover:bg-[#1ebe5d] transition-colors"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      <span>WhatsApp</span>
+                    </a>
+
+                    <a
                       href={smsHref}
                       onClick={() => markReminded(entry.id, entry.name, 'SMS')}
                       className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#073C32] text-white text-xs font-bold hover:bg-[#059669] transition-colors"
                     >
                       <MessageSquareText className="h-3.5 w-3.5 text-[#D8F69B]" />
-                      <span>Send SMS</span>
+                      <span>SMS</span>
                     </a>
-
-                    {waHref && (
-                      <a
-                        href={waHref}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        onClick={() => markReminded(entry.id, entry.name, 'WhatsApp')}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-[#059669] text-white text-xs font-semibold hover:bg-[#047857] transition-colors"
-                        aria-label={`Send WhatsApp reminder to ${entry.name}`}
-                      >
-                        <MessageCircle className="h-3.5 w-3.5" />
-                        <span className="hidden md:inline">WhatsApp</span>
-                      </a>
-                    )}
 
                     <button
                       type="button"
                       onClick={() => handleCopy(entry.id, entry.name, reminderMsg)}
-                      aria-label={`Copy SMS reminder for ${entry.name}`}
+                      aria-label={`Copy reminder for ${entry.name}`}
                       className="p-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#243D35] text-[#64748B] hover:text-[#059669] hover:border-[#059669]"
                     >
                       <Copy className="h-3.5 w-3.5" />
@@ -720,20 +883,20 @@ export function OutstandingDuesCard() {
         </div>
       )}
 
-      {/* Guided Bulk SMS Queue Modal */}
+      {/* Guided Bulk WhatsApp / SMS Queue Modal */}
       {queueOpen && currentQueueEntry && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
           <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#13241F] border border-[#E5E7EB] dark:border-[#243D35] shadow-2xl p-6 space-y-4">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs font-bold text-[#059669] uppercase tracking-wider">
-                  Bulk Reminder Queue · {queueIndex + 1} of {selectedEntries.length}
+                  Bulk {queueChannel === 'whatsapp' ? 'WhatsApp' : 'SMS'} Queue · {queueIndex + 1} of {selectedEntries.length}
                 </p>
                 <h4 className="font-display font-extrabold text-xl text-[#073C32] dark:text-white mt-0.5">
                   {currentQueueEntry.name}
                 </h4>
                 <p className="text-xs text-[#64748B]">
-                  {currentQueueEntry.phone || 'No phone saved'} · {formatINRFromPaise(currentQueueEntry.amountPaise)} · {currentQueueEntry.ageDays}d old
+                  {currentQueueEntry.phone || 'No phone saved (picker will open)'} · {formatINRFromPaise(currentQueueEntry.amountPaise)} · {currentQueueEntry.ageDays}d old
                 </p>
               </div>
               <button
@@ -748,35 +911,99 @@ export function OutstandingDuesCard() {
 
             <div className="h-1.5 w-full rounded-full bg-[#E5E7EB] dark:bg-[#243D35] overflow-hidden">
               <div
-                className="h-full bg-[#059669] transition-all"
-                style={{ width: `${((queueIndex + 1) / selectedEntries.length) * 100}%` }}
+                className="h-full transition-all"
+                style={{
+                  width: `${((queueIndex + 1) / selectedEntries.length) * 100}%`,
+                  backgroundColor: queueChannel === 'whatsapp' ? '#25D366' : '#059669',
+                }}
               />
             </div>
 
-            <p className="rounded-2xl bg-[#F6F7F2] dark:bg-[#0E1C18] border border-[#E5E7EB] dark:border-[#243D35] p-4 text-sm leading-relaxed">
+            {/* Channel & Tone controls inside modal */}
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+              <div className="inline-flex rounded-lg bg-[#F6F7F2] dark:bg-[#0E1C18] p-0.5 border border-[#E5E7EB] dark:border-[#243D35]">
+                <button
+                  type="button"
+                  onClick={() => setQueueChannel('whatsapp')}
+                  className={`px-2.5 py-1 rounded-md font-bold ${
+                    queueChannel === 'whatsapp' ? 'bg-[#25D366] text-[#052C25]' : 'text-[#64748B]'
+                  }`}
+                >
+                  WhatsApp
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQueueChannel('sms')}
+                  className={`px-2.5 py-1 rounded-md font-bold ${
+                    queueChannel === 'sms' ? 'bg-[#073C32] text-[#D8F69B]' : 'text-[#64748B]'
+                  }`}
+                >
+                  SMS
+                </button>
+              </div>
+              <div className="inline-flex rounded-lg bg-[#F6F7F2] dark:bg-[#0E1C18] p-0.5 border border-[#E5E7EB] dark:border-[#243D35]">
+                {(['friendly', 'overdue', 'final'] as const).map((t) => (
+                  <button
+                    key={t}
+                    type="button"
+                    onClick={() => setTone(t)}
+                    className={`px-2 py-1 rounded-md font-semibold capitalize ${
+                      tone === t ? 'bg-[#059669] text-white' : 'text-[#64748B]'
+                    }`}
+                  >
+                    {t}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <p className="rounded-2xl bg-[#F6F7F2] dark:bg-[#0E1C18] border border-[#E5E7EB] dark:border-[#243D35] p-4 text-sm whitespace-pre-line leading-relaxed">
               {currentQueueMsg}
             </p>
 
             <div className="flex flex-wrap gap-2">
-              <a
-                href={queueSmsHref}
-                onClick={() => markReminded(currentQueueEntry.id, currentQueueEntry.name, 'SMS')}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#073C32] text-white text-xs font-bold hover:bg-[#059669]"
-              >
-                <MessageSquareText className="h-4 w-4 text-[#D8F69B]" />
-                <span>Open SMS</span>
-              </a>
-              {queueWaHref && (
-                <a
-                  href={queueWaHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  onClick={() => markReminded(currentQueueEntry.id, currentQueueEntry.name, 'WhatsApp')}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#059669] text-white text-xs font-bold hover:bg-[#047857]"
-                >
-                  <MessageCircle className="h-4 w-4" />
-                  <span>Open WhatsApp</span>
-                </a>
+              {queueChannel === 'whatsapp' ? (
+                <>
+                  <a
+                    href={queueWaHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => markReminded(currentQueueEntry.id, currentQueueEntry.name, 'WhatsApp')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#25D366] text-[#052C25] text-xs font-bold hover:bg-[#1ebe5d]"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    <span>{queueHasDirectPhone ? 'Open WhatsApp' : 'Pick Contact in WhatsApp'}</span>
+                  </a>
+                  <a
+                    href={queueSmsHref}
+                    onClick={() => markReminded(currentQueueEntry.id, currentQueueEntry.name, 'SMS')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#073C32] text-white text-xs font-bold hover:bg-[#059669]"
+                  >
+                    <MessageSquareText className="h-4 w-4 text-[#D8F69B]" />
+                    <span>Open SMS</span>
+                  </a>
+                </>
+              ) : (
+                <>
+                  <a
+                    href={queueSmsHref}
+                    onClick={() => markReminded(currentQueueEntry.id, currentQueueEntry.name, 'SMS')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#073C32] text-white text-xs font-bold hover:bg-[#059669]"
+                  >
+                    <MessageSquareText className="h-4 w-4 text-[#D8F69B]" />
+                    <span>Open SMS</span>
+                  </a>
+                  <a
+                    href={queueWaHref}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    onClick={() => markReminded(currentQueueEntry.id, currentQueueEntry.name, 'WhatsApp')}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#25D366] text-[#052C25] text-xs font-bold hover:bg-[#1ebe5d]"
+                  >
+                    <MessageCircle className="h-4 w-4" />
+                    <span>Open WhatsApp</span>
+                  </a>
+                </>
               )}
               <button
                 type="button"
@@ -804,7 +1031,11 @@ export function OutstandingDuesCard() {
                     setQueueIndex((i) => i + 1);
                   } else {
                     setQueueOpen(false);
-                    pushToast({ variant: 'success', title: 'Queue finished', description: `Reviewed all ${selectedEntries.length} reminder(s).` });
+                    pushToast({
+                      variant: 'success',
+                      title: 'Queue finished',
+                      description: `Reviewed all ${selectedEntries.length} reminder(s).`,
+                    });
                   }
                 }}
                 className="inline-flex items-center gap-1 px-4 py-2 rounded-xl bg-[#D8F69B] text-[#073C32] text-xs font-bold hover:bg-[#c8ee7a]"

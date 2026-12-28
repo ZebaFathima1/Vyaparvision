@@ -1,15 +1,38 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Plus, CheckCircle2, Copy, PackageCheck, Printer, FileDown, Users, Truck, Crown, MessageSquareText } from 'lucide-react';
+import {
+  Plus,
+  CheckCircle2,
+  Copy,
+  PackageCheck,
+  Printer,
+  FileDown,
+  Users,
+  Truck,
+  Crown,
+  MessageSquareText,
+  MessageCircle,
+} from 'lucide-react';
+import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid, Cell } from 'recharts';
 import { AppShell } from '../components/AppShell';
 import { useAppStore } from '../store/useAppStore';
 import { computeRestockingRecommendations } from '../lib/businessEngine';
+import { computeDuesAgingReport } from '../lib/intelligenceEngine';
+import {
+  agingBadgeMeta,
+  buildPaymentReminderMessage,
+  buildPurchaseOrderMessage,
+  buildSmsUrl,
+  buildWhatsAppUrl,
+} from '../lib/reminders';
 import { exportTablePDF, formatPdfMoney } from '../lib/pdfExport';
 import { formatINRFromPaise, formatISTDate, rupeesToPaise } from '../lib/utils';
 import type { PaymentMethod } from '../types/domain';
 
+const AGING_COLORS = ['#059669', '#6366F1', '#F59E0B', '#EF4444'];
+
 export function CustomersPage() {
-  const { workspace, upsertCustomer, settleCredit, pushToast } = useAppStore();
+  const { workspace, language, upsertCustomer, settleCredit, pushToast } = useAppStore();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [openingCredit, setOpeningCredit] = useState('');
@@ -18,6 +41,16 @@ export function CustomersPage() {
   const [settleMethod, setSettleMethod] = useState<PaymentMethod>('upi');
   const [editCreditId, setEditCreditId] = useState<string | null>(null);
   const [editCreditAmount, setEditCreditAmount] = useState('');
+
+  const agingReport = useMemo(() => computeDuesAgingReport(workspace), [workspace]);
+  const customerAgingMap = useMemo(
+    () => new Map(agingReport.entries.filter((e) => e.kind === 'customers').map((e) => [e.id, e])),
+    [agingReport.entries]
+  );
+  const customerAgingChart = useMemo(
+    () => agingReport.buckets.map((b) => ({ name: b.label, amount: Math.round(b.customersPaise / 100) })),
+    [agingReport.buckets]
+  );
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -150,6 +183,35 @@ export function CustomersPage() {
           </button>
         </form>
 
+        {agingReport.totalReceivablePaise > 0 && (
+          <section className="rounded-2xl vv-card p-4 sm:p-5 space-y-3 no-print">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display font-bold text-sm text-[#073C32] dark:text-white">Customer Udhaar Aging Report Chart</h2>
+                <p className="text-[11px] text-[#64748B]">Receivables grouped by days pending (₹)</p>
+              </div>
+              <span className="text-xs font-mono font-bold text-[#059669]">
+                Total: {formatINRFromPaise(agingReport.totalReceivablePaise)}
+              </span>
+            </div>
+            <div className="h-44 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={customerAgingChart}>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
+                  <Tooltip formatter={(val) => `₹${Number(val ?? 0).toLocaleString('en-IN')}`} />
+                  <Bar dataKey="amount" name="Udhaar" radius={[5, 5, 0, 0]} isAnimationActive={false}>
+                    {customerAgingChart.map((_, idx) => (
+                      <Cell key={idx} fill={AGING_COLORS[idx % AGING_COLORS.length]} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </section>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {workspace.customers.length === 0 ? (
             <div className="md:col-span-2 p-10 text-center text-xs text-[#64748B] border border-dashed rounded-2xl">
@@ -157,7 +219,19 @@ export function CustomersPage() {
               No customers yet. Add regular buyers to track udhaar balances.
             </div>
           ) : (
-            workspace.customers.map((c) => (
+            workspace.customers.map((c) => {
+              const aging = customerAgingMap.get(c.id);
+              const badge = aging ? agingBadgeMeta(aging.bucket, aging.ageDays) : null;
+              const reminderMsg = buildPaymentReminderMessage({
+                kind: 'customers',
+                shopName: workspace.business.name,
+                personName: c.name,
+                amountPaise: c.creditBalancePaise,
+                lang: language,
+                ageDays: aging?.ageDays,
+                shopPhone: workspace.business.phone,
+              });
+              return (
               <div key={c.id} className="p-5 rounded-2xl vv-card vv-card-hover space-y-3">
                 <div className="flex items-start justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
@@ -165,7 +239,10 @@ export function CustomersPage() {
                       {c.name.split(' ').map((n) => n[0]).join('').slice(0, 2).toUpperCase()}
                     </span>
                     <div className="min-w-0">
-                      <h3 className="font-display font-bold text-base truncate">{c.name}</h3>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <h3 className="font-display font-bold text-base truncate">{c.name}</h3>
+                        {badge && <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${badge.cls}`}>{badge.label}</span>}
+                      </div>
                       <p className="text-xs text-[#64748B]">{c.phone || 'No phone recorded'}</p>
                     </div>
                   </div>
@@ -254,9 +331,23 @@ export function CustomersPage() {
                           Settle credit balance
                         </button>
                         <a
-                          href={`sms:${(c.phone || '').replace(/[^\d+]/g, '')}?body=${encodeURIComponent(
-                            `Namaste ${c.name} ji! Friendly payment reminder from ${workspace.business.name}: your pending balance is Rs.${Math.round(c.creditBalancePaise / 100).toLocaleString('en-IN')}. Please pay via Cash or UPI. Thank you!`
-                          )}`}
+                          href={buildWhatsAppUrl(reminderMsg, c.phone)}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() =>
+                            pushToast({
+                              variant: 'success',
+                              title: 'WhatsApp reminder ready',
+                              description: `Opened WhatsApp payment reminder for ${c.name}.`,
+                            })
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#25D366] text-[#052C25] text-[11px] font-bold hover:bg-[#1ebe5d]"
+                        >
+                          <MessageCircle className="h-3 w-3" />
+                          <span>WhatsApp</span>
+                        </a>
+                        <a
+                          href={buildSmsUrl(reminderMsg, c.phone)}
                           onClick={() =>
                             pushToast({
                               variant: 'success',
@@ -267,14 +358,15 @@ export function CustomersPage() {
                           className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#073C32] text-white text-[11px] font-bold hover:bg-[#059669]"
                         >
                           <MessageSquareText className="h-3 w-3 text-[#D8F69B]" />
-                          <span>Send SMS</span>
+                          <span>SMS</span>
                         </a>
                       </>
                     )}
                   </div>
                 )}
               </div>
-            ))
+              );
+            })
           )}
         </div>
       </div>
@@ -283,13 +375,23 @@ export function CustomersPage() {
 }
 
 export function SuppliersPage() {
-  const { workspace, upsertSupplier, pushToast } = useAppStore();
+  const { workspace, language, upsertSupplier, pushToast } = useAppStore();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [gst, setGst] = useState('');
   const [openingDue, setOpeningDue] = useState('');
   const [editDueId, setEditDueId] = useState<string | null>(null);
   const [editDueAmount, setEditDueAmount] = useState('');
+
+  const agingReport = useMemo(() => computeDuesAgingReport(workspace), [workspace]);
+  const supplierAgingMap = useMemo(
+    () => new Map(agingReport.entries.filter((e) => e.kind === 'suppliers').map((e) => [e.id, e])),
+    [agingReport.entries]
+  );
+  const supplierAgingChart = useMemo(
+    () => agingReport.buckets.map((b) => ({ name: b.label, amount: Math.round(b.suppliersPaise / 100) })),
+    [agingReport.buckets]
+  );
 
   const handleAdd = (e: React.FormEvent) => {
     e.preventDefault();
@@ -406,6 +508,35 @@ export function SuppliersPage() {
           </button>
         </form>
 
+        {agingReport.totalPayablePaise > 0 && (
+          <section className="rounded-2xl vv-card p-4 sm:p-5 space-y-3 no-print">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display font-bold text-sm text-[#073C32] dark:text-white">Supplier Payables Aging Report Chart</h2>
+                <p className="text-[11px] text-[#64748B]">Outstanding payables grouped by days pending (₹)</p>
+              </div>
+              <span className="text-xs font-mono font-bold text-amber-700 dark:text-amber-300">
+                Total: {formatINRFromPaise(agingReport.totalPayablePaise)}
+              </span>
+            </div>
+            <div className="h-44 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={supplierAgingChart}>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.25} />
+                  <XAxis dataKey="name" tick={{ fontSize: 11, fill: '#64748B' }} />
+                  <YAxis tick={{ fontSize: 11, fill: '#64748B' }} />
+                  <Tooltip formatter={(val) => `₹${Number(val ?? 0).toLocaleString('en-IN')}`} />
+                  <Bar dataKey="amount" name="Payable" radius={[5, 5, 0, 0]} isAnimationActive={false}>
+                    {supplierAgingChart.map((_, idx) => (
+                      <Cell key={idx} fill={AGING_COLORS[idx % AGING_COLORS.length]} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          </section>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {workspace.suppliers.length === 0 ? (
             <div className="md:col-span-2 p-10 text-center text-xs text-[#64748B] border border-dashed rounded-2xl">
@@ -415,6 +546,17 @@ export function SuppliersPage() {
           ) : (
             workspace.suppliers.map((s) => {
               const invCount = workspace.invoices.filter((i) => i.supplierName.toLowerCase() === s.name.toLowerCase()).length;
+              const aging = supplierAgingMap.get(s.id);
+              const badge = aging ? agingBadgeMeta(aging.bucket, aging.ageDays) : null;
+              const reminderMsg = buildPaymentReminderMessage({
+                kind: 'suppliers',
+                shopName: workspace.business.name,
+                personName: s.name,
+                amountPaise: s.outstandingPaise,
+                lang: language,
+                ageDays: aging?.ageDays,
+                shopPhone: workspace.business.phone,
+              });
               return (
                 <div key={s.id} className="p-5 rounded-2xl vv-card vv-card-hover space-y-3">
                   <div className="flex items-start justify-between gap-3">
@@ -423,7 +565,10 @@ export function SuppliersPage() {
                         <Truck className="h-5 w-5" />
                       </span>
                       <div className="min-w-0">
-                        <h3 className="font-display font-bold text-base truncate">{s.name}</h3>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <h3 className="font-display font-bold text-base truncate">{s.name}</h3>
+                          {badge && <span className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${badge.cls}`}>{badge.label}</span>}
+                        </div>
                         <p className="text-xs text-[#64748B] truncate">{s.phone || 'No phone'} · {s.email || 'No email'}</p>
                       </div>
                     </div>
@@ -471,22 +616,38 @@ export function SuppliersPage() {
                           + Add / edit due
                         </button>
                         {s.outstandingPaise > 0 && (
-                          <a
-                            href={`sms:${(s.phone || '').replace(/[^\d+]/g, '')}?body=${encodeURIComponent(
-                              `Namaste ${s.name} ji, update from ${workspace.business.name}: our ledger shows Rs.${Math.round(s.outstandingPaise / 100).toLocaleString('en-IN')} pending payable to your account. Please share payment details/confirmation. Thank you!`
-                            )}`}
-                            onClick={() =>
-                              pushToast({
-                                variant: 'success',
-                                title: 'SMS reminder ready',
-                                description: `Opened payable SMS draft for ${s.name}.`,
-                              })
-                            }
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#073C32] text-white text-[11px] font-bold hover:bg-[#059669]"
-                          >
-                            <MessageSquareText className="h-3 w-3 text-[#D8F69B]" />
-                            <span>Send SMS</span>
-                          </a>
+                          <>
+                            <a
+                              href={buildWhatsAppUrl(reminderMsg, s.phone)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              onClick={() =>
+                                pushToast({
+                                  variant: 'success',
+                                  title: 'WhatsApp reminder ready',
+                                  description: `Opened WhatsApp payable follow-up for ${s.name}.`,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#25D366] text-[#052C25] text-[11px] font-bold hover:bg-[#1ebe5d]"
+                            >
+                              <MessageCircle className="h-3 w-3" />
+                              <span>WhatsApp</span>
+                            </a>
+                            <a
+                              href={buildSmsUrl(reminderMsg, s.phone)}
+                              onClick={() =>
+                                pushToast({
+                                  variant: 'success',
+                                  title: 'SMS reminder ready',
+                                  description: `Opened payable SMS draft for ${s.name}.`,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#073C32] text-white text-[11px] font-bold hover:bg-[#059669]"
+                            >
+                              <MessageSquareText className="h-3 w-3 text-[#D8F69B]" />
+                              <span>SMS</span>
+                            </a>
+                          </>
                         )}
                       </div>
                     )}
@@ -683,6 +844,25 @@ export function OrdersPage() {
                       <FileDown className="h-3.5 w-3.5 text-[#059669]" />
                       <span>PDF</span>
                     </button>
+                    <a
+                      href={buildWhatsAppUrl(
+                        buildPurchaseOrderMessage(po, workspace.business.name),
+                        workspace.suppliers.find((s) => s.name.toLowerCase() === po.supplierName.toLowerCase())?.phone
+                      )}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      onClick={() =>
+                        pushToast({
+                          variant: 'success',
+                          title: 'WhatsApp PO ready',
+                          description: `Opened ${po.poNumber} draft for ${po.supplierName}.`,
+                        })
+                      }
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#25D366] text-[#052C25] text-xs font-bold hover:bg-[#1ebe5d] no-print"
+                    >
+                      <MessageCircle className="h-3.5 w-3.5" />
+                      <span>WhatsApp PO</span>
+                    </a>
                     <button
                       type="button"
                       onClick={() => copySupplierMessage(po.id)}
